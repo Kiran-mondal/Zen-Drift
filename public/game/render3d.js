@@ -1,0 +1,615 @@
+// ZenDrift — the same run, drawn in three dimensions.
+//
+// Nothing is loaded from a model file: every shape below is a primitive with a
+// size and a colour, so the 3D view keeps the rule the 2D one set — nothing to
+// download. It reads the same engine state, so both views show one game: the
+// hero walks, monsters hunt, chests open, drops land.
+
+import * as THREE from '/vendor/three.module.js';
+import { TILE, T, MAP_W, MAP_H } from './engine/world.js';
+import { PALETTE } from './render.js';
+import { PETS } from './engine/pet.js';
+
+const U = 1 / TILE;                 // world pixels -> scene units: one tile is one unit
+const CAM_UP = 18;                  // how high the camera sits above the hero
+const CAM_BACK = 11;                // and how far behind
+
+// Ground reads as ground when the low tiles sit lower than the walkable ones.
+const TILE_HEIGHT = {
+  [T.WATER]: 0.16,
+  [T.LAVA]: 0.18,
+  [T.WALL]: 2.4,
+};
+const GROUND_HEIGHT = 0.5;
+
+/* Every prop the map generator can place, as a handful of primitives. */
+const PROP_PARTS = {
+  tree: [
+    { shape: 'cyl', r1: 0.1, r2: 0.15, h: 0.9, y: 0.45, colour: '#43301f' },
+    { shape: 'cone', r: 0.52, h: 1.7, y: 1.45, colour: '#2f6b45' },
+  ],
+  bush: [{ shape: 'sphere', r: 0.36, y: 0.26, colour: '#356b45' }],
+  rock: [{ shape: 'dodeca', r: 0.4, y: 0.24, colour: '#6a6f78' }],
+  pillar: [{ shape: 'box', w: 0.55, h: 2.2, d: 0.55, y: 1.1, colour: '#8a8296' }],
+  cactus: [{ shape: 'cyl', r1: 0.16, r2: 0.16, h: 1.2, y: 0.6, colour: '#3f7a4a' }],
+  stalagmite: [{ shape: 'cone', r: 0.34, h: 1.4, y: 0.7, colour: '#4a4458' }],
+  reed: [{ shape: 'cyl', r1: 0.05, r2: 0.05, h: 0.95, y: 0.48, colour: '#5d7a4a' }],
+  crystal: [{ shape: 'octa', r: 0.4, y: 0.5, colour: '#6fd6ff', emissive: '#1d5f7a' }],
+  rubble: [{ shape: 'box', w: 0.5, h: 0.22, d: 0.5, y: 0.11, colour: '#5a5560' }],
+  emberrock: [{ shape: 'dodeca', r: 0.45, y: 0.28, colour: '#7a3a2a', emissive: '#3a1208' }],
+};
+
+const MONSTER_LOOK = {
+  slime: { shape: 'blob', colour: '#5ecf8a' },
+  wolf: { shape: 'beast', colour: '#8b8f98' },
+  skeleton: { shape: 'archer', colour: '#d9d3c2' },
+  golem: { shape: 'heavy', colour: '#7b7468' },
+  wraith: { shape: 'ghost', colour: '#8f7ad6' },
+  warden: { shape: 'boss', colour: '#c1552f' },
+};
+
+const WILDLIFE_LOOK = {
+  deer: { shape: 'beast', colour: '#b58a5e' },
+  boar: { shape: 'beast', colour: '#6d5a4a' },
+  bird: { shape: 'bird', colour: '#d8dde6' },
+};
+
+function partGeometry(part) {
+  switch (part.shape) {
+    case 'cyl': return new THREE.CylinderGeometry(part.r1, part.r2, part.h, 8);
+    case 'cone': return new THREE.ConeGeometry(part.r, part.h, 8);
+    case 'box': return new THREE.BoxGeometry(part.w, part.h, part.d);
+    case 'sphere': return new THREE.SphereGeometry(part.r, 10, 8);
+    case 'dodeca': return new THREE.DodecahedronGeometry(part.r, 0);
+    case 'octa': return new THREE.OctahedronGeometry(part.r, 0);
+    default: return new THREE.BoxGeometry(0.4, 0.4, 0.4);
+  }
+}
+
+function material(colour, extra = {}) {
+  return new THREE.MeshLambertMaterial({ color: colour, ...extra });
+}
+
+/* ------------------------------------------------------------- the actors */
+
+function contactShadow(radius = 0.42) {
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(radius, 16),
+    new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.26, depthWrite: false }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  return shadow;
+}
+
+function heroFigure() {
+  const group = new THREE.Group();
+  const skin = material('#e8b48a');
+  const tunic = material('#4a7ec0');
+
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.28), material('#2f3b52'));
+  legs.position.y = 0.21;
+  group.add(legs);
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.5, 10), tunic);
+  body.position.y = 0.66;
+  group.add(body);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), skin);
+  head.position.y = 1.06;
+  group.add(head);
+
+  // The sword hangs at the hero's right, and swings when atkTimer runs.
+  const arm = new THREE.Group();
+  arm.position.set(0.24, 0.72, 0.02);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.72), material('#cfd6e2'));
+  blade.position.set(0, 0, 0.36);
+  const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.06), material('#8a6a3a'));
+  arm.add(blade, hilt);
+  group.add(arm);
+
+  group.add(contactShadow());
+  group.userData.arm = arm;
+  group.userData.legs = legs;
+  return group;
+}
+
+function monsterFigure(type) {
+  const look = MONSTER_LOOK[type] || MONSTER_LOOK.slime;
+  const group = new THREE.Group();
+  const body = material(look.colour);
+
+  switch (look.shape) {
+    case 'blob': {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), body);
+      mesh.scale.set(1, 0.72, 1);
+      mesh.position.y = 0.32;
+      group.add(mesh);
+      break;
+    }
+    case 'beast': {
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.44, 0.46), body);
+      torso.position.y = 0.36;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.3), body);
+      head.position.set(0, 0.44, 0.42);
+      group.add(torso, head);
+      break;
+    }
+    case 'archer': {
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.8, 8), body);
+      torso.position.y = 0.42;
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), body);
+      skull.position.y = 0.9;
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.03, 6, 12), material('#8a6a3a'));
+      bow.position.set(0.26, 0.55, 0.1);
+      bow.rotation.y = Math.PI / 2;
+      group.add(torso, skull, bow);
+      break;
+    }
+    case 'heavy': {
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.7), body);
+      torso.position.y = 0.55;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.4), body);
+      head.position.y = 1.16;
+      group.add(torso, head);
+      break;
+    }
+    case 'ghost': {
+      const body2 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.45, 1.2, 8),
+        material(look.colour, { transparent: true, opacity: 0.72 }),
+      );
+      body2.position.y = 0.62;
+      group.add(body2);
+      break;
+    }
+    case 'boss': {
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.0), body);
+      torso.position.y = 0.75;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.44, 0.46), material('#e08a3c'));
+      head.position.y = 1.55;
+      const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 6), material('#2b1a12'));
+      hornL.position.set(-0.2, 1.86, 0);
+      const hornR = hornL.clone();
+      hornR.position.x = 0.2;
+      group.add(torso, head, hornL, hornR);
+      break;
+    }
+    default:
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), body));
+  }
+  group.add(contactShadow(look.shape === 'boss' ? 0.9 : 0.4));
+  return group;
+}
+
+function wildlifeFigure(type) {
+  const look = WILDLIFE_LOOK[type] || WILDLIFE_LOOK.deer;
+  const group = new THREE.Group();
+  const body = material(look.colour);
+  if (look.shape === 'bird') {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), body);
+    mesh.position.y = 0.55;
+    group.add(mesh);
+  } else {
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.36, 0.34), body);
+    torso.position.y = 0.42;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.34, 6), body);
+    neck.position.set(0, 0.66, 0.26);
+    group.add(torso, neck);
+  }
+  return group;
+}
+
+/** A name over a head, drawn into a texture: still no asset to download. */
+function nameSprite(name) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const width = Math.min(240, ctx.measureText(name).width + 30);
+  ctx.fillStyle = 'rgba(6, 10, 18, 0.55)';
+  ctx.fillRect(128 - width / 2, 12, width, 40);
+  ctx.fillStyle = '#eaf2ff';
+  ctx.fillText(name, 128, 33);
+  const texture = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }),
+  );
+  sprite.scale.set(2.1, 0.52, 1);
+  sprite.position.y = 1.6;
+  return sprite;
+}
+
+/** Two players must not look alike: the name decides the coat. */
+function peerTint(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  const hue = Math.abs(hash) % 360;
+  return `hsl(${hue}, 55%, 55%)`;
+}
+
+function petFigure(petId) {
+  const pet = PETS[petId] || PETS.fox;
+  const group = new THREE.Group();
+  const body = material(pet.colour);
+  const trim = material(pet.trim);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), body);
+  torso.position.y = 0.24;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.24), body);
+  head.position.set(0, 0.34, 0.28);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 6), trim);
+  tail.position.set(0, 0.3, -0.28);
+  tail.rotation.x = Math.PI / 2.6;
+  group.add(torso, head, tail, contactShadow(0.28));
+  return group;
+}
+
+/* --------------------------------------------------------------- renderer */
+
+export function createRenderer3D(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0b1220');
+  scene.fog = new THREE.Fog('#0b1220', 30, 78);
+
+  const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 400);
+  camera.position.set(0, CAM_UP, CAM_BACK);
+  camera.lookAt(0, 0.8, 0);
+
+  const hemi = new THREE.HemisphereLight('#a9c4e6', '#2a2418', 1.05);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#ffe8c4', 1.15);
+  sun.position.set(24, 42, 16);
+  scene.add(sun);
+
+  const worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
+  const actors = new THREE.Group();
+  scene.add(actors);
+
+  const hero = heroFigure();
+  actors.add(hero);
+
+  const peers = new Map();     // peer name -> { group, sprite }
+  const pets = new Map();      // petId -> figure
+  const monsters = new Map();  // monster id -> figure
+  const wildlife = new Map();  // index -> figure
+  const chests = new Map();    // chest id -> figure
+  const drops = [];            // reused pool of drop meshes
+  let dropCount = 0;
+  const projectiles = [];
+  let projectileCount = 0;
+  let builtWorld = null;
+  let campLight = null;
+  let campTent = null;
+  let first = true;
+
+  function clearGroup(group) {
+    for (const child of [...group.children]) {
+      group.remove(child);
+      child.traverse?.((node) => {
+        if (node.geometry) node.geometry.dispose();
+        if (node.material && node.material.dispose) node.material.dispose();
+      });
+    }
+  }
+
+  function buildWorld(state) {
+    clearGroup(worldGroup);
+    const world = state.world;
+    const w = world.w || MAP_W;
+    const h = world.h || MAP_H;
+
+    // --- ground: one instanced box per tile, coloured by the 2D palette
+    const ground = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshLambertMaterial(),
+      w * h,
+    );
+    const matrix = new THREE.Matrix4();
+    const colour = new THREE.Color();
+    let i = 0;
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        const tile = world.tiles[ty * w + tx];
+        const height = TILE_HEIGHT[tile] ?? GROUND_HEIGHT;
+        matrix.makeScale(1, height, 1);
+        matrix.setPosition(tx + 0.5, height / 2, ty + 0.5);
+        ground.setMatrixAt(i, matrix);
+        colour.set(PALETTE[tile]?.[0] || '#2d573a');
+        const grain = 1 + ((((tx * 73856093) ^ (ty * 19349663)) >>> 0) % 11 - 5) / 90;
+        colour.multiplyScalar(grain);
+        ground.setColorAt(i, colour);
+        i++;
+      }
+    }
+    ground.instanceMatrix.needsUpdate = true;
+    if (ground.instanceColor) ground.instanceColor.needsUpdate = true;
+    worldGroup.add(ground);
+
+    // A floor wider than the map: without it the camera sees past the last
+    // tile and the world appears to float on nothing.
+    const base = new THREE.Mesh(
+      new THREE.PlaneGeometry(400, 400),
+      material('#0e1622'),
+    );
+    base.rotation.x = -Math.PI / 2;
+    base.position.set(w / 2, -0.02, h / 2);
+    worldGroup.add(base);
+
+    // --- props, one instanced mesh per primitive of each type
+    const byType = new Map();
+    for (const prop of world.decor || []) {
+      if (prop.type === 'chest' || prop.type === 'gate') continue;
+      if (!PROP_PARTS[prop.type]) continue;
+      if (!byType.has(prop.type)) byType.set(prop.type, []);
+      byType.get(prop.type).push(prop);
+    }
+    for (const [type, props] of byType) {
+      for (const part of PROP_PARTS[type]) {
+        const mesh = new THREE.InstancedMesh(
+          partGeometry(part),
+          material(part.colour, part.emissive ? { emissive: part.emissive } : {}),
+          props.length,
+        );
+        props.forEach((prop, index) => {
+          const s = prop.size || 1;
+          matrix.makeScale(s, s, s);
+          matrix.setPosition(prop.x * U, part.y * s, prop.y * U);
+          mesh.setMatrixAt(index, matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        worldGroup.add(mesh);
+      }
+    }
+
+    // --- the gate, which opens when the hero is strong enough
+    const gate = (world.decor || []).find((p) => p.type === 'gate');
+    if (gate) {
+      const bars = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.4), material('#2a2f3a'));
+      bars.position.set(gate.x * U, 1.3, gate.y * U);
+      worldGroup.add(bars);
+      worldGroup.userData.gate = bars;
+    }
+
+    // --- chests, one figure each, so an opened lid can show
+    for (const chest of world.chests || []) {
+      const figure = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.34, 0.44), material('#8a5a2a'));
+      box.position.y = 0.17;
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.12, 0.48), material('#c9a34a'));
+      lid.position.set(0, 0.38, -0.02);
+      figure.add(box, lid);
+      figure.position.set(chest.x * U, 0, chest.y * U);
+      figure.userData.lid = lid;
+      chests.set(chest.id ?? `${chest.x},${chest.y}`, figure);
+      actors.add(figure);
+    }
+
+    // --- the camp: a tent and a fire the hero wakes up beside
+    campTent = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 5), material('#2f5f8a'));
+    campTent.position.set(state.campX * U, 0.7, state.campY * U);
+    actors.add(campTent);
+    campLight = new THREE.PointLight('#ffb066', 2.2, 12, 2);
+    campLight.position.set(state.campX * U, 0.8, state.campY * U);
+    scene.add(campLight);
+
+    builtWorld = world;
+  }
+
+  function resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+  }
+
+  function place(group, x, y, lift = 0) {
+    group.position.set(x * U, lift, y * U);
+  }
+
+  function draw(state, cam, now, peerList = []) {
+    if (!state || !state.world) return;
+    if (builtWorld !== state.world) buildWorld(state);
+    resizeIfNeeded();
+
+    const player = state.player;
+    place(hero, player.x, player.y);
+    hero.rotation.y = Math.atan2(player.facing.x, player.facing.y);
+
+    // the walk cycle: a small bob and a swing, both from the engine's own timers
+    const walk = Math.sin(player.walkPhase || 0);
+    hero.position.y = Math.abs(walk) * 0.05;
+    const arm = hero.userData.arm;
+    if (arm) {
+      const swing = player.atkTimer > 0 ? Math.sin((1 - player.atkTimer / 0.26) * Math.PI) : 0;
+      arm.rotation.y = -swing * 1.9;
+      arm.rotation.x = -0.15 - swing * 0.4;
+    }
+
+    // monsters: created once per id, hidden when dead
+    const seen = new Set();
+    for (const monster of state.monsters || []) {
+      seen.add(monster.id);
+      let figure = monsters.get(monster.id);
+      if (!figure) {
+        figure = monsterFigure(monster.type);
+        monsters.set(monster.id, figure);
+        actors.add(figure);
+      }
+      figure.visible = !monster.dead;
+      if (monster.dead) continue;
+      place(figure, monster.x, monster.y);
+      figure.rotation.y = Math.atan2(
+        player.x - monster.x,
+        player.y - monster.y,
+      );
+      const hurt = monster.hp / monster.maxHp;
+      figure.scale.setScalar(0.82 + 0.18 * Math.max(0, hurt));
+      if (monster.type === 'slime') figure.position.y = 0.06 + Math.sin(now * 0.004 + monster.id) * 0.05;
+    }
+    for (const [id, figure] of monsters) {
+      if (!seen.has(id)) {
+        actors.remove(figure);
+        monsters.delete(id);
+      }
+    }
+
+    // wildlife grazes and bolts; the engine owns where it is
+    const seenWild = new Set();
+    (state.wildlife || []).forEach((animal, index) => {
+      seenWild.add(index);
+      let figure = wildlife.get(index);
+      if (!figure) {
+        figure = wildlifeFigure(animal.type);
+        wildlife.set(index, figure);
+        actors.add(figure);
+      }
+      place(figure, animal.x, animal.y);
+      figure.rotation.y = Math.atan2(animal.vx || 0, animal.vy || 0) || figure.rotation.y;
+    });
+    for (const [index, figure] of wildlife) {
+      if (!seenWild.has(index)) {
+        actors.remove(figure);
+        wildlife.delete(index);
+      }
+    }
+
+    // the companion
+    if (state.pet) {
+      let figure = pets.get(state.pet.id);
+      if (!figure) {
+        figure = petFigure(state.pet.id);
+        pets.set(state.pet.id, figure);
+        actors.add(figure);
+      }
+      place(figure, state.pet.x, state.pet.y);
+      figure.rotation.y = Math.atan2(player.x - state.pet.x, player.y - state.pet.y);
+    }
+
+    // chests open as the hero opens them
+    for (const chest of state.world.chests || []) {
+      const figure = chests.get(chest.id ?? `${chest.x},${chest.y}`);
+      if (!figure) continue;
+      const lid = figure.userData.lid;
+      if (lid) lid.rotation.x = chest.opened ? -1.1 : 0;
+    }
+
+    // loot and projectiles: pooled, so a busy fight allocates nothing
+    (state.drops || []).forEach((drop, index) => {
+      let mesh = drops[index];
+      if (!mesh) {
+        mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.14, 0),
+          material(drop.type === 'gold' ? '#f2c14a' : drop.type === 'potion' ? '#e0574a' : '#cfe3ff'),
+        );
+        drops[index] = mesh;
+        actors.add(mesh);
+      }
+      mesh.visible = true;
+      mesh.position.set(drop.x * U, 0.3 + Math.sin(now * 0.006 + index) * 0.06, drop.y * U);
+      mesh.rotation.y = now * 0.003;
+      dropCount = Math.max(dropCount, index + 1);
+    });
+    for (let i = (state.drops || []).length; i < dropCount; i++) {
+      if (drops[i]) drops[i].visible = false;
+    }
+
+    (state.projectiles || []).forEach((shot, index) => {
+      let mesh = projectiles[index];
+      if (!mesh) {
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), material('#ffb066'));
+        projectiles[index] = mesh;
+        actors.add(mesh);
+      }
+      mesh.visible = true;
+      mesh.position.set(shot.x * U, 0.7, shot.y * U);
+      projectileCount = Math.max(projectileCount, index + 1);
+    });
+    for (let i = (state.projectiles || []).length; i < projectileCount; i++) {
+      if (projectiles[i]) projectiles[i].visible = false;
+    }
+
+    // co-op: a figure per friend, with their name over it
+    const seenPeers = new Set();
+    for (const peer of peerList) {
+      const key = peer.name || 'friend';
+      seenPeers.add(key);
+      let entry = peers.get(key);
+      if (!entry) {
+        const group = heroFigure();
+        const coat = peerTint(key);
+        group.traverse((node) => {
+          if (node.isMesh && node.material && node.material.color) {
+            // the tunic is the only part that should take the name's colour
+            if (node.geometry.type === 'CylinderGeometry') node.material.color.set(coat);
+          }
+        });
+        const sprite = nameSprite(key);
+        group.add(sprite);
+        entry = { group, sprite };
+        peers.set(key, entry);
+        actors.add(group);
+      }
+      place(entry.group, peer.x, peer.y);
+      const swing = peer.anim === 'attack' ? 0.5 : 0;
+      entry.group.rotation.y = Math.atan2(player.x - peer.x, player.y - peer.y);
+      entry.group.position.y = peer.anim === 'walk' ? Math.abs(Math.sin(now * 0.008)) * 0.05 : swing * 0.02;
+    }
+    for (const [key, entry] of peers) {
+      if (!seenPeers.has(key)) {
+        actors.remove(entry.group);
+        peers.delete(key);
+      }
+    }
+
+    // the camp gate opens when the engine says so
+    const gate = worldGroup.userData.gate;
+    if (gate) gate.visible = !state.gateOpen;
+
+    // camera: behind and above the hero, easing so a dash does not snap it
+    const targetX = player.x * U;
+    const targetZ = player.y * U;
+    const ease = first ? 1 : 0.12;
+    first = false;
+    camera.position.x += (targetX - camera.position.x) * ease;
+    camera.position.z += (targetZ + CAM_BACK - camera.position.z) * ease;
+    camera.position.y += (CAM_UP - camera.position.y) * ease;
+    camera.lookAt(targetX, 0.9, targetZ);
+
+    renderer.render(scene, camera);
+  }
+
+  let lastW = 0;
+  let lastH = 0;
+  function resizeIfNeeded() {
+    if (window.innerWidth === lastW && window.innerHeight === lastH) return;
+    lastW = window.innerWidth;
+    lastH = window.innerHeight;
+    resize();
+  }
+
+  resize();
+
+  return {
+    resize,
+    draw,
+    dispose() {
+      renderer.dispose();
+      clearGroup(worldGroup);
+      clearGroup(actors);
+    },
+    get size() {
+      return { W: window.innerWidth, H: window.innerHeight };
+    },
+  };
+}

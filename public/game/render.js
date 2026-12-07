@@ -6,7 +6,7 @@ import { PLAYER, MONSTERS } from './engine/game.js';
 import { equippedItem } from './engine/items.js';
 import { activeTheme, petSkin } from './engine/events.js';
 
-const PALETTE = {
+export const PALETTE = {
   [T.WATER]: ['#16375a', '#1a4066'],
   [T.SAND]: ['#c3b183', '#cbbb8d'],
   [T.GRASS]: ['#2d573a', '#315e3f'],

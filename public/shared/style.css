@@ -40,6 +40,15 @@ body {
   touch-action: none;
 }
 
+#stage3d {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
 .hidden {
   display: none !important;
 }
@@ -652,6 +661,11 @@ body {
 }
 
 .layout-btn.reset {
+  top: calc(52px + env(safe-area-inset-top));
+}
+
+/* the 3D switch sits under "Move buttons", and steps aside while dragging */
+.layout-btn.view3d {
   top: calc(52px + env(safe-area-inset-top));
 }
 

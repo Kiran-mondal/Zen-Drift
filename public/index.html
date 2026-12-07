@@ -60,6 +60,10 @@
   <body>
     <canvas id="stage" aria-label="ZenDrift game world"></canvas>
 
+    <!-- The 3D view gets its own canvas: a canvas keeps one context type for
+         its whole life, so the two renderers cannot share an element. -->
+    <canvas id="stage3d" class="hidden" aria-hidden="true"></canvas>
+
     <!-- ------------------------------------------------------------- HUD -->
     <div class="hud hidden" id="hud">
       <div class="panel">
@@ -112,6 +116,7 @@
       <button class="layout-btn" id="btnLayout" type="button">Move buttons</button>
       <button class="layout-btn done hidden" id="btnLayoutDone" type="button">Done</button>
       <button class="layout-btn reset hidden" id="btnLayoutReset" type="button">Reset</button>
+      <button class="layout-btn view3d" id="btnView3d" type="button">3D: off</button>
     </div>
 
     <!-- Compatibility shim: an older cached script looks for these two

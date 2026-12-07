@@ -6,6 +6,7 @@ import { ABILITIES, nightNow, recallToCamp, sleepTillDawn } from '/game/engine/g
 import { PETS } from '/game/engine/pet.js';
 import { THEMES, activeTheme, daysLeftLabel, petSkin, themeSummary } from '/game/engine/events.js';
 import { createRenderer } from '/game/render.js';
+import { createRenderer3D } from '/game/render3d.js';
 import { telegram } from '/shared/telegram.js';
 import { createLive } from '/game/live.js';
 import { createCoop, peerPosition } from '/game/coop.js';
@@ -25,6 +26,18 @@ const OLD_NAME_KEY = 'emberfall_hero';
 
 const canvas = document.getElementById('stage');
 const renderer = createRenderer(canvas);
+
+// A canvas keeps one context type for its life, so the 3D view gets its own
+// element and only the chosen renderer draws.
+const VIEW3D_KEY = 'zendrift_view3d';
+const canvas3d = document.getElementById('stage3d');
+let renderer3d = null;
+let view3d = false;
+try {
+  view3d = localStorage.getItem(VIEW3D_KEY) === '1';
+} catch {
+  /* private mode: stay in 2D */
+}
 
 const el = {
   hud: document.getElementById('hud'),
@@ -50,6 +63,7 @@ const el = {
   btnLayout: document.getElementById('btnLayout'),
   btnLayoutDone: document.getElementById('btnLayoutDone'),
   btnLayoutReset: document.getElementById('btnLayoutReset'),
+  btnView3d: document.getElementById('btnView3d'),
   heroName: document.getElementById('heroName'),
   build: document.getElementById('build'),
   createName: document.getElementById('createName'),
@@ -264,6 +278,7 @@ function setEditing(on) {
   el.btnLayout.classList.toggle('hidden', on);
   el.btnLayoutDone.classList.toggle('hidden', !on);
   el.btnLayoutReset.classList.toggle('hidden', !on);
+  el.btnView3d?.classList.toggle('hidden', on);
   selectControl(selectedControl);
   if (on) {
     clampLayout();
@@ -391,6 +406,42 @@ function initLayout() {
   applyLayout();
   for (const [name, node] of Object.entries(CONTROLS)) attachDrag(name, node);
 }
+
+/* --------------------------------------------------------------- 3D view */
+
+function applyView3d() {
+  canvas.classList.toggle('hidden', view3d);
+  canvas3d.classList.toggle('hidden', !view3d);
+  if (el.btnView3d) el.btnView3d.textContent = view3d ? '3D: on' : '3D: off';
+}
+
+function setView3d(on) {
+  if (on && !renderer3d) {
+    try {
+      renderer3d = createRenderer3D(canvas3d);
+    } catch {
+      // No WebGL, or a driver that refuses one: stay in 2D rather than
+      // leaving a blank stage.
+      renderer3d = null;
+      view3d = false;
+      applyView3d();
+      toast('This device cannot show the 3D view');
+      return;
+    }
+  }
+  view3d = !!on && !!renderer3d;
+  try {
+    localStorage.setItem(VIEW3D_KEY, view3d ? '1' : '0');
+  } catch {
+    /* private mode: the choice lasts this session only */
+  }
+  applyView3d();
+}
+
+el.btnView3d?.addEventListener('click', () => {
+  setView3d(!view3d);
+  toast(view3d ? '3D view' : '2D view');
+});
 
 el.btnLayout.addEventListener('click', () => setEditing(true));
 el.btnLayoutDone.addEventListener('click', () => setEditing(false));
@@ -577,6 +628,7 @@ function showScreen(name) {
   if (name === 'title') offerSeasonEvent();      // the lobby is up: offer the season once
   // Moving buttons is a lobby job: a fight needs the thumbs, not a menu.
   el.btnLayout?.classList.toggle('hidden', name !== 'title');
+  el.btnView3d?.classList.toggle('hidden', name !== 'title');
   for (const [key, node] of Object.entries(el.screens)) {
     node.classList.toggle('hidden', key !== name);
   }
@@ -3046,7 +3098,19 @@ function frame(now) {
   }
 
   if (game) {
-    renderer.draw(game, camera, now);
+    if (view3d && renderer3d) {
+      // the 3D view draws friends itself: names, figures and all
+      const friends = coop && coop.code
+        ? coop.peers().map((peer) => ({
+            ...peerPosition(peer, now),
+            name: peer.name,
+            anim: peer.anim,
+          }))
+        : [];
+      renderer3d.draw(game, camera, now, friends);
+    } else {
+      renderer.draw(game, camera, now);
+    }
     drawPeers(now);
     if (running) {
       updateHud();
@@ -3200,6 +3264,7 @@ window.addEventListener('pagehide', writeSave);
 
 function refreshLayout() {
   renderer.resize();
+  renderer3d?.resize();
   if (!customLayout) layout = defaultLayout();
   clampLayout();
   applyLayout();
@@ -3220,6 +3285,7 @@ setTimeout(refreshLayout, 1200);
 
 renderer.resize();
 initLayout();
+setView3d(view3d);
 attachPinch();
 stampBuild();
 startLive();
