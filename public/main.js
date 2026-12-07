@@ -2287,6 +2287,7 @@ async function createCharacter() {
   el.createStatus.textContent = 'Creating…';
   const id = playerId();
   let problem = '';
+  let keptOffline = false;
   if (id) {
     try {
       const res = await fetch(`/api/profile/${id}`, {
@@ -2295,8 +2296,15 @@ async function createCharacter() {
         body: JSON.stringify({ name, gender: createGender }),
       });
       if (!res.ok && res.status !== 409) {
-        const body = await res.json().catch(() => ({}));
-        problem = body.error || 'Could not create the hero.';
+        // A 5xx means the backend answered but cannot store anything right
+        // now: the same dead end as no answer at all. Keep the hero on this
+        // device instead of holding the player at the door.
+        if (res.status < 500) {
+          const body = await res.json().catch(() => ({}));
+          problem = body.error || 'Could not create the hero.';
+        } else {
+          keptOffline = true;
+        }
       }
       if (res.status === 409) {
         // Already made on another device: use it.
@@ -2323,6 +2331,7 @@ async function createCharacter() {
   writeLocalProfile(profile);
   el.createStatus.textContent = '';
   showLobby();
+  if (keptOffline) toast('Server unreachable — hero kept on this device');
 }
 
 async function saveRename() {
@@ -2341,8 +2350,13 @@ async function saveRename() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        el.renameStatus.textContent = body.error || 'Could not rename.';
-        return;
+        if (res.status < 500) {
+          el.renameStatus.textContent = body.error || 'Could not rename.';
+          return;
+        }
+        // Storage is down: keep the new name here, exactly as the catch below
+        // does when there is no answer at all.
+        throw new Error(body.error || `HTTP ${res.status}`);
       }
       profile = {
         exists: true,
