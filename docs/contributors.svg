@@ -11,12 +11,12 @@
   <rect width="1100" height="80" fill="#070c12"/>
   <g>
     <animateTransform attributeName="transform" type="translate"
-      from="0 0" to="-868 0" dur="18s" repeatCount="indefinite"/>
+      from="0 0" to="-1118 0" dur="18s" repeatCount="indefinite"/>
   <g transform="translate(24 0)">
     <rect x="0" y="18" width="214" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
     <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
     <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">Kiran Mondal</text>
-    <text x="143" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">192 commits</text>
+    <text x="143" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">193 commits</text>
   </g>
   <g transform="translate(256 0)">
     <rect x="0" y="18" width="193" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
@@ -31,30 +31,42 @@
     <text x="135" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">3 commits</text>
   </g>
   <g transform="translate(678 0)">
+    <rect x="0" y="18" width="232" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
+    <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
+    <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">DipankarMondal85</text>
+    <text x="178" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">1 commit</text>
+  </g>
+  <g transform="translate(928 0)">
     <rect x="0" y="18" width="184" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
     <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
     <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">You?</text>
     <text x="74" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">one line is enough</text>
   </g>
-  <g transform="translate(880 0)">
+  <g transform="translate(1130 0)">
     <rect x="0" y="18" width="214" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
     <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
     <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">Kiran Mondal</text>
-    <text x="143" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">192 commits</text>
+    <text x="143" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">193 commits</text>
   </g>
-  <g transform="translate(1112 0)">
+  <g transform="translate(1362 0)">
     <rect x="0" y="18" width="193" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
     <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
     <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">Kiran · dev</text>
     <text x="135" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">3 commits</text>
   </g>
-  <g transform="translate(1323 0)">
+  <g transform="translate(1573 0)">
     <rect x="0" y="18" width="193" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
     <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
     <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">Night Shift</text>
     <text x="135" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">3 commits</text>
   </g>
-  <g transform="translate(1534 0)">
+  <g transform="translate(1784 0)">
+    <rect x="0" y="18" width="232" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
+    <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
+    <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">DipankarMondal85</text>
+    <text x="178" y="45" fill="#7f8fa6" font-size="11" font-family="system-ui, sans-serif">1 commit</text>
+  </g>
+  <g transform="translate(2034 0)">
     <rect x="0" y="18" width="184" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>
     <circle cx="24" cy="40" r="6" fill="#ffb46c"/>
     <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" font-family="system-ui, sans-serif">You?</text>
