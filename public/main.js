@@ -1833,7 +1833,12 @@ async function fetchProfile() {
   const id = playerId();
   if (!id) return null;
   try {
-    const res = await fetch(`/api/profile/${id}`, { headers: authHeaders(), cache: 'no-store' });
+    // A door that waits six seconds on a sick database feels broken. Give the
+    // server 2.5 s, then carry on with what this browser already knows.
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+      ? AbortSignal.timeout(2500)
+      : undefined;
+    const res = await fetch(`/api/profile/${id}`, { headers: authHeaders(), cache: 'no-store', signal });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -2262,6 +2267,10 @@ async function createCharacter() {
         method: 'POST',
         headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ name, gender: createGender }),
+        // the same 2.5 s as the door: a sick database must not hold the player
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+          ? AbortSignal.timeout(2500)
+          : undefined,
       });
       if (!res.ok && res.status !== 409) {
         // A 5xx means the backend answered but cannot store anything right
@@ -2290,7 +2299,8 @@ async function createCharacter() {
         problem = 'That name is already taken. Pick another one.';
       }
     } catch {
-      /* offline: fall through and keep it local */
+      /* no answer in time: keep the hero on this device */
+      keptOffline = true;
     }
   }
   el.btnCreate.disabled = false;
