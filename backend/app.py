@@ -444,7 +444,6 @@ def create_app(
                 "storage": "postgres" if store_of() is not None else "none",
                 "build": BUILD_ID,
                 "telegramVerified": bool(app.state.bot_token),
-                "channel": CHANNEL,
                 "google": bool(os.getenv("GOOGLE_CLIENT_ID", "").strip()),
                 "googleClientId": os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
             }
@@ -506,7 +505,7 @@ def create_app(
 
         raw = await request.body()
         if len(raw) > MAX_BODY_BYTES:
-            return json_error(400, "Invalid payload structure")
+            return json_error(413, "That run is too large to save")
 
         try:
             payload = await request.json()
@@ -1258,11 +1257,6 @@ class GameStatic(StaticFiles):
                 raise StarletteHTTPException(status_code=404) from None
             if BUILD_ID:
                 html = re.sub(r"\?v=[0-9A-Za-z._-]+", f"?v={BUILD_ID}", html)
-                html = re.sub(
-                    r'(<meta name="zendrift-build" content=")[^"]*(")',
-                    rf"\g<1>{BUILD_ID}\g<2>",
-                    html,
-                )
                 html = re.sub(
                     r'(<meta name="zendrift-build" content=")[^"]*(")',
                     rf"\g<1>{BUILD_ID}\g<2>",

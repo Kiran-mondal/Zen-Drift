@@ -1870,6 +1870,7 @@ function writeLocalProfile(value) {
       ? {
           exists: !!value.exists,
           name: typeof value.name === 'string' ? value.name : '',
+          gender: value.gender === 'f' ? 'f' : 'm',
           canRename: !!value.canRename,
           renameInDays: Number.isFinite(value.renameInDays) ? value.renameInDays : 0,
         }
@@ -2250,19 +2251,38 @@ async function bootAccount() {
     showLobby();
     return;
   }
+  // The hero this browser already made wins over an empty server: a guest who
+  // played yesterday must never be sent back to "Your name" because a row was
+  // lost. The local character is pushed back up instead.
+  const local = readLocalProfile();
+  if (local && local.exists && local.name) {
+    profile = local;
+    if (remote && remote.exists === false) pushLocalProfile(local);
+    showLobby();
+    return;
+  }
   if (remote && remote.exists === false) {
     showCreateStep(1);
     showScreen('create');
     return;
   }
   // No backend answer: keep playing with a local character.
-  const local = readLocalProfile();
-  if (local) {
-    profile = local;
-    showLobby();
-  } else {
-    showCreateStep(1);
-    showScreen('create');
+  showCreateStep(1);
+  showScreen('create');
+}
+
+/** Put a locally kept character back on the server, quietly, in the background. */
+async function pushLocalProfile(local) {
+  const id = playerId();
+  if (!id || !local || !local.name) return;
+  try {
+    await fetch(`/api/profile/${id}`, {
+      method: 'POST',
+      headers: authHeaders({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ name: local.name, gender: local.gender === 'f' ? 'f' : 'm' }),
+    });
+  } catch {
+    /* offline: the local copy still plays */
   }
 }
 
@@ -2307,7 +2327,9 @@ async function createCharacter() {
         }
       }
       if (res.status === 409) {
-        // Already made on another device: use it.
+        // Already made on another device: use it. If there is no character on
+        // this id, the name itself is taken — say so and stay here, rather
+        // than quietly making a local-only hero that vanishes on reload.
         const existing = await fetchProfile();
         if (existing && existing.exists) {
           profile = existing;
@@ -2317,6 +2339,7 @@ async function createCharacter() {
           showLobby();
           return;
         }
+        problem = 'That name is already taken. Pick another one.';
       }
     } catch {
       /* offline: fall through and keep it local */
@@ -2423,7 +2446,10 @@ el.btnRename.addEventListener('click', () => {
 el.btnRenameSave.addEventListener('click', saveRename);
 
 function startGame(save = null) {
-  const seed = save ? save.seed : (Date.now() % 900000) + 1013;
+  // In a room everybody generates the same world from the room's seed: the
+  // save still brings the hero, the gold and the gear, but not its own map.
+  const roomSeed = coop && coop.code && coop.seed ? coop.seed : 0;
+  const seed = roomSeed || (save ? save.seed : (Date.now() % 900000) + 1013);
   const savedGender = save && save.player && save.player.gender;
   // the pet standing in the lobby is the pet that walks into the run
   const chosenPet = (save && save.petId) || petChoice;
@@ -3026,7 +3052,14 @@ window.zendriftState = () => ({
     ? {
         enabled: coop.enabled,
         code: coop.code,
-        peers: coop.peers().map((p) => ({ name: p.name, x: Math.round(p.x), y: Math.round(p.y) })),
+        seed: coop.seed,
+        peers: coop.peers().map((p) => ({
+          name: p.name,
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+          facing: p.facing,
+          anim: p.anim,
+        })),
       }
     : null,
 });

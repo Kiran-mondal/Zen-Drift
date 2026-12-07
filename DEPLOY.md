@@ -43,14 +43,19 @@ reads.
 
 ## Co-op: two to four players in one world
 
-Co-op runs on the same gateway as the leaderboard — one socket per player, no
-extra service. A room holds **four** players; one room is always open, so two
-strangers can find each other without swapping a code.
+Co-op runs on the same gateway as the leaderboard, so a room needs no extra
+service. A room holds **four** players; one room is always open, so two
+strangers can find each other without swapping a code. A browser keeps one
+socket for the Hall of Legends and one for the room, both to the same gateway.
 
 ### What the client does
 
 - The lobby's **Co-op** tab makes a room (a four-letter code), joins a code, or
   joins the open room.
+- The room hands out a **world seed**. Every player in it generates the same
+  terrain from that seed, so two heroes in a room really are in one world and a
+  position means the same thing on both screens. Outside a room each run keeps
+  its own seed, as before.
 - In a run the client sends `move` at **10 Hz**: `x`, `y`, `facing` and `anim`
   (`idle`, `walk`, `attack`).
 - Other players are drawn with their name above their head and eased between

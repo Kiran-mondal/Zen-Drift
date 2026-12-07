@@ -593,6 +593,32 @@ func TestTwoPlayersShareARoomAndSeeEachOtherMove(t *testing.T) {
 	}
 }
 
+func TestEveryPlayerInARoomGetsTheSameWorld(t *testing.T) {
+	server, _ := newTestGateway(t, nil)
+	host := dialWS(t, server.URL, "https://zendrift.example")
+	defer host.close()
+
+	made := roomOf(t, host, `{"type":"room_create","name":"host"}`)
+	if made.Seed == 0 {
+		t.Fatal("a new room must hand out a world seed")
+	}
+
+	guest := dialWS(t, server.URL, "https://zendrift.example")
+	defer guest.close()
+	joined := roomOf(t, guest, `{"type":"room_join","room":"`+made.Code+`","name":"guest"}`)
+	if joined.Seed != made.Seed {
+		t.Fatalf("both players must generate the same world: %d vs %d", made.Seed, joined.Seed)
+	}
+
+	// a different room is a different world
+	other := dialWS(t, server.URL, "https://zendrift.example")
+	defer other.close()
+	second := roomOf(t, other, `{"type":"room_create","name":"other"}`)
+	if second.Seed == made.Seed {
+		t.Fatalf("two rooms should not be the same world: %d", second.Seed)
+	}
+}
+
 func TestTheOpenRoomTakesAStranger(t *testing.T) {
 	server, _ := newTestGateway(t, nil)
 	first := dialWS(t, server.URL, "https://zendrift.example")
@@ -610,24 +636,24 @@ func TestTheOpenRoomTakesAStranger(t *testing.T) {
 	}
 }
 
-func TestARoomHoldsEightAndSaysSo(t *testing.T) {
+func TestARoomHoldsFourAndSaysSo(t *testing.T) {
 	server, _ := newTestGateway(t, nil)
 	host := dialWS(t, server.URL, "https://zendrift.example")
 	defer host.close()
 	code := roomOf(t, host, `{"type":"room_create","name":"host"}`).Code
 
-	for i := 0; i < 7; i++ {
+	for i := 0; i < 3; i++ {
 		sock := dialWS(t, server.URL, "https://zendrift.example")
 		defer sock.close()
 		roomOf(t, sock, `{"type":"room_join","room":"`+code+`","name":"p"}`)
 	}
 
-	ninth := dialWS(t, server.URL, "https://zendrift.example")
-	defer ninth.close()
-	ninth.send(t, `{"type":"room_join","room":"`+code+`","name":"late"}`)
-	msg := ninth.readMessage(t)
+	fifth := dialWS(t, server.URL, "https://zendrift.example")
+	defer fifth.close()
+	fifth.send(t, `{"type":"room_join","room":"`+code+`","name":"late"}`)
+	msg := fifth.readMessage(t)
 	if msg.Type != "error" || !strings.Contains(msg.Error, "full") {
-		t.Fatalf("the ninth player should be turned away, got %+v", msg)
+		t.Fatalf("the fifth player should be turned away, got %+v", msg)
 	}
 }
 

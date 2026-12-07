@@ -41,13 +41,13 @@ export function nightNow(date = new Date()) {
 export const ABILITIES = {
   whirl: {
     id: 'whirl',
-    name: 'Whistle',
+    name: 'Whirl',
     key: '1',
     unlock: 2,
     cooldown: 8,
     radius: 74,
     mult: 0.6,
-    desc: 'Call your companion to your side. It arrives angry, and hits everything near you.',
+    desc: 'Spin, and everything around you is cut. Your companion answers the call and bites harder for a while.',
   },
   nova: {
     id: 'nova',
@@ -483,12 +483,12 @@ export function castSkill(state, id) {
   let hits = 0;
 
   if (id === 'whirl' && state.pet) {
-    // the whistle is a call: the companion comes, and bites harder for a while
+    // the whirl is a call: the companion comes, and bites harder for a while
     const side = p.facing.x >= 0 ? 1 : -1;
     state.pet.x = p.x + side * 26;
     state.pet.y = p.y + 6;
     state.pet.whistleBoost = 6;          // seconds of extra bite
-    addFloat(state, p.x, p.y - 40, 'Whistle!', '#9fe8ff', 14);
+    addFloat(state, p.x, p.y - 40, 'Whirl!', '#9fe8ff', 14);
   }
   for (const monster of state.monsters) {
     if (monster.dead) continue;

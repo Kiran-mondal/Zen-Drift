@@ -1,4 +1,4 @@
-// ZenDrift — co-op: two to eight heroes in one world.
+// ZenDrift — co-op: two to four heroes in one world.
 //
 // The Go gateway owns the rooms; this module is the client half. It is
 // deliberately quiet: when no gateway is configured (`realtime: false`), or
@@ -29,6 +29,7 @@ export function createCoop(options = {}) {
   let socket = null;
   let code = '';
   let host = false;
+  let seed = 0;   // the world this room plays in, handed out by the gateway
   let stopped = true;
   let attempts = 0;
   let lastMove = 0;
@@ -36,7 +37,7 @@ export function createCoop(options = {}) {
   let myName = String(name || 'Wanderer').slice(0, 16);
 
   function roomState() {
-    return { code, host, peers: [...peers.values()], joined: !!code };
+    return { code, host, seed, peers: [...peers.values()], joined: !!code };
   }
 
   function setPeers() {
@@ -55,6 +56,7 @@ export function createCoop(options = {}) {
       case 'room': {
         code = msg.code || '';
         host = !!msg.host;
+        seed = Number(msg.seed) || 0;
         peers.clear();
         for (const peer of Array.isArray(msg.peers) ? msg.peers : []) {
           if (peer && peer.id && peers.size < MAX_PEERS - 1) {
@@ -113,6 +115,7 @@ export function createCoop(options = {}) {
       case 'room_closed':
         code = '';
         host = false;
+        seed = 0;
         peers.clear();
         setPeers();
         onNotice('The room closed');
@@ -210,6 +213,10 @@ export function createCoop(options = {}) {
     get host() {
       return host;
     },
+    /** The seed of the room's world; 0 when solo. */
+    get seed() {
+      return seed;
+    },
     get joined() {
       return !!code;
     },
@@ -235,6 +242,7 @@ export function createCoop(options = {}) {
       send({ type: 'room_leave' });
       code = '';
       host = false;
+      seed = 0;
       peers.clear();
       setPeers();
     },

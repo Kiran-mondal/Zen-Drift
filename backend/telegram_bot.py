@@ -29,7 +29,7 @@ WELCOME = (
     "Sign in with one tap:\n"
     "open the game, tap Continue as {name}.\n\n"
     "{url}\n\n"
-    "Whistle calls your pet. Camp takes you home.\n"
+    "Whirl cuts everything around you and calls your pet. Camp takes you home.\n"
     "Night hits harder — sleep it off."
 )
 
@@ -37,11 +37,11 @@ HELP = (
     "Three things:\n"
     "Move — joystick, left thumb\n"
     "Attack — right button\n"
-    "Whistle — calls your pet\n\n"
+    "Whirl — a spin, and your pet comes\n\n"
     "/start — the way in"
 )
 
-CLIP_CAPTION = "How it plays: move, swing, whistle."
+CLIP_CAPTION = "How it plays: move, swing, whirl."
 
 
 def _call(token: str, method: str, payload: dict, timeout: float = 3.5) -> bool:
