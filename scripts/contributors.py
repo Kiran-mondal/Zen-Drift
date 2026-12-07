@@ -19,9 +19,12 @@ REPO = os.getenv("GITHUB_REPOSITORY", "Kiran-mondal/Zen-Drift")
 # listed keeps their login, so a new contributor is never left out while waiting
 # for a mapping.
 DISPLAY_NAMES = {
+    # two logins, one person: the three commits under "kiran" were made with a
+    # noreply address that belongs to a second account. Kiran has one account.
     "kiran-mondal": "Kiran Mondal",
-    "kiran": "Kiran · dev",
+    "kiran": "Kiran Mondal",
     "nightshift": "Night Shift",
+    "dipankarmondal85": "Dipankar Mondal",
 }
 OUT = Path(__file__).resolve().parent.parent / "docs" / "contributors.svg"
 WIDTH = 1100
@@ -108,6 +111,13 @@ def main() -> int:
         return 0
 
     people = [p for p in people if (p.get("type") or "User") != "Bot"]
+
+    merged: dict[str, dict] = {}
+    for entry in people:
+        name, _ = label(entry)
+        slot = merged.setdefault(name, {"login": name, "contributions": 0})
+        slot["contributions"] += int(entry.get("contributions") or 0)
+    people = sorted(merged.values(), key=lambda e: -e["contributions"])
     svg = build(people)
     if OUT.exists() and OUT.read_text() == svg:
         print("contributors unchanged")
