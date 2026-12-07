@@ -115,6 +115,9 @@ export function createLogin({ root, statusEl, onSignedIn }) {
     } catch {
       /* private mode */
     }
+    // The next screen waits on the server for the hero. With a slow or missing
+    // database that is a few seconds of nothing, so say something first.
+    say('Opening your hero…');
     onSignedIn?.(null);
   });
   password.addEventListener('keydown', (e) => {
