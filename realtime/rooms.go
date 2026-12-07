@@ -1,8 +1,8 @@
 package main
 
-// Co-op rooms: two to eight heroes in one world.
+// Co-op rooms: two to four heroes in one world.
 //
-// The gateway is a relay, not an authority. A room holds at most eight players,
+// The gateway is a relay, not an authority. A room holds at most four players,
 // remembers only where each one said they were, and forwards a move to the
 // other three. The world itself is generated from a seed on each client, so a
 // move is a position — not a simulation step — and a dropped socket simply
@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	maxRoomPeers  = 8
+	maxRoomPeers  = 4
 	roomCodeLen   = 4
 	roomIdleLimit = 6 * time.Hour
 )
@@ -46,6 +46,7 @@ type peerState struct {
 type room struct {
 	code    string
 	open    bool
+	seed    int64 // one world for everybody in the room
 	members map[*client]*peerState
 	created time.Time
 }
@@ -64,7 +65,7 @@ func (r *room) snapshot(except *client) []peerState {
 func (r *room) full() bool { return len(r.members) >= maxRoomPeers }
 
 // roomSet owns every room. One mutex is enough: a move is a map read and a
-// marshal, and eight players per room is not a hot path.
+// marshal, and four players per room is not a hot path.
 type roomSet struct {
 	mu       sync.Mutex
 	rooms    map[string]*room
@@ -73,6 +74,16 @@ type roomSet struct {
 
 func newRoomSet() *roomSet {
 	return &roomSet{rooms: make(map[string]*room)}
+}
+
+// newRoomSeed picks the world the room plays in. Every client generates its
+// terrain from this number, so two players in one room are in one world.
+func newRoomSeed() int64 {
+	n, err := rand.Int(rand.Reader, big.NewInt(900000))
+	if err != nil {
+		return time.Now().UnixNano() % 900000
+	}
+	return n.Int64() + 1013
 }
 
 // newPeerID is a short, unguessable handle for one socket.
@@ -108,7 +119,7 @@ func (rs *roomSet) create(c *client) *room {
 	for rs.rooms[code] != nil {
 		code = newRoomCode()
 	}
-	r := &room{code: code, members: make(map[*client]*peerState), created: time.Now()}
+	r := &room{code: code, seed: newRoomSeed(), members: make(map[*client]*peerState), created: time.Now()}
 	rs.rooms[code] = r
 	rs.joinLocked(r, c)
 	return r
@@ -132,7 +143,7 @@ func (rs *roomSet) join(c *client, code string) (*room, string) {
 			rs.joinLocked(r, c)
 			return r, ""
 		}
-		open := &room{code: newRoomCode(), open: true, members: make(map[*client]*peerState), created: time.Now()}
+		open := &room{code: newRoomCode(), open: true, seed: newRoomSeed(), members: make(map[*client]*peerState), created: time.Now()}
 		rs.rooms[open.code] = open
 		rs.openCode = open.code
 		rs.joinLocked(open, c)
@@ -186,7 +197,7 @@ func (rs *roomSet) leaveLocked(c *client) {
 		}
 		return
 	}
-	// tell whoever is left, outside the lock would be nicer, but eight peers
+	// tell whoever is left, outside the lock would be nicer, but four peers
 	// and a buffered channel make it a non-issue.
 	for other := range r.members {
 		other.hub.sendJSON(other, ServerMessage{Type: "peer_leave", PeerID: c.id})
@@ -262,6 +273,7 @@ func roomMessage(r *room, c *client) ServerMessage {
 		Type:  "room",
 		Code:  r.code,
 		Host:  len(r.members) > 0 && r.members[c] != nil && r.hostIs(c),
+		Seed:  r.seed,
 		Peers: r.snapshot(c),
 	}
 }

@@ -19,7 +19,7 @@ browser ──► Python (FastAPI) ──► Postgres
 | API, static files, saves | Python / FastAPI | the comfortable place for endpoints and validation |
 | In-game channel | Go | one socket per player, ~0.5 ms round trip |
 
-The engine (`public/engine/`) has no DOM access, so the same rules run under Node in the
+The engine (`public/game/engine/`) has no DOM access, so the same rules run under Node in the
 test suite. That is why a balance change can be proven before it reaches a player.
 
 ## A run, end to end

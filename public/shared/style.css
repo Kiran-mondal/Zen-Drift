@@ -974,6 +974,12 @@ kbd {
   z-index: 6;
 }
 
+/* The stamp itself must not swallow clicks, but the one link inside it is a
+   door: it stays clickable. */
+.stamp a {
+  pointer-events: auto;
+}
+
 /* Landscape phones: ~390px of height, so the HUD and the thumb controls shrink
    and the title card gets a denser layout instead of scrolling. */
 @media (orientation: landscape) and (max-height: 560px) {

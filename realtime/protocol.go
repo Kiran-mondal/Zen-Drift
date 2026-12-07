@@ -35,6 +35,7 @@ type ServerMessage struct {
 	// co-op
 	Code   string      `json:"code,omitempty"`
 	Host   bool        `json:"host,omitempty"`
+	Seed   int64       `json:"seed,omitempty"` // the world every player in the room generates
 	Peers  []peerState `json:"peers,omitempty"`
 	Peer   *peerState  `json:"peer,omitempty"`
 	PeerID string      `json:"peerId,omitempty"`
