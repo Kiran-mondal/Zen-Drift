@@ -10,7 +10,7 @@ import { createRenderer3D } from '/game/render3d.js';
 import { telegram } from '/shared/telegram.js';
 import { createLive } from '/game/live.js';
 import { createCoop, peerPosition } from '/game/coop.js';
-import { createLogin, isGuest, readSession, writeSession } from '/login/login.js';
+import { createLogin, isGuest, readSession, writeSession } from '/shared/login.js';
 import { createTelemetry } from '/shared/telemetry.js';
 
 const VERSION = 'v3.0.0';
