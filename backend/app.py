@@ -332,6 +332,24 @@ def google_redirect_uri(request: Any) -> str:
     return f"{base}/api/auth/google/callback"
 
 
+def resolve_player(current, identity: str, email: str | None = None) -> str | None:
+    """Which player this sign-in belongs to.
+
+    A player is not an email or a Telegram id; those are ways of proving who you
+    are. So an identity already on file wins, then an account with the same
+    email, and only when neither exists is a new player made.
+    """
+    known = current.identity_player(identity)
+    if known:
+        return known
+    if email:
+        account = current.account_by_identifier(normalise_email(email))
+        if account:
+            current.link_identity(identity, account["player_id"])
+            return account["player_id"]
+    return None
+
+
 def last_send() -> dict | None:
     """What the bot's last outbound call did - the reason a silent bot is silent."""
     from . import telegram_bot as _bot
@@ -601,6 +619,7 @@ def create_app(
             return json_error(503, "Accounts are unreachable right now")
         if not made:
             return json_error(409, "That email already has an account")
+        current.link_identity(f"email:{email}", player_id)
         return issue_session(current, player_id, status=201)
 
     @app.post("/api/auth/login")
@@ -625,6 +644,7 @@ def create_app(
             return json_error(503, "Accounts are unreachable right now")
         if not account or not account.get("password_hash") or not verify_password(password, account["password_hash"]):
             return json_error(401, "Wrong email or password")
+        current.link_identity(f"email:{email}", account["player_id"])
         return issue_session(current, account["player_id"])
 
     @app.post("/telegram/webhook")
@@ -716,6 +736,7 @@ def create_app(
             account = current.account_by_player(player_id)
             if account is None:
                 current.create_account("telegram", player_id, None, player_id, secrets.token_hex(12))
+            current.link_identity(player_id, player_id)   # tg:<id> is its own identity
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")
         # a good payload clears the record of the last refused one, so /diag
@@ -819,11 +840,14 @@ def create_app(
         except GoogleAuthError as exc:
             return RedirectResponse(f"/?google_error={quote(str(exc)[:60])}", status_code=302)
 
-        player_id = f"g:{claims['sub']}"
         try:
+            player_id = resolve_player(current, f"google:{claims['sub']}", claims.get("email"))
+            if player_id is None:
+                player_id = f"g:{claims['sub']}"
             account = current.account_by_player(player_id)
             if account is None:
                 current.create_account("google", player_id, None, player_id, secrets.token_hex(12))
+            current.link_identity(f"google:{claims['sub']}", player_id)
             token = new_token()
             expires = session_window()
             current.create_session(token_digest(token), player_id, datetime.fromtimestamp(expires, timezone.utc))
@@ -895,11 +919,14 @@ def create_app(
         except GoogleAuthError as exc:
             return JSONResponse({"error": "Google verification failed", "reason": str(exc)[:80]}, status_code=401)
 
-        player_id = f"g:{claims['sub']}"
         try:
+            player_id = resolve_player(current, f"google:{claims['sub']}", claims.get("email"))
+            if player_id is None:
+                player_id = f"g:{claims['sub']}"
             account = current.account_by_player(player_id)
             if account is None:
                 current.create_account("google", player_id, None, player_id, secrets.token_hex(12))
+            current.link_identity(f"google:{claims['sub']}", player_id)
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")
         return issue_session(current, player_id)
