@@ -60,6 +60,10 @@ TOP_LIMIT = 10
 # progress switched on. One variable decides which deployment is which.
 CHANNEL = (os.getenv("CHANNEL") or "public").strip().lower()
 SERVER_NAME = "python-fastapi"
+# Who a save may belong to: a Telegram id, a device, an email account, a Google
+# id. Anything else is not a player, and is refused before it reaches the store.
+SAVE_ID_RULE = re.compile(r"^(tg|dev|acc|g):[A-Za-z0-9_-]{1,64}$")
+
 VERSION = "3.0.0"
 
 # Every deploy gets its own asset URL. Vercel sets the commit; locally fall back
@@ -1121,7 +1125,7 @@ def create_app(
     # One row per player. `tg:<telegram id>` inside Telegram, `dev:<uuid>` in a
     # browser, so the same person resumes on any device they sign in from.
 
-    SAVE_ID = re.compile(r"^(tg|dev|acc):[A-Za-z0-9_-]{1,64}$")
+    SAVE_ID = SAVE_ID_RULE
     MAX_SAVE_BYTES = 16 * 1024
 
     def check_owner(player_id: str, request: Request) -> JSONResponse | None:
