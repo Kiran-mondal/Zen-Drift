@@ -13,7 +13,7 @@
 //         {type:"peer_move", id, x, y, facing, anim} | {type:"room_closed"}
 
 const MOVE_EVERY_MS = 100; // ~10 Hz, as the brief asks
-const MAX_PEERS = 4;
+export const MAX_PEERS = 4;
 
 export function createCoop(options = {}) {
   const {

@@ -8,7 +8,7 @@ import { THEMES, activeTheme, daysLeftLabel, petSkin, themeSummary } from '/game
 import { createRenderer } from '/game/render.js';
 import { telegram } from '/shared/telegram.js';
 import { createLive } from '/game/live.js';
-import { createCoop, peerPosition } from '/game/coop.js';
+import { createCoop, peerPosition, MAX_PEERS } from '/game/coop.js';
 import { createLogin, isGuest, readSession, writeSession } from '/shared/login.js';
 import { createTelemetry } from '/shared/telemetry.js';
 
@@ -1568,7 +1568,7 @@ function renderLobbyPanel(kind) {
       card.className = 'coop-card';
       card.innerHTML = `<span class="coop-label">Room</span>
         <b class="coop-code-big">${coop.code}</b>
-        <span class="coop-count">${coop.peers().length + 1} / 8${coop.host ? ' · host' : ''}</span>`;
+        <span class="coop-count">${coop.peers().length + 1} / ${MAX_PEERS}${coop.host ? ' · host' : ''}</span>`;
       body.append(card);
 
       const leave = document.createElement('button');
