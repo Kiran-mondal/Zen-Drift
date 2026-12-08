@@ -2241,7 +2241,29 @@ async function bootAccount() {
   // Inside Telegram the signed payload is the identity, so there is no door.
   // On the website, sign in first - or skip it and play locally.
   const inTelegram = !!telegram.user();
-  const session = readSession();
+  let session = readSession();
+
+  // Opening the game from the bot is the sign-in. The payload Telegram already
+  // signed is traded for a session before anything else asks a question: no
+  // login screen, no logout, no button to press.
+  if (inTelegram && !session) {
+    try {
+      const res = await fetch('/api/auth/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'content-type': 'application/json' }),
+        body: '{}',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.token) {
+        writeSession({ token: data.token, playerId: data.playerId });
+        session = readSession();
+        telemetry.feature('account_telegram');
+      }
+    } catch {
+      // Offline: the payload still identifies the save, so play continues.
+    }
+  }
+
   if (!inTelegram && !session && !isGuest()) {
     showScreen('login');
     login.focus();
