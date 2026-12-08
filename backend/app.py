@@ -332,6 +332,23 @@ def google_redirect_uri(request: Any) -> str:
     return f"{base}/api/auth/google/callback"
 
 
+def link_state(player_id: str, secret: str) -> str:
+    """A player id Google will hand back, signed so nobody can swap it."""
+    body = f"link.{player_id}"
+    mac = hmac.new(secret.encode("utf-8"), body.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    return f"{body}.{mac}"
+
+
+def read_link_state(state: str, secret: str) -> str | None:
+    """The player id inside a link state, or None if it was tampered with."""
+    parts = (state or "").split(".")
+    if len(parts) != 3 or parts[0] != "link":
+        return None
+    player_id, mac = parts[1], parts[2]
+    want = hmac.new(secret.encode("utf-8"), f"link.{player_id}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    return player_id if secrets.compare_digest(mac, want) else None
+
+
 def resolve_player(current, identity: str, email: str | None = None) -> str | None:
     """Which player this sign-in belongs to.
 
@@ -812,14 +829,24 @@ def create_app(
         if not client_id:
             return json_error(503, "Google sign-in is not configured")
         redirect = google_redirect_uri(request)
-        query = urlencode({
+        state = ""
+        if request.query_params.get("link") == "1":
+            secret = (os.getenv("GOOGLE_CLIENT_SECRET") or "").strip()
+            player = request.query_params.get("player") or ""
+            if not secret or not SAVE_ID.match(player or ""):
+                return json_error(400, "That link request could not be read")
+            state = link_state(player, secret)
+        params = {
             "client_id": client_id,
             "redirect_uri": redirect,
             "response_type": "code",
             "scope": "openid email profile",
             "access_type": "online",
             "prompt": "select_account",
-        })
+        }
+        if state:
+            params["state"] = state
+        query = urlencode(params)
         return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{query}", status_code=302)
 
     @app.get("/api/auth/google/callback")
@@ -839,6 +866,20 @@ def create_app(
             claims = await google_exchange(code, client_id, secret, google_redirect_uri(request))
         except GoogleAuthError as exc:
             return RedirectResponse(f"/?google_error={quote(str(exc)[:60])}", status_code=302)
+
+        # A link request: attach this Google account to the hero already playing,
+        # instead of signing in as whoever owns the Google account.
+        linking = read_link_state(request.query_params.get("state") or "", secret)
+        if linking:
+            identity = f"google:{claims['sub']}"
+            owner = current.identity_player(identity)
+            if owner and owner != linking:
+                return RedirectResponse("/?link_error=taken", status_code=302)
+            try:
+                current.link_identity(identity, linking)
+            except DatabaseUnavailable:
+                return RedirectResponse("/?link_error=unreachable", status_code=302)
+            return RedirectResponse("/?linked=google", status_code=302)
 
         try:
             player_id = resolve_player(current, f"google:{claims['sub']}", claims.get("email"))
