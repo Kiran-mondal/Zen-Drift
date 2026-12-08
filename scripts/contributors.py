@@ -7,6 +7,7 @@ request is merged, the next run adds the name.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import urllib.error
@@ -44,6 +45,26 @@ def fetch() -> list[dict]:
         return json.loads(response.read().decode("utf-8"))
 
 
+def avatar_data(url: str) -> str | None:
+    """A contributor's picture, small and inline.
+
+    GitHub renders a README's SVG as an image, and an image cannot fetch another
+    file - so the avatar is downloaded here and embedded as data, not linked.
+    """
+    if not url:
+        return None
+    small = f"{url.split('?')[0]}?s=64"
+    try:
+        request = urllib.request.Request(small, headers={"user-agent": "zendrift-contributors"})
+        with urllib.request.urlopen(request, timeout=15) as response:
+            raw = response.read()
+        if not raw or len(raw) > 200_000:
+            return None
+        return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+    except Exception:  # noqa: BLE001 - a missing picture is not a missing person
+        return None
+
+
 def label(entry: dict) -> tuple[str, str]:
     login = entry.get("login") or entry.get("name") or "someone"
     name = DISPLAY_NAMES.get(login.lower(), login)
@@ -52,15 +73,23 @@ def label(entry: dict) -> tuple[str, str]:
     return name, role
 
 
-def chip(name: str, role: str, x: int) -> tuple[str, int]:
-    width = 40 + len(name) * 9 + len(role) * 6
+def chip(name: str, role: str, x: int, avatar: str | None = None, clip: str = "") -> tuple[str, int]:
+    width = 70 + len(name) * 9.6 + len(role) * 6.4
+    picture = (
+        f'    <image x="{6}" y="24" width="32" height="32" clip-path="url(#{clip})" '
+        f'preserveAspectRatio="xMidYMid slice" href="{avatar}"/>\n'
+        if avatar else
+        f'    <circle cx="22" cy="40" r="16" fill="#22374d"/>\n'
+        f'    <text x="22" y="45" fill="#9fb0c6" font-size="14" font-weight="700" '
+        f'text-anchor="middle" font-family="system-ui, sans-serif">{name[:1].upper()}</text>\n'
+    )
     svg = (
         f'  <g transform="translate({x} 0)">\n'
         f'    <rect x="0" y="18" width="{width}" height="44" rx="22" fill="#111c2a" stroke="#26374d"/>\n'
-        f'    <circle cx="24" cy="40" r="6" fill="#ffb46c"/>\n'
-        f'    <text x="40" y="45" fill="#eaf1fb" font-size="15" font-weight="700" '
+        + picture +
+        f'    <text x="46" y="45" fill="#eaf1fb" font-size="15" font-weight="700" '
         f'font-family="system-ui, sans-serif">{name}</text>\n'
-        f'    <text x="{40 + len(name) * 8.6:.0f}" y="45" fill="#7f8fa6" font-size="11" '
+        f'    <text x="{50 + len(name) * 9.2:.0f}" y="45" fill="#7f8fa6" font-size="11" '
         f'font-family="system-ui, sans-serif">{role}</text>\n'
         f'  </g>'
     )
@@ -68,14 +97,21 @@ def chip(name: str, role: str, x: int) -> tuple[str, int]:
 
 
 def build(people: list[dict]) -> str:
-    rows = [label(p) for p in people] or [("Kiran Mondal", "owner")]
-    rows.append(("You?", "one line is enough"))
+    entries = [(label(p)[0], label(p)[1], avatar_data(p.get("avatar_url", ""))) for p in people]
+    if not entries:
+        entries = [("Kiran Mondal", "owner", None)]
+    entries.append(("You?", "one line is enough", None))
+
+    clips = "".join(
+        f'    <clipPath id="c{i}"><circle cx="22" cy="40" r="16"/></clipPath>\n'
+        for i, entry in enumerate(entries) if entry[2]
+    )
 
     chips: list[str] = []
     x = 24
     for _ in range(2):                     # drawn twice, so the loop has no seam
-        for name, role in rows:
-            svg, width = chip(name, role, x)
+        for i, (name, role, avatar) in enumerate(entries):
+            svg, width = chip(name, role, x, avatar, f"c{i}")
             chips.append(svg)
             x += width + 18
     half = x / 2
@@ -85,6 +121,7 @@ def build(people: list[dict]) -> str:
         f'viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-label="ZenDrift contributors">\n'
         f'  <title>ZenDrift contributors</title>\n'
         f'  <defs>\n'
+        + clips +
         f'    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">\n'
         f'      <stop offset="0" stop-color="#070c12" stop-opacity="1"/>\n'
         f'      <stop offset="0.08" stop-color="#070c12" stop-opacity="0"/>\n'
@@ -115,8 +152,11 @@ def main() -> int:
     merged: dict[str, dict] = {}
     for entry in people:
         name, _ = label(entry)
-        slot = merged.setdefault(name, {"login": name, "contributions": 0})
+        slot = merged.setdefault(name, {"login": name, "contributions": 0,
+                                        "avatar_url": entry.get("avatar_url", "")})
         slot["contributions"] += int(entry.get("contributions") or 0)
+        if not slot["avatar_url"]:
+            slot["avatar_url"] = entry.get("avatar_url", "")
     people = sorted(merged.values(), key=lambda e: -e["contributions"])
     svg = build(people)
     if OUT.exists() and OUT.read_text() == svg:
