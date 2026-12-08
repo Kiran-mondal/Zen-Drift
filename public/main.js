@@ -660,10 +660,20 @@ function authHeaders(extra = {}) {
 }
 
 function playerId() {
+  // Inside Telegram the signed payload is the identity, and it wins over anything
+  // left in this browser. Two Telegram accounts on one phone share storage, so a
+  // stored session from the first must never answer for the second.
+  const tg = telegram.user();
+  if (tg && tg.id) {
+    const session = readSession();
+    if (session && session.playerId && session.playerId !== `tg:${tg.id}`) {
+      writeSession(null);          // belongs to the other account: drop it
+    }
+    return `tg:${tg.id}`;
+  }
+
   const session = readSession();
   if (session && session.playerId) return session.playerId;
-  const tg = telegram.user();
-  if (tg && tg.id) return `tg:${tg.id}`;
   try {
     let id = localStorage.getItem(PLAYER_KEY);
     if (!id) {
@@ -2822,8 +2832,8 @@ async function confirmIdentity() {
     const res = await fetch('/api/session', { method: 'POST', headers: authHeaders() });
     if (!res.ok) return;
     const body = await res.json();
-    if (body.verified && body.playerId) {
-      localStorage.setItem(PLAYER_KEY, body.playerId.replace(/^tg:/, ''));
+    if (body.verified && body.playerId && !body.playerId.startsWith('tg:')) {
+      localStorage.setItem(PLAYER_KEY, body.playerId.replace(/^dev:/, ''));
     }
   } catch {
     /* offline: keep the unverified id */
