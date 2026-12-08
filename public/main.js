@@ -6,7 +6,6 @@ import { ABILITIES, nightNow, recallToCamp, sleepTillDawn } from '/game/engine/g
 import { PETS } from '/game/engine/pet.js';
 import { THEMES, activeTheme, daysLeftLabel, petSkin, themeSummary } from '/game/engine/events.js';
 import { createRenderer } from '/game/render.js';
-import { createRenderer3D } from '/game/render3d.js';
 import { telegram } from '/shared/telegram.js';
 import { createLive } from '/game/live.js';
 import { createCoop, peerPosition } from '/game/coop.js';
@@ -415,10 +414,17 @@ function applyView3d() {
   if (el.btnView3d) el.btnView3d.textContent = view3d ? '3D: on' : '3D: off';
 }
 
-function setView3d(on) {
+let renderer3dModule = null;
+
+async function setView3d(on) {
   if (on && !renderer3d) {
     try {
-      renderer3d = createRenderer3D(canvas3d);
+      // three.js is 654 KB. Nobody pays for it unless they ask for the 3D view,
+      // so it is fetched here rather than on boot with the rest of the game.
+      if (!renderer3dModule) {
+        renderer3dModule = await import('/game/render3d.js');
+      }
+      renderer3d = renderer3dModule.createRenderer3D(canvas3d);
     } catch {
       // No WebGL, or a driver that refuses one: stay in 2D rather than
       // leaving a blank stage.
