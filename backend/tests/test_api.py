@@ -21,7 +21,7 @@ from backend.app import (  # noqa: E402
     create_app,
     validate_entry,
 )
-from backend.db import normalize_dsn  # noqa: E402
+from backend.db import PROFILES_SCHEMA, normalize_dsn  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -346,6 +346,20 @@ def test_limiter_window_resets():
     _time.sleep(0.06)
     assert limiter.allow("ip")
     assert limiter.allow("other")
+
+
+def test_profiles_schema_migrates_a_table_from_an_earlier_release():
+    """A `profiles` table made before `name_key` existed must gain the column.
+
+    CREATE TABLE IF NOT EXISTS leaves such a table untouched, and the index on
+    `name_key` then fails with "column does not exist" — which took every
+    account, save and profile call down with a 503. The migration has to run
+    before anything that uses the column.
+    """
+    added = PROFILES_SCHEMA.index("ADD COLUMN IF NOT EXISTS name_key")
+    assert added < PROFILES_SCHEMA.index("profiles_name_key")
+    for column in ("gender", "created_at", "name_changed_at"):
+        assert f"ADD COLUMN IF NOT EXISTS {column}" in PROFILES_SCHEMA, column
 
 
 def test_normalize_dsn():
