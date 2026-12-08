@@ -10,6 +10,18 @@ a report, so the owner can see what is being changed and why before it lands.
 A pull request without a report is closed with a request for one. This is not distrust: a
 report is the only way to know, months later, why a line of the game reads the way it does.
 
+## Where a change goes
+
+| What you are sending | Target branch |
+|---|---|
+| **A new feature** — the game could not do this before | **`beta`** |
+| **A bug fix** — the game does this wrong | **`main`** |
+
+Features wait on `beta` until they are wanted. Fixes go to `main`, because a
+broken public build is the one that matters most. If you are not sure which you
+have, ask in the pull request — a fix that is really a feature is the one case
+worth moving.
+
 ## How to propose a change
 
 1. **Fork** the repository and work on your own copy
