@@ -1378,17 +1378,47 @@ function renderLobbyPanel(kind) {
       body.append(row);
     }
 
-    // Connect Google: the second key to the same hero, not a second hero.
-    const linkRow = document.createElement('div');
-    linkRow.className = 'modal-row';
-    linkRow.innerHTML = `<div class="grow"><b>Connect Google</b><span>Sign in with Google too, and both doors open the same hero.</span></div>
-      <button class="ghost small" type="button">Connect</button>`;
-    linkRow.querySelector('button').addEventListener('click', () => {
-      const id = playerId();
-      if (!id) return;
-      location.href = `/api/auth/google/start?link=1&player=${encodeURIComponent(id)}`;
-    });
-    body.append(linkRow);
+    // The keys to this hero: each one shows its own mark, and says plainly
+    // whether it is connected. A second key opens the same hero, never a new one.
+    const keys = document.createElement('div');
+    keys.className = 'keys';
+    keys.innerHTML = '<h4>Sign-in methods</h4>';
+    body.append(keys);
+
+    const MARKS = {
+      google: '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.5 6.9l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.3z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.6-5.9c-2.1 1.4-4.8 2.3-7.6 2.3-6.4 0-11.7-3.9-13.6-9.3l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>',
+      telegram: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#29A9EB"/><path fill="#fff" d="M5.4 11.9l11.2-4.3c.5-.2 1 .1.9.7l-1.9 9c-.1.5-.4.7-.9.4l-2.6-1.9-1.3 1.2c-.1.1-.3.2-.5.2l.2-2.6 4.7-4.2c.2-.2 0-.3-.3-.1l-5.8 3.6-2.5-.8c-.5-.2-.5-.7-.2-.9z"/></svg>',
+      email: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3" fill="#8b9bb1"/><path d="M3 6.5l9 6 9-6" fill="none" stroke="#0b1622" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    };
+
+    const LABELS = { google: 'Google', telegram: 'Telegram', email: 'Email' };
+
+    fetch('/api/account/methods', { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((state) => {
+        const linked = state || { google: false, telegram: false, email: false };
+        for (const kind of ['google', 'telegram', 'email']) {
+          const row = document.createElement('div');
+          row.className = `key-row${linked[kind] ? ' on' : ''}`;
+          row.innerHTML = `<span class="key-mark">${MARKS[kind]}</span>
+            <span class="key-name">${LABELS[kind]}</span>
+            <span class="key-state">${linked[kind] ? 'Connected' : 'Not connected'}</span>`;
+          if (!linked[kind] && kind === 'google') {
+            const btn = document.createElement('button');
+            btn.className = 'ghost small';
+            btn.type = 'button';
+            btn.textContent = 'Connect';
+            btn.addEventListener('click', () => {
+              const id = playerId();
+              if (!id) return;
+              location.href = `/api/auth/google/start?link=1&player=${encodeURIComponent(id)}`;
+            });
+            row.append(btn);
+          }
+          keys.append(row);
+        }
+      });
 
     // share from the lobby, not only from an end screen
     const shareRow = document.createElement('div');

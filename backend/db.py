@@ -201,6 +201,16 @@ class LazyStore:
             ).fetchone()
         return row[0] if row else None
 
+    def identities_for(self, player_id: str) -> list[str]:
+        """Every way of signing in that belongs to this player."""
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            rows = conn.execute(
+                "SELECT identity FROM identities WHERE player_id = %s ORDER BY created_at",
+                (player_id,),
+            ).fetchall()
+        return [r[0] for r in rows]
+
     def link_identity(self, identity: str, player_id: str) -> None:
         """Remember that this way of signing in is this player. Safe to repeat."""
         self._ensure_schema()
@@ -411,6 +421,16 @@ class PostgresStore:
                 "SELECT player_id FROM identities WHERE identity = %s", (identity,)
             ).fetchone()
         return row[0] if row else None
+
+    def identities_for(self, player_id: str) -> list[str]:
+        """Every way of signing in that belongs to this player."""
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            rows = conn.execute(
+                "SELECT identity FROM identities WHERE player_id = %s ORDER BY created_at",
+                (player_id,),
+            ).fetchall()
+        return [r[0] for r in rows]
 
     def link_identity(self, identity: str, player_id: str) -> None:
         """Remember that this way of signing in is this player. Safe to repeat."""

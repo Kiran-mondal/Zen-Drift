@@ -2320,3 +2320,29 @@ body.beta .beta-door { display: none; }
   transition: width 0.2s linear;
 }
 .sleep-note { margin: 12px 0 0; color: #8b9bb1; font-size: 12px; }
+
+/* the keys to a hero: each with its own mark, and an honest state */
+.keys { margin: 14px 0 4px; }
+.keys h4 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7f8fa6;
+}
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.key-row.on { border-color: rgba(110, 231, 160, 0.35); background: rgba(110, 231, 160, 0.06); }
+.key-mark { display: inline-flex; width: 20px; justify-content: center; }
+.key-name { font-weight: 600; color: #e8f0fb; font-size: 13px; }
+.key-state { margin-left: auto; font-size: 11.5px; color: #7f8fa6; }
+.key-row.on .key-state { color: #6ee7a0; }
+.key-row button { margin-left: 10px; }

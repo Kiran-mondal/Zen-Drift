@@ -976,6 +976,41 @@ def create_app(
             return json_error(503, "Accounts are unreachable right now")
         return issue_session(current, player_id)
 
+    @app.get("/api/account/methods")
+    def account_methods(request: Request) -> JSONResponse:
+        """Which keys open this hero: google, telegram, email - connected or not."""
+        token = bearer_token(request)
+        current = store_of()
+        if current is None:
+            return json_error(503, "Accounts are not configured")
+        if not token:
+            return JSONResponse({"google": False, "telegram": False, "email": False,
+                                 "playerId": None, "guest": True})
+        try:
+            player_id = current.session_player(token_digest(token))
+        except DatabaseUnavailable:
+            return json_error(503, "Accounts are unreachable right now")
+        if not player_id:
+            return JSONResponse({"google": False, "telegram": False, "email": False,
+                                 "playerId": None, "guest": True})
+        try:
+            linked = current.identities_for(player_id)
+        except Exception:  # noqa: BLE001 - an unlinked hero is still a hero
+            linked = []
+        kinds = {"google": False, "telegram": False, "email": False}
+        for identity in linked:
+            head = identity.split(":", 1)[0]
+            if head in kinds:
+                kinds[head] = True
+        # the player id itself is a key too, even if it was never written down
+        if player_id.startswith("tg:"):
+            kinds["telegram"] = True
+        elif player_id.startswith("g:"):
+            kinds["google"] = True
+        elif player_id.startswith("acc:"):
+            kinds["email"] = True
+        return JSONResponse({**kinds, "playerId": player_id, "guest": False})
+
     @app.get("/api/auth/me")
     def whoami(request: Request) -> JSONResponse:
         token = bearer_token(request)
