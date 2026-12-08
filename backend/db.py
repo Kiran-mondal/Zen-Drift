@@ -64,6 +64,15 @@ CREATE TABLE IF NOT EXISTS profiles (
     name_changed_at TIMESTAMPTZ
 );
 
+-- A table made by an earlier release predates these columns, and
+-- CREATE TABLE IF NOT EXISTS leaves it exactly as it was. Add them before
+-- anything below depends on them: a missing name_key made the index (and so
+-- every account, save and profile call) fail with "column does not exist".
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS name_key TEXT;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'm';
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS name_changed_at TIMESTAMPTZ;
+
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_name_key
     ON profiles (name_key)
     WHERE name_key IS NOT NULL;
