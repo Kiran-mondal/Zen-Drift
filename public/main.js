@@ -1430,6 +1430,18 @@ function renderLobbyPanel(kind) {
       body.append(row);
     }
 
+    // Connect Google: the second key to the same hero, not a second hero.
+    const linkRow = document.createElement('div');
+    linkRow.className = 'modal-row';
+    linkRow.innerHTML = `<div class="grow"><b>Connect Google</b><span>Sign in with Google too, and both doors open the same hero.</span></div>
+      <button class="ghost small" type="button">Connect</button>`;
+    linkRow.querySelector('button').addEventListener('click', () => {
+      const id = playerId();
+      if (!id) return;
+      location.href = `/api/auth/google/start?link=1&player=${encodeURIComponent(id)}`;
+    });
+    body.append(linkRow);
+
     // share from the lobby, not only from an end screen
     const shareRow = document.createElement('div');
     shareRow.className = 'modal-row';
@@ -3086,6 +3098,21 @@ window.zendriftState = () => ({
 
 let fpsFrames = 0;
 let fpsSince = 0;
+
+// Google sends the player back with a word about what happened
+(function readLinkResult() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('linked') === 'google') {
+    toast('Google connected — both doors open this hero');
+    history.replaceState({}, '', location.pathname);
+  } else if (params.get('link_error')) {
+    const why = params.get('link_error');
+    toast(why === 'taken'
+      ? 'That Google account already belongs to another hero'
+      : 'Could not connect Google — try again in a minute');
+    history.replaceState({}, '', location.pathname);
+  }
+})();
 
 function frame(now) {
   // frames per second, measured - not a guess from the target rate
