@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from fastapi import FastAPI, Request
+from starlette.responses import Response
 from fastapi.responses import HTMLResponse
 
 from .auth import (
@@ -1416,6 +1417,19 @@ class GameStatic(StaticFiles):
                 # A deep link with no file extension boots the game instead of 404.
                 if exc.status_code == 404 and "." not in path.rsplit("/", 1)[-1]:
                     return await self.get_response("index.html", scope)
+                raise
+            except Exception:  # noqa: BLE001 - a file on disk beats a 500
+                # This host turns some module paths into a 500 inside the
+                # framework's own path handling. The file is right there, so
+                # serve it directly rather than showing the player an error.
+                direct = Path(self.directory) / path
+                if direct.is_file():
+                    kind = mimetypes.guess_type(str(direct))[0] or "application/octet-stream"
+                    if direct.suffix in (".js", ".mjs"):
+                        kind = "application/javascript; charset=utf-8"
+                    elif direct.suffix == ".css":
+                        kind = "text/css; charset=utf-8"
+                    return Response(direct.read_bytes(), media_type=kind)
                 raise
 
         if shell:
