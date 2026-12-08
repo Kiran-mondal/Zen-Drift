@@ -424,7 +424,16 @@ async function setView3d(on) {
       if (!renderer3dModule) {
         renderer3dModule = await import('/game/render3d.js');
       }
-      renderer3d = renderer3dModule.createRenderer3D(canvas3d);
+      renderer3d = renderer3dModule.createRenderer3D(canvas3d, {
+        // A phone that went to sleep can come back without a GL context. Fall
+        // back to 2D and say so, rather than showing a black rectangle.
+        onContextLost: () => {
+          renderer3d = null;
+          view3d = false;
+          applyView3d();
+          toast('3D stopped on this device — back to 2D');
+        },
+      });
     } catch {
       // No WebGL, or a driver that refuses one: stay in 2D rather than
       // leaving a blank stage.

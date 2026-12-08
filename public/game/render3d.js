@@ -249,9 +249,22 @@ function petFigure(petId) {
 
 /* --------------------------------------------------------------- renderer */
 
-export function createRenderer3D(canvas) {
+export function createRenderer3D(canvas, { onContextLost } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // A phone at ratio 3 draws nine times the pixels of ratio 1 for no visible
+  // gain at this camera distance. Cap it, and lower the cap on touch.
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+
+  // Android drops the GL context when the app goes to the background. Without
+  // this, the player comes back to a black rectangle.
+  let contextLost = false;
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    contextLost = true;
+    onContextLost?.();
+  }, false);
+  canvas.addEventListener('webglcontextrestored', () => { contextLost = false; }, false);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b1220');
@@ -369,8 +382,18 @@ export function createRenderer3D(canvas) {
       if (!byType.has(prop.type)) byType.set(prop.type, []);
       byType.get(prop.type).push(prop);
     }
+    // The props are built one type per frame for the same reason as the ground:
+    // a single pass over every tree, pillar and crystal is a visible stop.
+    const propJobs = [];
     for (const [type, props] of byType) {
-      for (const part of PROP_PARTS[type]) {
+      for (const part of PROP_PARTS[type]) propJobs.push({ part, props });
+    }
+    let job = 0;
+    const buildProps = () => {
+      if (buildToken !== worldBuildToken) return;
+      const sliceEnd = Math.min(propJobs.length, job + 4);
+      for (; job < sliceEnd; job++) {
+        const { part, props } = propJobs[job];
         const mesh = new THREE.InstancedMesh(
           partGeometry(part),
           material(part.colour, part.emissive ? { emissive: part.emissive } : {}),
@@ -385,7 +408,9 @@ export function createRenderer3D(canvas) {
         mesh.instanceMatrix.needsUpdate = true;
         worldGroup.add(mesh);
       }
-    }
+      if (job < propJobs.length) requestAnimationFrame(buildProps);
+    };
+    buildProps();
 
     // --- the gate, which opens when the hero is strong enough
     const gate = (world.decor || []).find((p) => p.type === 'gate');
