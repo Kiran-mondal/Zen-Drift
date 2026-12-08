@@ -300,6 +300,8 @@ export function createRenderer3D(canvas) {
     }
   }
 
+  let worldBuildToken = 0;
+
   function buildWorld(state) {
     clearGroup(worldGroup);
     const world = state.world;
@@ -314,24 +316,40 @@ export function createRenderer3D(canvas) {
     );
     const matrix = new THREE.Matrix4();
     const colour = new THREE.Color();
-    let i = 0;
-    for (let ty = 0; ty < h; ty++) {
-      for (let tx = 0; tx < w; tx++) {
+
+    // The ground is ~7,000 boxes. Filling them in one go froze the first frame
+    // for a few hundred milliseconds, which is the first thing a player notices
+    // when they press 3D. So it fills in slices across frames instead, and the
+    // mesh draws only what has been filled so far.
+    ground.count = 0;
+    worldGroup.add(ground);
+
+    const total = w * h;
+    const buildToken = ++worldBuildToken;
+    let filled = 0;
+    const slice = () => {
+      if (buildToken !== worldBuildToken) return;   // the world changed under us
+      const end = Math.min(total, filled + 900);
+      for (let n = filled; n < end; n++) {
+        const ty = Math.floor(n / w);
+        const tx = n - ty * w;
         const tile = world.tiles[ty * w + tx];
         const height = TILE_HEIGHT[tile] ?? GROUND_HEIGHT;
         matrix.makeScale(1, height, 1);
         matrix.setPosition(tx + 0.5, height / 2, ty + 0.5);
-        ground.setMatrixAt(i, matrix);
+        ground.setMatrixAt(n, matrix);
         colour.set(PALETTE[tile]?.[0] || '#2d573a');
         const grain = 1 + ((((tx * 73856093) ^ (ty * 19349663)) >>> 0) % 11 - 5) / 90;
         colour.multiplyScalar(grain);
-        ground.setColorAt(i, colour);
-        i++;
+        ground.setColorAt(n, colour);
       }
-    }
-    ground.instanceMatrix.needsUpdate = true;
-    if (ground.instanceColor) ground.instanceColor.needsUpdate = true;
-    worldGroup.add(ground);
+      filled = end;
+      ground.count = filled;
+      ground.instanceMatrix.needsUpdate = true;
+      if (ground.instanceColor) ground.instanceColor.needsUpdate = true;
+      if (filled < total) requestAnimationFrame(slice);
+    };
+    slice();
 
     // A floor wider than the map: without it the camera sees past the last
     // tile and the world appears to float on nothing.
