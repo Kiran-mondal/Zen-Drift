@@ -34,6 +34,7 @@ class FakeStore:
         self.profiles = {}
         self.accounts = {}
         self.sessions = {}
+        self.identities = {}
         self.rows = list(rows or [])
         self.fail_on = fail_on
         self.saved = []
@@ -50,6 +51,12 @@ class FakeStore:
 
     def account_by_identifier(self, identifier):
         return self.accounts.get(identifier)
+
+    def identity_player(self, identity):
+        return self.identities.get(identity)
+
+    def link_identity(self, identity, player_id):
+        self.identities[identity] = player_id
 
     def account_by_player(self, player_id):
         for acc in self.accounts.values():

@@ -78,6 +78,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS profiles_name_key
     WHERE name_key IS NOT NULL;
 """
 
+IDENTITIES_SCHEMA = """
+CREATE TABLE IF NOT EXISTS identities (
+    identity   TEXT PRIMARY KEY,
+    player_id  TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS identities_player ON identities (player_id);
+"""
+
 BOT_CHATS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS bot_chats (
     chat_id    BIGINT PRIMARY KEY,
@@ -182,6 +191,30 @@ class LazyStore:
             if not retry:
                 raise
             return getattr(self._connect(), name)(*args)
+
+    def identity_player(self, identity: str) -> str | None:
+        """The player this sign-in already belongs to, or None."""
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            row = conn.execute(
+                "SELECT player_id FROM identities WHERE identity = %s", (identity,)
+            ).fetchone()
+        return row[0] if row else None
+
+    def link_identity(self, identity: str, player_id: str) -> None:
+        """Remember that this way of signing in is this player. Safe to repeat."""
+        self._ensure_schema()
+        try:
+            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+                conn.execute(
+                    """
+                    INSERT INTO identities (identity, player_id) VALUES (%s, %s)
+                    ON CONFLICT (identity) DO UPDATE SET player_id = EXCLUDED.player_id
+                    """,
+                    (identity, player_id),
+                )
+        except Exception:  # noqa: BLE001 - a missed link must not block a sign-in
+            log.warning("could not link identity %s", identity)
 
     def remember_bot_chat(self, chat_id: int) -> None:
         self._ensure_schema()
@@ -340,6 +373,7 @@ class PostgresStore:
                 conn.execute(ACCOUNTS_SCHEMA)
                 conn.execute(TELEMETRY_SCHEMA)
                 conn.execute(BOT_CHATS_SCHEMA)
+                conn.execute(IDENTITIES_SCHEMA)
                 # older rows predate the key; fill them in, and settle any
                 # collision the old table allowed before the index can watch it
                 rows = conn.execute(
@@ -368,6 +402,30 @@ class PostgresStore:
             self._schema_ready = True
 
     # -- queries ---------------------------------------------------------- #
+
+    def identity_player(self, identity: str) -> str | None:
+        """The player this sign-in already belongs to, or None."""
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            row = conn.execute(
+                "SELECT player_id FROM identities WHERE identity = %s", (identity,)
+            ).fetchone()
+        return row[0] if row else None
+
+    def link_identity(self, identity: str, player_id: str) -> None:
+        """Remember that this way of signing in is this player. Safe to repeat."""
+        self._ensure_schema()
+        try:
+            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+                conn.execute(
+                    """
+                    INSERT INTO identities (identity, player_id) VALUES (%s, %s)
+                    ON CONFLICT (identity) DO UPDATE SET player_id = EXCLUDED.player_id
+                    """,
+                    (identity, player_id),
+                )
+        except Exception:  # noqa: BLE001 - a missed link must not block a sign-in
+            log.warning("could not link identity %s", identity)
 
     def remember_bot_chat(self, chat_id: int) -> None:
         self._ensure_schema()
