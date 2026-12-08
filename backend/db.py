@@ -193,58 +193,19 @@ class LazyStore:
             return getattr(self._connect(), name)(*args)
 
     def identity_player(self, identity: str) -> str | None:
-        """The player this sign-in already belongs to, or None."""
-        self._ensure_schema()
-        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-            row = conn.execute(
-                "SELECT player_id FROM identities WHERE identity = %s", (identity,)
-            ).fetchone()
-        return row[0] if row else None
+        return self._call("identity_player", identity)
 
     def identities_for(self, player_id: str) -> list[str]:
-        """Every way of signing in that belongs to this player."""
-        self._ensure_schema()
-        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-            rows = conn.execute(
-                "SELECT identity FROM identities WHERE player_id = %s ORDER BY created_at",
-                (player_id,),
-            ).fetchall()
-        return [r[0] for r in rows]
+        return self._call("identities_for", player_id)
 
     def link_identity(self, identity: str, player_id: str) -> None:
-        """Remember that this way of signing in is this player. Safe to repeat."""
-        self._ensure_schema()
-        try:
-            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-                conn.execute(
-                    """
-                    INSERT INTO identities (identity, player_id) VALUES (%s, %s)
-                    ON CONFLICT (identity) DO UPDATE SET player_id = EXCLUDED.player_id
-                    """,
-                    (identity, player_id),
-                )
-        except Exception:  # noqa: BLE001 - a missed link must not block a sign-in
-            log.warning("could not link identity %s", identity)
+        self._call("link_identity", identity, player_id)
 
     def remember_bot_chat(self, chat_id: int) -> None:
-        self._ensure_schema()
-        try:
-            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-                conn.execute(
-                    """
-                    INSERT INTO bot_chats (chat_id) VALUES (%s)
-                    ON CONFLICT (chat_id) DO UPDATE SET last_seen = now()
-                    """,
-                    (chat_id,),
-                )
-        except Exception:  # noqa: BLE001 - a missed greeting must not break the reply
-            log.warning("could not remember bot chat %s", chat_id)
+        self._call("remember_bot_chat", chat_id)
 
     def bot_chats(self) -> list[int]:
-        self._ensure_schema()
-        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-            rows = conn.execute("SELECT chat_id FROM bot_chats ORDER BY first_seen").fetchall()
-        return [int(r[0]) for r in rows]
+        return self._call("bot_chats")
 
     def ping(self) -> None:
         self._call("ping")
