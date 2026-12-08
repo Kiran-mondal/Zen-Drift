@@ -1429,6 +1429,10 @@ class GameStatic(StaticFiles):
             # an old game.js - which is a page where every button is dead.
             # Revalidate instead: the file has an ETag, so this costs a 304.
             response.headers["cache-control"] = "no-cache, must-revalidate"
+            # Some hosts and proxies refuse a bare "text/javascript"; the
+            # application/javascript form with a charset is understood everywhere.
+            if path.endswith((".js", ".mjs")):
+                response.headers["content-type"] = "application/javascript; charset=utf-8"
         else:
             # Images, fonts, the GIF: the HTML that points at them is never
             # cached, so a stale picture is impossible.
