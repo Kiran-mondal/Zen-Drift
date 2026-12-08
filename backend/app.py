@@ -16,6 +16,8 @@ import json
 import math
 import os
 import re
+import hashlib
+import hmac
 import secrets
 import time
 import unicodedata
