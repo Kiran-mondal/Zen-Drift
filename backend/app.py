@@ -509,6 +509,35 @@ def create_app(
                 return HTMLResponse(candidate.read_text(encoding="utf-8"))
         return json_error(404, "Not found")
 
+    @app.get("/api/asset-probe")
+    def asset_probe(request: Request) -> JSONResponse:
+        """Why a static file fails on this host: size, type, and the real error."""
+        name = (request.query_params.get("file") or "main.js").lstrip("/")
+        base = static_dir or (Path(__file__).resolve().parent.parent / "public")
+        target = Path(base) / name
+        out: dict[str, Any] = {
+            "staticDir": str(static_dir) if static_dir else None,
+            "base": str(base),
+            "file": name,
+            "exists": target.is_file(),
+        }
+        try:
+            out["size"] = target.stat().st_size
+        except Exception as exc:  # noqa: BLE001 - the answer is the point
+            out["statError"] = f"{type(exc).__name__}: {exc}"
+        try:
+            import mimetypes
+            out["guess"] = mimetypes.guess_type(name)[0]
+            out["registered"] = mimetypes.types_map.get(Path(name).suffix, None)
+        except Exception as exc:  # noqa: BLE001
+            out["mimeError"] = f"{type(exc).__name__}: {exc}"
+        try:
+            data = target.read_bytes()
+            out["read"] = len(data)
+        except Exception as exc:  # noqa: BLE001
+            out["readError"] = f"{type(exc).__name__}: {exc}"
+        return JSONResponse(out)
+
     @app.get("/api/config")
     def config() -> JSONResponse:
         # wsUrl is where the Go gateway lives; `realtime` tells the client
