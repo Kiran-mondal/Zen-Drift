@@ -43,3 +43,13 @@ def test_an_unknown_identity_creates_nothing_here():
 def test_a_telegram_id_is_its_own_identity():
     store = FakeStore(identities={"tg:42": "tg:42"})
     assert resolve_player(store, "tg:42") == "tg:42"
+
+
+def test_a_google_player_id_is_a_valid_save_id():
+    """A hero made with Google saves like any other; g: was missing from the rule."""
+    from backend.app import SAVE_ID_RULE as SAVE_ID
+
+    for good in ("tg:12345", "dev:abc_DEF-1", "acc:deadbeef", "g:1042452321835"):
+        assert SAVE_ID.match(good), good
+    for bad in ("g:", "tg:", "javascript:alert(1)", "g:../../etc"):
+        assert not SAVE_ID.match(bad), bad
