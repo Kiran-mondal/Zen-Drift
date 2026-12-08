@@ -139,6 +139,10 @@ let demoWorld = false;
 let coop = createCoop({ url: '' });
 let coopNotice = '';
 let running = false;
+// The game object owns the save only while it is the run the player is in.
+// After a quit or a fall it is the finished run: writing it then would undo
+// anything changed in the lobby (equipping a weapon, claiming a job).
+let gameOwnsSave = false;
 let paused = false;
 let last = 0;
 let saveTimer = 0;
@@ -697,10 +701,7 @@ let pushBusy = false;
  * once more when the player leaves the page.
  */
 function flushSave() {
-  // Only a live run owns the save. After a quit or a fall the game object is
-  // the finished run, and writing it here would undo anything changed in the
-  // lobby (equipping a weapon, claiming a job) the moment the tab closes.
-  if (!game || demoWorld || !running) return;
+  if (!game || demoWorld || !gameOwnsSave) return;
   let snapshot;
   try {
     snapshot = serialize(game);
@@ -765,7 +766,7 @@ async function pullSave() {
 }
 
 function writeSave() {
-  if (!game || demoWorld || !running) return;
+  if (!game || demoWorld || !gameOwnsSave) return;
   try {
     const snapshot = serialize(game);
     // stamped, so the newest copy wins when the browser and the server differ
@@ -2763,6 +2764,7 @@ function startGame(save = null) {
   if (save && !save.petId) { save.petId = chosenPet; writeSave(); }
   game = createGame({ seed, save, gender: savedGender || heroGender(), petId: chosenPet });
   demoWorld = false;
+  gameOwnsSave = true;
   running = true;
   paused = false;
   victorySent = false;
@@ -3064,6 +3066,7 @@ function togglePause(force) {
 function backToTitle() {
   running = false;
   paused = false;
+  gameOwnsSave = false;
   telegram.setBackVisible(false);
   // The lobby reads the save, so it has to be redrawn on the way in: gold,
   // level, gear and the figure all changed during the run.
@@ -3601,6 +3604,7 @@ document.getElementById('btnShareDeath')?.addEventListener('click', shareRun);
 document.getElementById('btnRevive').addEventListener('click', () => {
   // A fallen run ends here: the player returns to the lobby, not to camp.
   if (game) writeSave();
+  gameOwnsSave = false;
   running = false;
   paused = false;
   showScreen('title');
