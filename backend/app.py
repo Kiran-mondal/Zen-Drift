@@ -876,7 +876,7 @@ def create_app(
         return issue_session(current, player_id)
 
     @app.get("/api/auth/google/start")
-    def google_start(request: Request) -> Any:
+    def _google_start(request: Request) -> Any:
         """The plain-link door: no third-party script, so nothing can block it."""
         client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
         if not client_id:
@@ -903,7 +903,7 @@ def create_app(
         return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{query}", status_code=302)
 
     @app.get("/api/auth/google/callback")
-    async def google_callback(request: Request) -> Any:
+    async def _google_callback(request: Request) -> Any:
         """Google sends the player back here with a code; it becomes a session."""
         current = store_of()
         client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
@@ -949,6 +949,34 @@ def create_app(
             return RedirectResponse("/?google_error=unreachable", status_code=302)
 
         return RedirectResponse(f"/?signin={token}&player={player_id}", status_code=302)
+
+    @app.get("/api/auth/google/start")
+    def google_start(request: Request) -> Any:
+        """The plain-link door, with its failure written down rather than shown."""
+        try:
+            return _google_start(request)
+        except Exception as exc:  # noqa: BLE001 - a door that explains itself
+            app.state.last_google = {
+                "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "where": "start",
+                "type": type(exc).__name__,
+                "message": str(exc)[:200],
+            }
+            return json_error(500, "Google sign-in could not start")
+
+    @app.get("/api/auth/google/callback")
+    async def google_callback(request: Request) -> Any:
+        """The return leg, with its failure written down rather than shown."""
+        try:
+            return await _google_callback(request)
+        except Exception as exc:  # noqa: BLE001 - a door that explains itself
+            app.state.last_google = {
+                "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "where": "callback",
+                "type": type(exc).__name__,
+                "message": str(exc)[:200],
+            }
+            return RedirectResponse("/?google_error=server", status_code=302)
 
     @app.post("/api/telegram/broadcast")
     async def telegram_broadcast(request: Request) -> JSONResponse:
@@ -1327,6 +1355,7 @@ def create_app(
                 ),
                 "botUsername": bot_username(app.state.bot_token),
                 "broadcast": bool((os.getenv("BROADCAST_SECRET") or "").strip()),
+                "googleError": getattr(app.state, "last_google", None),
                 "lastUpdate": getattr(app.state, "last_update", None),
                 "lastSend": last_send(),
                 "lastInit": getattr(app.state, "last_init", None),
