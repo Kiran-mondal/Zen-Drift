@@ -1261,6 +1261,10 @@ def create_app(
                 owner = current.session_player(token_digest(token))
             except DatabaseUnavailable:
                 return json_error(503, "Accounts are unreachable right now")
+            if owner is None:
+                # A token that maps to nobody is not a session: the client
+                # should open the door again, not think it is someone else.
+                return json_error(401, "That session has expired")
             if owner != player_id:
                 return json_error(403, "That save belongs to another player")
             return None
