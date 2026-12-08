@@ -795,28 +795,61 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => flushSave());
 
+/* A request that never answers is worse than one that fails: it holds the queue
+   open and the player's progress sits behind it. Every save is given a deadline. */
+function withDeadline(url, options = {}, ms = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(url, { ...options, signal: controller.signal })
+    .finally(() => clearTimeout(timer));
+}
+
+let saveRetry = 0;
+let saveRetryTimer = null;
+let pendingSave = null;
+
 function pushSave(snapshot) {
   const id = playerId();
   if (!id || !snapshot) return;
+  pendingSave = snapshot;
   // Coalesce bursts: a save every few seconds is plenty.
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(async () => {
-    if (pushBusy) return;
-    pushBusy = true;
-    try {
-      await fetch(`/api/save/${id}`, {
-        method: 'PUT',
-        headers: authHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ state: { ...snapshot, savedAt: Date.now() } }),
-        keepalive: true,
-      });
-    } catch {
-      /* offline: the local copy still has it */
-    } finally {
-      pushBusy = false;
-    }
-  }, 1200);
+  pushTimer = setTimeout(sendSave, 1200);
 }
+
+async function sendSave() {
+  const id = playerId();
+  if (!id || !pendingSave || pushBusy) return;
+  pushBusy = true;
+  const body = JSON.stringify({ state: { ...pendingSave, savedAt: Date.now() } });
+  try {
+    const res = await withDeadline(`/api/save/${id}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'content-type': 'application/json' }),
+      body,
+      keepalive: true,
+    });
+    if (!res.ok && res.status >= 500) throw new Error(`HTTP ${res.status}`);
+    saveRetry = 0;
+  } catch {
+    // Offline, or the server is having a minute. The local copy is the truth,
+    // so try again a little later rather than dropping the save on the floor.
+    saveRetry = Math.min(saveRetry + 1, 6);
+    clearTimeout(saveRetryTimer);
+    saveRetryTimer = setTimeout(sendSave, Math.min(30000, 1500 * 2 ** saveRetry));
+  } finally {
+    pushBusy = false;
+  }
+}
+
+// A phone that comes back onto the network should not wait for the next tick.
+window.addEventListener('online', () => {
+  if (pendingSave) {
+    clearTimeout(saveRetryTimer);
+    saveRetry = 0;
+    sendSave();
+  }
+});
 
 async function pullSave() {
   const id = playerId();
