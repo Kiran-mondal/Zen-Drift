@@ -1586,7 +1586,273 @@ function renderLobbyPanel(kind) {
 
     const fairness = document.createElement('p');
     fairness.className = 'modal-note';
-    fairness.textContent = 'A season changes colours, words and the companion’s coat. It never changes a number: the wilds hit exactly as hard in every theme.';
+    fairness.textContent = 'Colours and words change. The numbers never do.';
+    body.append(fairness);
+    return;
+  }
+
+  if (kind === 'coop') {
+    // One thing to do here, and one thing to read. Nothing else.
+    const head = document.createElement('h3');
+    head.textContent = 'Co-op';
+    body.append(head);
+
+    if (!coop.enabled) {
+      const note = document.createElement('p');
+      note.className = 'modal-note';
+      note.textContent = 'Offline on this build. The game plays the same alone.';
+      body.append(note);
+      return;
+    }
+
+    if (coop.code) {
+      const card = document.createElement('div');
+      card.className = 'coop-card';
+      card.innerHTML = `<span class="coop-label">Room</span>
+        <b class="coop-code-big">${coop.code}</b>
+        <span class="coop-count">${coop.peers().length + 1} / 8${coop.host ? ' · host' : ''}</span>`;
+      body.append(card);
+
+      const leave = document.createElement('button');
+      leave.type = 'button';
+      leave.className = 'ghost wide';
+      leave.textContent = 'Leave';
+      leave.addEventListener('click', () => {
+        coop.leave();
+        paintLobby();
+        renderLobbyPanel('coop');
+      });
+      body.append(leave);
+      return;
+    }
+
+    const make = document.createElement('button');
+    make.type = 'button';
+    make.className = 'primary wide';
+    make.textContent = 'Create room';
+    make.addEventListener('click', () => {
+      coop.setName(heroName());
+      coop.create();
+      setTimeout(() => {
+        if (!coop.code) coop.create();
+        paintLobby();
+        renderLobbyPanel('coop');
+      }, 1200);
+    });
+    body.append(make);
+
+    const joinRow = row('');
+    const input = document.createElement('input');
+    input.maxLength = 6;
+    input.placeholder = 'CODE';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.className = 'coop-code';
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'ghost small';
+    go.textContent = 'Join';
+    go.addEventListener('click', () => {
+      coop.setName(heroName());
+      const wanted = input.value;
+      coop.join(wanted);
+      setTimeout(() => {
+        if (!coop.code) coop.join(wanted);
+        paintLobby();
+        renderLobbyPanel('coop');
+      }, 1200);
+    });
+    joinRow.append(input, go);
+    body.append(joinRow);
+
+    if (coopNotice) {
+      const status = document.createElement('p');
+      status.className = 'modal-note';
+      status.id = 'coopStatus';
+      status.textContent = coopNotice;
+      body.append(status);
+    }
+    return;
+  }
+
+  if (kind === 'account') {
+    const head = document.createElement('h3');
+    head.textContent = 'Account';
+    body.append(head);
+
+    // Inside Telegram, the account can be claimed with one tap.
+    if (telegram.user() && !readSession()) {
+      const row = document.createElement('div');
+      row.className = 'modal-row';
+      row.innerHTML = `<div class="grow"><b>Signed out</b><span>Telegram knows who you are — link it and your progress follows you.</span></div>
+        <button class="primary small" type="button">Link Telegram</button>`;
+      row.querySelector('button').addEventListener('click', async () => {
+        const btn = row.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = 'Linking…';
+        await telegramSignIn();
+        renderLobbyPanel('account');
+      });
+      body.append(row);
+    }
+
+    // The keys to this hero: each one shows its own mark, and says plainly
+    // whether it is connected. A second key opens the same hero, never a new one.
+    const keys = document.createElement('div');
+    keys.className = 'keys';
+    keys.innerHTML = '<h4>Sign-in methods</h4>';
+    body.append(keys);
+
+    const MARKS = {
+      google: '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.5 6.9l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.3z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.6-5.9c-2.1 1.4-4.8 2.3-7.6 2.3-6.4 0-11.7-3.9-13.6-9.3l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>',
+      telegram: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#29A9EB"/><path fill="#fff" d="M5.4 11.9l11.2-4.3c.5-.2 1 .1.9.7l-1.9 9c-.1.5-.4.7-.9.4l-2.6-1.9-1.3 1.2c-.1.1-.3.2-.5.2l.2-2.6 4.7-4.2c.2-.2 0-.3-.3-.1l-5.8 3.6-2.5-.8c-.5-.2-.5-.7-.2-.9z"/></svg>',
+      email: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3" fill="#8b9bb1"/><path d="M3 6.5l9 6 9-6" fill="none" stroke="#0b1622" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    };
+
+    const LABELS = { google: 'Google', telegram: 'Telegram', email: 'Email' };
+
+    fetch('/api/account/methods', { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((state) => {
+        const linked = state || { google: false, telegram: false, email: false };
+        for (const kind of ['google', 'telegram', 'email']) {
+          const row = document.createElement('div');
+          row.className = `key-row${linked[kind] ? ' on' : ''}`;
+          row.innerHTML = `<span class="key-mark">${MARKS[kind]}</span>
+            <span class="key-name">${LABELS[kind]}</span>
+            <span class="key-state">${linked[kind] ? 'Connected' : 'Not connected'}</span>`;
+          if (!linked[kind] && kind === 'google') {
+            const btn = document.createElement('button');
+            btn.className = 'ghost small';
+            btn.type = 'button';
+            btn.textContent = 'Connect';
+            btn.addEventListener('click', () => {
+              const id = playerId();
+              if (!id) return;
+              location.href = `/api/auth/google/start?link=1&player=${encodeURIComponent(id)}`;
+            });
+            row.append(btn);
+          }
+          keys.append(row);
+        }
+      });
+
+    // share from the lobby, not only from an end screen
+    const shareRow = document.createElement('div');
+    shareRow.className = 'modal-row';
+    shareRow.innerHTML = `<div class="grow"><b>Share ZenDrift</b><span>Send a card to any app on this device.</span></div>
+      <button class="ghost small" type="button">Share</button>`;
+    shareRow.querySelector('button').addEventListener('click', () => shareRun());
+    body.append(shareRow);
+
+    const mins = Math.max(1, Math.round((Date.now() - sessionStart) / 60000));
+    const session = readSession();
+    const tgName = telegram.user()?.name;
+    const rows = [
+      ['Account', (() => {
+        const id = session ? session.playerId : (playerId() || '');
+        const how = id.startsWith('g:') ? 'Google'
+          : id.startsWith('tg:') ? 'Telegram'
+          : id.startsWith('acc:') ? 'Email'
+          : 'Guest';
+        const mark = how === 'Google'
+          ? '<svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.5 6.9l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.3z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.6-5.9c-2.1 1.4-4.8 2.3-7.6 2.3-6.4 0-11.7-3.9-13.6-9.3l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>'
+          : how === 'Telegram'
+            ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#26A5E4" d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.6 8.2-1.9 8.8c-.1.6-.5.8-1 .5l-2.8-2-1.3 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9l11.3-4.4c.5-.2 1 .1.8.9z"/></svg>'
+            : how === 'Email'
+              ? '<span class="acct-dot" aria-hidden="true">@</span>'
+              : '<span class="acct-dot" aria-hidden="true">◇</span>';
+        return `<span class="acct-avatar" aria-hidden="true">${mark}</span> Bound with ${how}`;
+      })()],
+      ['ID', (session ? session.playerId : (playerId() || '-'))],
+      ['Name', profile?.name || 'Wanderer'],
+      ['Level', String(data.level)],
+      ['Gold', `${data.gold} 🪙`],
+      ['Beasts slain', String(data.kills)],
+      ['Playing this sitting', `${Math.floor(mins / 60)}h ${mins % 60}m`],
+      ['Mode', session ? 'signed in' : isGuest() ? 'guest (saved in this browser)' : 'not signed in'],
+    ];
+    const ul = document.createElement('ul');
+    for (const [label, value] of rows) {
+      const li = document.createElement('li');
+      li.className = 'modal-row';
+      li.innerHTML = `<div class="grow"><b>${label}</b><span>${value}</span></div>`;
+      ul.append(li);
+    }
+    body.append(ul);
+
+    const signOut = document.createElement('button');
+    signOut.type = 'button';
+    signOut.className = 'ghost wide';
+    signOut.textContent = session ? 'Sign out' : 'Sign in';
+    signOut.addEventListener('click', () => {
+      if (session) signOutAccount();
+      else openDoor();
+    });
+    body.append(signOut);
+    return;
+  }
+
+  if (kind === 'pets') {
+    const head = document.createElement('h3');
+    head.textContent = 'Companions';
+    body.append(head);
+
+    const ul = document.createElement('ul');
+    for (const pet of Object.values(PETS)) {
+      const on = petChoice === pet.id;
+      const li = document.createElement('li');
+      li.className = 'modal-row';
+      li.innerHTML = `
+        <span class="bag-icon">${petIcon(pet.id)}</span>
+        <div class="grow"><b>${pet.name}</b><span>${pet.hp} HP · ${pet.damage} damage · ${pet.speed > 120 ? 'quick' : 'steady'}</span></div>
+        <button class="ghost small" type="button" ${on ? 'disabled' : ''}>${on ? 'With you' : 'Choose'}</button>`;
+      li.querySelector('button').addEventListener('click', () => {
+        petChoice = pet.id;
+        try { localStorage.setItem(PET_KEY, pet.id); } catch { /* private */ }
+        paintLobby();
+        renderLobbyPanel('pets');
+        toast(`${pet.name} joins you`, 'chest');
+      });
+      ul.append(li);
+    }
+    body.append(ul);
+    return;
+  }
+
+  if (kind === 'events') {
+    body.append(seasonBanner({ closable: false }));
+
+    const head = document.createElement('h3');
+    head.textContent = themeInfo.banner.title;
+    body.append(head);
+
+    body.append(row(`
+      <div class="grow">
+        <b>${themeInfo.tagline}</b>
+        <span>${themeInfo.starts} → ${themeInfo.ends} · ${themeInfo.daysLeftLabel}</span>
+      </div>`));
+
+    const list = document.createElement('ul');
+    for (const line of themeInfo.whatsNew) {
+      const li = document.createElement('li');
+      li.className = 'modal-row';
+      li.innerHTML = `<span>${line}</span>`;
+      list.append(li);
+    }
+    body.append(list);
+
+    // what comes next, so the calendar is never a surprise
+    const next = THEMES[(THEMES.findIndex((t) => t.id === theme.id) + 1) % THEMES.length];
+    const nextNote = document.createElement('p');
+    nextNote.className = 'modal-note';
+    nextNote.textContent = `Next: ${next.name} — ${next.tagline} It switches itself on the first day of its window; nothing to claim, nothing to install.`;
+    body.append(nextNote);
+
+    const fairness = document.createElement('p');
+    fairness.className = 'modal-note';
+    fairness.textContent = 'Colours and words change. The numbers never do.';
     body.append(fairness);
     return;
   }
@@ -1599,14 +1865,14 @@ function renderLobbyPanel(kind) {
     const note = document.createElement('p');
     note.className = 'modal-note';
     note.textContent = coop.enabled
-      ? 'Two to four heroes, one world. Make a room and share the code, or join the open room.'
+      ? 'Up to eight heroes, one world.'
       : 'Co-op needs the realtime gateway, and this deployment has none. The game plays exactly the same alone.';
     body.append(note);
 
     if (!coop.enabled) {
       const solo = document.createElement('p');
       solo.className = 'modal-note';
-      solo.textContent = 'Nothing is lost: your run, your save and the Hall of Legends all work without it.';
+      solo.textContent = 'Your run and your save work without it.';
       body.append(solo);
       return;
     }
@@ -1644,7 +1910,7 @@ function renderLobbyPanel(kind) {
     body.append(make);
 
     const joinRow = row(`
-      <div class="grow"><b>Join a room</b><span>Type the four-letter code a friend gave you.</span></div>`);
+      <div class="grow"><b>Join a room</b><span></span></div>`);
     const input = document.createElement('input');
     input.maxLength = 6;
     input.placeholder = 'CODE';
@@ -2238,7 +2504,7 @@ async function telegramSignIn() {
   const status = document.getElementById('loginStatus');
   const initData = tgInitData();
   if (!initData) {
-    if (status) status.textContent = 'Open ZenDrift inside Telegram to use this — the button needs Telegram’s signed payload.';
+    if (status) status.textContent = 'Open this inside Telegram.';
     return;
   }
   try {
