@@ -251,6 +251,14 @@ class CachedStore:
         self._rows: list[Entry] | None = None
         self._at = 0.0
 
+    def __getattr__(self, name: str) -> Any:
+        """Anything this wrapper does not cache is the store's own business.
+
+        Without this, every new method on the store - identities, bot chats -
+        raised AttributeError here and became a 500 for the player.
+        """
+        return getattr(self.store, name)
+
     def ping(self) -> None:
         self.store.ping()
 
@@ -494,6 +502,8 @@ def create_app(
         """The two pages Google asks for before it will show a consent screen."""
         name = request.url.path.strip("/")
         for base in (static_dir, Path(__file__).resolve().parent.parent / "public"):
+            if not base:                     # no static dir configured: skip it
+                continue
             candidate = Path(base) / f"{name}.html"
             if candidate.is_file():
                 return HTMLResponse(candidate.read_text(encoding="utf-8"))
