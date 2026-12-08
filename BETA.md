@@ -9,6 +9,17 @@ ZenDrift runs twice from the same repository:
 
 Nothing is duplicated. There is no second copy of the game to keep in step.
 
+## Where a change goes
+
+| What you are sending | Where it lands |
+|---|---|
+| **A new feature** — something the game did not do before | **`beta`** |
+| **A bug fix** — something broken, or wrong | **`main`** |
+
+A feature waits on `beta` until it is wanted and settled, then it merges. A fix
+does not wait: if the game is broken, the public build is the build that should
+be repaired.
+
 ## How a deployment knows which it is
 
 One environment variable:

@@ -1,3 +1,8 @@
+## Which is this
+
+- [ ] **A new feature** — targets `beta`
+- [ ] **A bug fix** — targets `main`
+
 ## What changed
 
 <!-- files, screens, endpoints - the facts, no adjectives -->
