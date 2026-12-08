@@ -193,16 +193,20 @@ class LazyStore:
             return getattr(self._connect(), name)(*args)
 
     def identity_player(self, identity: str) -> str | None:
+        """The player this sign-in already belongs to, or None."""
         return self._call("identity_player", identity)
 
     def identities_for(self, player_id: str) -> list[str]:
+        """Every way of signing in that belongs to this player."""
         return self._call("identities_for", player_id)
 
     def link_identity(self, identity: str, player_id: str) -> None:
-        self._call("link_identity", identity, player_id)
+        """Remember that this way of signing in is this player. Safe to repeat."""
+        # A write is not retried: a half-finished link must not double.
+        return self._call("link_identity", identity, player_id, retry=False)
 
     def remember_bot_chat(self, chat_id: int) -> None:
-        self._call("remember_bot_chat", chat_id)
+        return self._call("remember_bot_chat", chat_id, retry=False)
 
     def bot_chats(self) -> list[int]:
         return self._call("bot_chats")
@@ -245,24 +249,8 @@ class LazyStore:
         return self._call("create_profile", player_id, hero_name, gender)
 
     def rename_profile(self, player_id: str, hero_name: str) -> bool:
-        self._ensure_schema()
-        key = name_key(hero_name)
-        try:
-            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-                row = conn.execute(
-                    """
-                    UPDATE profiles
-                    SET hero_name = %s, name_key = %s, name_changed_at = now()
-                    WHERE player_id = %s
-                    RETURNING player_id
-                    """,
-                    (hero_name, key, player_id),
-                ).fetchone()
-        except Exception as exc:  # noqa: BLE001 - the index is the only guard
-            if 'profiles_name_key' in str(exc) or 'duplicate key' in str(exc):
-                raise NameTaken(hero_name) from None
-            raise
-        return row is not None
+        # NameTaken comes back from the store untouched; a write is not retried.
+        return self._call("rename_profile", player_id, hero_name, retry=False)
 
     def load_save(self, player_id: str) -> dict | None:
         return self._call("load_save", player_id)

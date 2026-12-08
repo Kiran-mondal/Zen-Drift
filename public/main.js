@@ -749,7 +749,10 @@ let pushBusy = false;
  * once more when the player leaves the page.
  */
 function flushSave() {
-  if (!game || demoWorld) return;
+  // Only a live run owns the save. After a quit or a fall the game object is
+  // the finished run, and writing it here would undo anything changed in the
+  // lobby (equipping a weapon, claiming a job) the moment the tab closes.
+  if (!game || demoWorld || !running) return;
   let snapshot;
   try {
     snapshot = serialize(game);
@@ -814,7 +817,7 @@ async function pullSave() {
 }
 
 function writeSave() {
-  if (!game || demoWorld) return;
+  if (!game || demoWorld || !running) return;
   try {
     const snapshot = serialize(game);
     // stamped, so the newest copy wins when the browser and the server differ
@@ -1172,7 +1175,13 @@ function equipFromLobby(id) {
     save.player = save.player || {};
     save.player.equipped = save.player.equipped || {};
     save.player.equipped[item.slot] = id;
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    // Stamped and sent to the server: an unstamped local edit loses to the
+    // older remote copy on the next boot, and the hero comes back undressed.
+    save.savedAt = Date.now();
+    const packed = JSON.stringify(save);
+    localStorage.setItem(SAVE_KEY, packed);
+    localStorage.setItem(SAVE_BACKUP, packed);
+    pushSave(save);
     toast(`${item.name} equipped`, 'chest');
   }
 
@@ -3108,6 +3117,9 @@ function backToTitle() {
   running = false;
   paused = false;
   telegram.setBackVisible(false);
+  // The lobby reads the save, so it has to be redrawn on the way in: gold,
+  // level, gear and the figure all changed during the run.
+  paintLobby();
   showScreen('title');
   refreshTitle();
 }
@@ -3660,7 +3672,10 @@ document.getElementById('btnRevive').addEventListener('click', () => {
   toast('Back in the lobby', 'chest');
 });
 document.getElementById('btnAgain').addEventListener('click', () => {
+  // A fresh run means a fresh hero: the backup copy must go too, or a reload
+  // brings the old one back from the spare.
   localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(SAVE_BACKUP);
   startGame(null);
 });
 document.getElementById('btnTitle').addEventListener('click', () => backToTitle());
