@@ -375,10 +375,17 @@ def resolve_player(current, identity: str, email: str | None = None) -> str | No
     if known:
         return known
     if email:
-        account = current.account_by_identifier(normalise_email(email))
-        if account:
-            current.link_identity(identity, account["player_id"])
-            return account["player_id"]
+        try:
+            address = normalise_email(email)
+        except AuthError:
+            # Google may hand back no address, or one this app would not accept.
+            # That is not a reason to fail the sign-in: the identity still works.
+            address = None
+        if address:
+            account = current.account_by_identifier(address)
+            if account:
+                current.link_identity(identity, account["player_id"])
+                return account["player_id"]
     return None
 
 

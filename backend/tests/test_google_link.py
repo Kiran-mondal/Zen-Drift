@@ -62,3 +62,25 @@ def test_a_plain_sign_in_still_makes_a_session(wired):
 
     assert response.status_code == 302
     assert "signin=" in response.headers["location"]
+
+
+def test_a_google_account_without_an_email_still_signs_in(wired):
+    """Google can answer without an email claim; that must not become a 500."""
+    client, store = wired
+    response = client.get("/api/auth/google/callback?code=abc", follow_redirects=False)
+    assert response.status_code == 302
+    assert "signin=" in response.headers["location"]
+
+
+def test_a_malformed_email_claim_does_not_break_the_callback(wired, monkeypatch):
+    import backend.app as app_module
+
+    async def odd_exchange(code, client_id, secret, redirect):
+        return {"sub": "google-777", "email": "not an email"}
+
+    monkeypatch.setattr(app_module, "google_exchange", odd_exchange)
+    client, store = wired
+
+    response = client.get("/api/auth/google/callback?code=abc", follow_redirects=False)
+    assert response.status_code == 302
+    assert "signin=" in response.headers["location"]
