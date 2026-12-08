@@ -83,34 +83,65 @@ function contactShadow(radius = 0.42) {
 }
 
 function heroFigure() {
+  // A figure, not a stack of shapes: shoulders, two arms, two legs, a neck and a
+  // head that sits on it. Every part is a volume with three dimensions, lit from
+  // one side, so the model reads as solid from any camera angle.
   const group = new THREE.Group();
   const skin = material('#e8b48a');
   const tunic = material('#4a7ec0');
+  const cloth = material('#2f3b52');
+  const leather = material('#6b4a2f');
 
-  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.28), material('#2f3b52'));
-  legs.position.y = 0.21;
-  group.add(legs);
+  const mesh = (geometry, material_, x, y, z) => {
+    const m = new THREE.Mesh(geometry, material_);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    group.add(m);
+    return m;
+  };
 
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.5, 10), tunic);
-  body.position.y = 0.66;
-  group.add(body);
+  // legs: two tapered cylinders, feet slightly apart
+  mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.42, 10), cloth, -0.09, 0.21, 0);
+  mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.42, 10), cloth, 0.09, 0.21, 0);
+  mesh(new THREE.BoxGeometry(0.13, 0.07, 0.2), leather, -0.09, 0.035, 0.03);
+  mesh(new THREE.BoxGeometry(0.13, 0.07, 0.2), leather, 0.09, 0.035, 0.03);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), skin);
-  head.position.y = 1.06;
-  group.add(head);
+  // hips and torso: a taper, widest at the shoulders
+  mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.14, 12), cloth, 0, 0.47, 0);
+  const torso = mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.44, 14), tunic, 0, 0.74, 0);
+  torso.rotation.y = Math.PI / 14;
 
-  // The sword hangs at the hero's right, and swings when atkTimer runs.
+  // shoulders and arms, hanging at the sides
+  mesh(new THREE.SphereGeometry(0.075, 10, 8), tunic, -0.2, 0.93, 0);
+  mesh(new THREE.SphereGeometry(0.075, 10, 8), tunic, 0.2, 0.93, 0);
+  mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.34, 8), skin, -0.21, 0.74, 0.01);
+  const rightArm = mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.34, 8), skin, 0.21, 0.74, 0.01);
+
+  // neck and head, with a face plane so the front is unmistakable
+  mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.08, 8), skin, 0, 0.99, 0);
+  const head = mesh(new THREE.SphereGeometry(0.14, 16, 12), skin, 0, 1.12, 0);
+  head.scale.set(1, 1.08, 0.95);
+  const hair = mesh(new THREE.SphereGeometry(0.145, 16, 12), material('#3a2a1e'), 0, 1.15, -0.01);
+  hair.scale.set(1, 0.82, 1);
+  mesh(new THREE.BoxGeometry(0.05, 0.02, 0.02), material('#2a1c14'), -0.05, 1.14, 0.13);
+  mesh(new THREE.BoxGeometry(0.05, 0.02, 0.02), material('#2a1c14'), 0.05, 1.14, 0.13);
+
+  // the sword, held in the right hand, swinging on atkTimer
   const arm = new THREE.Group();
-  arm.position.set(0.24, 0.72, 0.02);
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.72), material('#cfd6e2'));
-  blade.position.set(0, 0, 0.36);
-  const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.06), material('#8a6a3a'));
-  arm.add(blade, hilt);
+  arm.position.set(0.21, 0.62, 0.03);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.14, 8), leather);
+  grip.rotation.x = Math.PI / 2;
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.035), material('#8a6a3a'));
+  guard.position.z = 0.07;
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.012, 0.62), material('#cfd6e2'));
+  blade.position.z = 0.4;
+  blade.castShadow = true;
+  arm.add(grip, guard, blade);
   group.add(arm);
 
   group.add(contactShadow());
   group.userData.arm = arm;
-  group.userData.legs = legs;
+  group.userData.rightArm = rightArm;
   return group;
 }
 
@@ -278,7 +309,20 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe8c4', 1.15);
   sun.position.set(24, 42, 16);
+  // A shadow is what tells the eye a thing has depth. Without it every shape
+  // looks pasted onto the ground, however many triangles it has.
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 120;
+  sun.shadow.camera.left = -40;
+  sun.shadow.camera.right = 40;
+  sun.shadow.camera.top = 40;
+  sun.shadow.camera.bottom = -40;
+  sun.shadow.bias = -0.0015;
   scene.add(sun);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
@@ -335,6 +379,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     // when they press 3D. So it fills in slices across frames instead, and the
     // mesh draws only what has been filled so far.
     ground.count = 0;
+    ground.receiveShadow = true;
     worldGroup.add(ground);
 
     const total = w * h;
@@ -372,6 +417,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     );
     base.rotation.x = -Math.PI / 2;
     base.position.set(w / 2, -0.02, h / 2);
+    base.receiveShadow = true;
     worldGroup.add(base);
 
     // --- props, one instanced mesh per primitive of each type
