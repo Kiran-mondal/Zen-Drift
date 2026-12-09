@@ -83,14 +83,22 @@ device. Portrait and landscape both work.
 | ![A run](docs/screenshot-game.png) | ![Boss fight](docs/screenshot-boss.png) |
 | ![Phone](docs/screenshot-mobile.png) | ![Landscape](docs/screenshot-landscape.png) |
 
-## Coming: Blossom Drift
+## The seasons
 
-Spring arrives **2 February, 03:00 IST** — two new weapons, two dresses, two companions.
-The lobby counts down to it. Nothing else changes until then.
+The calendar runs the lobby, not a release. Each season is data in
+`public/game/engine/events.js` — a name, two accent colours, a banner, the
+"What's new" lines, a companion coat and the months it owns — and the game picks
+the one the date falls in.
 
-<p align="center">
-  <img src="docs/spring-event.png" alt="The Blossom Drift banner: six spring items and a countdown" width="520" />
-</p>
+| Season | Months | What changes |
+|---|---|---|
+| Ember Dawn | Jan – Mar | Snow over the tiles, warm lamps, a winter coat on the companion |
+| Green Rise | Apr – Jun | Petals on the street, a spring-green coat |
+| Long Sun | Jul – Sep | Embers in the air, a sun-bleached coat |
+| Rust Fall | Oct – Dec | Leaves, lantern light, an autumn coat |
+
+Only colours and words move: no season touches a number, so the wilds are
+exactly as hard in every one of them. The event tab counts the days left.
 
 ## Contributors
 

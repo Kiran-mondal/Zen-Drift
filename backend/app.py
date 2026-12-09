@@ -55,8 +55,82 @@ class DatabaseUnavailable(RuntimeError):
     """The database cannot be reached right now — a 503, not a bug."""
 
 
+class BodyCap:
+    """Hold every request body to one ceiling, before an endpoint reads it.
+
+    The per-endpoint caps further down give the finer 413s, but they run after
+    an endpoint has already pulled the whole body into memory — the auth doors
+    had no cap at all. This one buffers the body once, counts what actually
+    arrives (so a chunked body with no content-length cannot slip past), and
+    replays it to the endpoint untouched when it fits.
+    """
+
+    def __init__(self, app: Any, limit: int | None = None) -> None:
+        self.app = app
+        self.limit = HARD_MAX_BODY_BYTES if limit is None else int(limit)
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope.get("type") != "http" or scope.get("method") not in ("POST", "PUT", "PATCH"):
+            return await self.app(scope, receive, send)
+
+        for name, value in scope.get("headers") or []:
+            if name == b"content-length" and value.isdigit() and int(value) > self.limit:
+                return await self._too_large(send)
+
+        body = b""
+        while True:
+            message = await receive()
+            if message.get("type") != "http.request":
+                # a disconnect mid-body: let the app see it
+                if not body:
+                    return await self.app(scope, _replay(body, message), send)
+                break
+            body += message.get("body", b"")
+            if len(body) > self.limit:
+                return await self._too_large(send)
+            if not message.get("more_body", False):
+                break
+
+        await self.app(scope, _replay(body), send)
+
+    async def _too_large(self, send: Any) -> None:
+        payload = b'{"error":"Request body is too large"}'
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(payload)).encode()),
+                    (b"cache-control", b"no-store"),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": payload})
+
+
+def _replay(body: bytes, tail: dict | None = None) -> Any:
+    """A receive() that hands the buffered body over once, then defers."""
+    sent = False
+
+    async def receive() -> dict:
+        nonlocal sent
+        if not sent:
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        if tail is not None:
+            return tail
+        return {"type": "http.disconnect"}
+
+    return receive
+
+
 MAX_BODY_BYTES = 8 * 1024
 TELEMETRY_MAX_BYTES = 4 * 1024
+# The largest body the game ever sends is a save (16 KB). Every request is held
+# to that before a single byte reaches an endpoint: a per-endpoint cap alone
+# leaves the auth doors reading an unbounded body into memory first.
+HARD_MAX_BODY_BYTES = 16 * 1024
 TELEMETRY_READS_PER_MINUTE = 30
 TOP_LIMIT = 10
 # `public` is what players get; `beta` is the same code with the work in
@@ -446,6 +520,9 @@ def create_app(
     app.state.reads = Limiter(read_per_minute, 60.0)
     app.state.writes = Limiter(write_per_minute, 60.0)
     app.state.telemetry = Limiter(TELEMETRY_READS_PER_MINUTE, 60.0)
+
+    # Added first, so the security headers wrap it: a 413 still carries them.
+    app.add_middleware(BodyCap, limit=HARD_MAX_BODY_BYTES)
 
     def store_of() -> Any:
         return app.state.store

@@ -1,11 +1,14 @@
 name: Event launch
 
-# The announcement for Blossom Drift, sent once, on the day it goes live.
+# The announcement for the season that opens the year: Ember Dawn, sent once,
+# on the day the calendar turns to it.
 #
-# The countdown in the lobby ends at 2 February 2027, 03:00 IST, which is
-# 1 February 2027, 21:30 UTC - the schedule below. GitHub can start a scheduled
-# job a little late, so the job checks the date itself rather than trusting the
-# clock it was woken by.
+# The themes live in public/game/engine/events.js as data, and Ember Dawn owns
+# January, February and March - so it goes live at 03:00 IST on 1 January, which
+# is 31 December 21:30 UTC, the schedule below. GitHub can start a scheduled job
+# a little late, so the job checks the date itself rather than trusting the
+# clock it was woken by. Nothing here may name a theme the game does not have:
+# the lobby would be showing a different one.
 
 on:
   schedule:
@@ -32,7 +35,7 @@ jobs:
         run: |
           TODAY=$(TZ=Asia/Kolkata date +%F)
           echo "Today in IST: $TODAY"
-          if [ "$TODAY" = "2027-02-02" ]; then
+          if [ "$TODAY" = "2027-01-01" ]; then
             echo "send=yes" >> "$GITHUB_OUTPUT"
           elif [ "${{ inputs.test }}" = "true" ]; then
             echo "A manual test was asked for."

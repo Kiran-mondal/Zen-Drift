@@ -1623,6 +1623,24 @@ function renderLobbyPanel(kind) {
     joinRow.append(input, go);
     body.append(joinRow);
 
+    // One room is always open, so two strangers can find each other without
+    // swapping a code. The bag panel has always offered it; the lobby is where
+    // players actually are, so it offers it too.
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'ghost wide';
+    open.textContent = 'Join the open room';
+    open.addEventListener('click', () => {
+      coop.setName(heroName());
+      coop.join('');
+      setTimeout(() => {
+        if (!coop.code) coop.join('');
+        paintLobby();
+        renderLobbyPanel('coop');
+      }, 1200);
+    });
+    body.append(open);
+
     if (coopNotice) {
       const status = document.createElement('p');
       status.className = 'modal-note';
@@ -1823,7 +1841,7 @@ function renderLobbyPanel(kind) {
     const note = document.createElement('p');
     note.className = 'modal-note';
     note.textContent = coop.enabled
-      ? 'Up to eight heroes, one world.'
+      ? 'Two to four heroes, one world.'
       : 'Co-op needs the realtime gateway, and this deployment has none. The game plays exactly the same alone.';
     body.append(note);
 

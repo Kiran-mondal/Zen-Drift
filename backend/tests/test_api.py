@@ -829,3 +829,41 @@ def test_lazy_store_delegates_every_method(monkeypatch):
     assert "bump_telemetry" in names and "telemetry_summary" in names
     assert not hasattr(dbmod.LazyStore, "_ensure_schema"), "the lazy store must not query by itself"
     assert not hasattr(dbmod.LazyStore, "_pool")
+
+
+# --------------------------------------------------------------------------- #
+# Body caps — one ceiling for every door, before anything is read
+# --------------------------------------------------------------------------- #
+
+def test_a_body_over_the_ceiling_is_refused_everywhere(static_dir):
+    store = FakeStore()
+    client = make_client(store, static_dir)
+    huge = b"x" * (17 * 1024)
+    for path in ("/api/auth/register", "/api/auth/login", "/api/telegram/webhook"):
+        response = client.post(path, content=huge, headers={"content-type": "application/json"})
+        assert response.status_code == 413, path
+
+
+def test_a_chunked_body_with_no_content_length_is_still_capped(static_dir):
+    store = FakeStore()
+    client = make_client(store, static_dir)
+
+    def chunks():
+        for _ in range(40):
+            yield b"y" * 1024
+
+    response = client.post(
+        "/api/auth/register",
+        content=chunks(),
+        headers={"content-type": "application/json", "transfer-encoding": "chunked"},
+    )
+    assert response.status_code == 413
+
+
+def test_a_normal_save_still_gets_through(static_dir):
+    store = FakeStore()
+    client = make_client(store, static_dir)
+    state = {"blob": "z" * (12 * 1024)}
+    response = client.put("/api/save/dev:fits", json={"state": state})
+    assert response.status_code == 200
+    assert store.saves["dev:fits"] == state
