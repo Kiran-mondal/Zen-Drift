@@ -1,0 +1,8 @@
+# The blue companion bird: body, head, beak, two wings and a tail.
+units("m")
+bird_body = sphere(0.09) | move(0, 0, 0.13) | mat("feather", color=(0.20,0.55,0.72), roughness=0.85)
+bird_head = sphere(0.062) | move(0, 0.05, 0.22) | mat("feather", color=(0.24,0.62,0.80), roughness=0.85)
+bird_beak = cone(0.022, 0.0, 0.05) | rot(90, 0, 0) | move(0, 0.12, 0.21) | mat("beak", color=(0.95,0.72,0.20), roughness=0.6)
+bird_wing1 = box(0.02, 0.10, 0.07) | move(-0.085, 0, 0.14) | mat("feather", color=(0.16,0.44,0.62), roughness=0.85)
+bird_wing2 = box(0.02, 0.10, 0.07) | move(0.085, 0, 0.14) | mat("feather", color=(0.16,0.44,0.62), roughness=0.85)
+bird_tail = cone(0.05, 0.0, 0.12) | rot(-90, 0, 0) | move(0, -0.11, 0.12) | mat("feather", color=(0.16,0.44,0.62), roughness=0.85)

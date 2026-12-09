@@ -3,12 +3,15 @@
 Four game assets, modelled in Sculta-Pipe — the recipe for each is beside the
 model in `sculta/`, so any of them can be changed and rebuilt in one command.
 
-| Model | Recipe | Weight | Triangles (faces) |
+| Model | Recipe | Weight |
 |---|---|---|---|
-| Treasure chest | `sculta/chest.sculta` | 7 KB | 108 |
-| Campfire | `sculta/campfire.sculta` | 32 KB | 650 |
-| Pine tree | `sculta/tree.sculta` | 18 KB | 136 |
-| Sword | `sculta/sword.sculta` | 28 KB | 557 |
+| Hero | `sculta/hero.sculta` | 68 KB |
+| Ember Fox | `sculta/fox.sculta` | 17 KB |
+| Blue bird | `sculta/bird.sculta` | 44 KB |
+| Treasure chest | `sculta/chest.sculta` | 7 KB |
+| Campfire | `sculta/campfire.sculta` | 32 KB |
+| Pine tree | `sculta/tree.sculta` | 18 KB |
+| Sword | `sculta/sword.sculta` | 28 KB |
 
 Every one is **watertight** (`WT=ok`), has no non-manifold edges (`NM=0`) and no
 open boundaries (`B=0`) — Sculta refuses to export a model that fails those.

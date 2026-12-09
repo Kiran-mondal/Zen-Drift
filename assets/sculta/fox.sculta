@@ -1,0 +1,13 @@
+# The Ember Fox: orange coat, pale chest and brush tail, four legs.
+units("m")
+fox_body = box(0.40, 0.20, 0.18) | move(0, 0, 0.19) | mat("fur", color=(0.80,0.42,0.18), roughness=0.9)
+fox_chest = box(0.22, 0.16, 0.17) | move(0, 0.17, 0.21) | mat("fur", color=(0.86,0.50,0.24), roughness=0.9)
+fox_head = box(0.19, 0.17, 0.17) | move(0, 0.30, 0.26) | mat("fur", color=(0.80,0.42,0.18), roughness=0.9)
+fox_snout = box(0.09, 0.10, 0.08) | move(0, 0.42, 0.23) | mat("fur", color=(0.90,0.60,0.34), roughness=0.9)
+fox_ear1 = cone(0.045, 0.0, 0.11) | move(-0.06, 0.29, 0.38) | mat("fur", color=(0.80,0.42,0.18), roughness=0.9)
+fox_ear2 = cone(0.045, 0.0, 0.11) | move(0.06, 0.29, 0.38) | mat("fur", color=(0.80,0.42,0.18), roughness=0.9)
+fox_tail = cone(0.075, 0.015, 0.32) | rot(-90, 0, 0) | move(0, -0.26, 0.24) | mat("fur", color=(0.90,0.60,0.34), roughness=0.9)
+fox_leg1 = cyl(0.03, 0.15) | move(-0.13, 0.07, 0.075) | mat("fur", color=(0.72,0.38,0.16), roughness=0.9)
+fox_leg2 = cyl(0.03, 0.15) | move(0.13, 0.07, 0.075) | mat("fur", color=(0.72,0.38,0.16), roughness=0.9)
+fox_leg3 = cyl(0.03, 0.15) | move(-0.13, -0.07, 0.075) | mat("fur", color=(0.72,0.38,0.16), roughness=0.9)
+fox_leg4 = cyl(0.03, 0.15) | move(0.13, -0.07, 0.075) | mat("fur", color=(0.72,0.38,0.16), roughness=0.9)
