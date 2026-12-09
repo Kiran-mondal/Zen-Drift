@@ -1,0 +1,7 @@
+# The first monster: a squashed green blob with two eyes and dark pupils.
+units("m")
+slime_body = sphere(0.34) | scale(1.0, 1.0, 0.72) | move(0, 0, 0.22) | mat("goo", color=(0.28,0.72,0.36), roughness=0.35)
+slime_eye1 = sphere(0.055) | move(-0.12, 0.26, 0.30) | mat("eye", color=(0.95,0.97,1.0), roughness=0.2)
+slime_eye2 = sphere(0.055) | move(0.12, 0.26, 0.30) | mat("eye", color=(0.95,0.97,1.0), roughness=0.2)
+slime_pupil1 = sphere(0.026) | move(-0.12, 0.30, 0.31) | mat("pupil", color=(0.08,0.10,0.12), roughness=0.3)
+slime_pupil2 = sphere(0.026) | move(0.12, 0.30, 0.31) | mat("pupil", color=(0.08,0.10,0.12), roughness=0.3)

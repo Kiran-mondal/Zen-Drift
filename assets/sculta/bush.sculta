@@ -1,0 +1,5 @@
+# Three spheres of leaf, offset so it is not a ball.
+units("m")
+bush_a = sphere(0.34) | scale(1.0, 0.9, 0.75) | move(0, 0, 0.26) | mat("leaf", color=(0.18,0.40,0.24), roughness=0.9)
+bush_b = sphere(0.26) | scale(1.0, 0.9, 0.8) | move(0.30, 0.10, 0.20) | mat("leaf", color=(0.21,0.45,0.27), roughness=0.9)
+bush_c = sphere(0.22) | scale(1.0, 0.9, 0.8) | move(-0.26, -0.08, 0.18) | mat("leaf", color=(0.16,0.36,0.22), roughness=0.9)

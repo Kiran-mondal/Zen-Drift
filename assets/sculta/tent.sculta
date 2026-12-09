@@ -1,0 +1,4 @@
+# The camp tent: a triangular prism of canvas on a ridge pole.
+units("m")
+tent_canvas = extrude2d([(-0.9,0), (0.9,0), (0,1.3)], 0, 1.6) | mat("canvas", color=(0.55,0.42,0.28), roughness=0.95)
+tent_pole = cyl(0.025, 1.4, axis=y) | move(0, 0.8, 1.3) | mat("bark", color=(0.30,0.20,0.13), roughness=0.95)

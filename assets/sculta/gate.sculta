@@ -1,0 +1,7 @@
+# The Warden's gate: two timber posts, a beam and two iron bars.
+units("m")
+gate_post1 = box(0.18, 0.18, 2.2) | move(-1.1, 0, 1.1) | mat("timber", color=(0.34,0.24,0.16), roughness=0.95)
+gate_post2 = box(0.18, 0.18, 2.2) | move(1.1, 0, 1.1) | mat("timber", color=(0.34,0.24,0.16), roughness=0.95)
+gate_beam = box(2.5, 0.20, 0.20) | move(0, 0, 2.2) | mat("timber", color=(0.30,0.21,0.14), roughness=0.95)
+gate_bar1 = box(2.1, 0.10, 0.10) | move(0, 0, 1.5) | mat("iron", color=(0.26,0.28,0.31), metallic=0.8, roughness=0.5)
+gate_bar2 = box(2.1, 0.10, 0.10) | move(0, 0, 0.9) | mat("iron", color=(0.26,0.28,0.31), metallic=0.8, roughness=0.5)

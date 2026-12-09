@@ -12,11 +12,24 @@ model in `sculta/`, so any of them can be changed and rebuilt in one command.
 | Campfire | `sculta/campfire.sculta` | 32 KB |
 | Pine tree | `sculta/tree.sculta` | 18 KB |
 | Sword | `sculta/sword.sculta` | 28 KB |
+| Boulder | `sculta/rock.sculta` | 106 KB |
+| Bush | `sculta/bush.sculta` | 53 KB |
+| Tent | `sculta/tent.sculta` | 6 KB |
+| Lamp post | `sculta/lantern.sculta` | 7 KB |
+| Slime | `sculta/slime.sculta` | 53 KB |
+| Gate | `sculta/gate.sculta` | 4 KB |
 
 Every one is **watertight** (`WT=ok`), has no non-manifold edges (`NM=0`) and no
 open boundaries (`B=0`) — Sculta refuses to export a model that fails those.
 
-## Why these are 7–32 KB when the imported models were 5–27 MB
+## Every asset here is ours
+
+Nothing in this folder is derived from a third-party model. The models Kiran sent
+were used as **reference for how things should look** — proportions, colours,
+silhouettes — and then built again from scratch in Sculta-Pipe. So there is no
+attribution to carry, no CC-BY to honour, and no licence that can change under us.
+
+## Why these are 4–106 KB when the imported models were 5–27 MB
 
 The imported models were scanned or sculpted meshes: tens of thousands of
 triangles and a 2–4K texture each. These are built from primitives — a box is a
