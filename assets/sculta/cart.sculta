@@ -1,0 +1,12 @@
+# A two-wheel cart: a 2.2 x 1.2 m bed at 0.80 m, 0.45 m sides, two 1.10 m wheels
+# on a 1.5 m iron axle, and two 1.6 m shafts for a horse.
+units("m")
+cart_bed = box(2.20, 1.20, 0.12) | move(0, 0, 0.80) | mat("timber", color=(0.36,0.25,0.16), roughness=0.95)
+cart_side1 = box(2.20, 0.06, 0.45) | move(0, 0.57, 1.02) | mat("timber", color=(0.34,0.24,0.15), roughness=0.95)
+cart_side2 = box(2.20, 0.06, 0.45) | move(0, -0.57, 1.02) | mat("timber", color=(0.34,0.24,0.15), roughness=0.95)
+cart_end = box(0.06, 1.20, 0.45) | move(1.07, 0, 1.02) | mat("timber", color=(0.34,0.24,0.15), roughness=0.95)
+cart_axle = cyl(0.05, 1.50, axis=y) | move(0, 0, 0.55) | mat("iron", color=(0.28,0.30,0.33), metallic=0.8, roughness=0.5)
+cart_wheel1 = torus(0.52, 0.035) | rot(90, 0, 0) | move(0, 0.75, 0.55) | mat("timber", color=(0.36,0.25,0.16), roughness=0.95)
+cart_wheel2 = torus(0.52, 0.035) | rot(90, 0, 0) | move(0, -0.75, 0.55) | mat("timber", color=(0.36,0.25,0.16), roughness=0.95)
+cart_shaft1 = box(1.60, 0.08, 0.08) | move(-1.70, 0.40, 0.72) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+cart_shaft2 = box(1.60, 0.08, 0.08) | move(-1.70, -0.40, 0.72) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)

@@ -1,0 +1,13 @@
+# A cottage to real dimensions: 6.0 x 4.5 m footprint, 2.6 m to the eaves,
+# a pitched roof rising 1.6 m over a 6.6 m span (about 26 degrees), a 2.0 x 0.9 m
+# door, two 0.9 x 1.1 m windows and a chimney 1.6 m tall.
+# The roof is a triangular prism rotated so the ridge runs along the length of
+# the house - extruded in Z it would stand up like a sail.
+units("m")
+house_plinth = box(6.2, 4.7, 0.30) | move(0, 0, 0.15) | mat("stone", color=(0.42,0.42,0.44), roughness=1)
+house_walls = box(6.0, 4.5, 2.60) | move(0, 0, 1.60) | mat("plaster", color=(0.74,0.68,0.58), roughness=0.95)
+house_roof = extrude2d([(-3.3,0), (3.3,0), (0,1.6)], 0, 4.9) | rot(90, 0, 0) | move(0, 2.45, 2.9) | mat("tile", color=(0.42,0.24,0.20), roughness=0.9)
+house_door = box(0.90, 0.10, 2.00) | move(0, 2.28, 1.00) | mat("timber", color=(0.30,0.20,0.13), roughness=0.95)
+house_window1 = box(0.90, 0.10, 1.10) | move(-1.80, 2.28, 1.55) | mat("glass", color=(0.70,0.82,0.92), roughness=0.2)
+house_window2 = box(0.90, 0.10, 1.10) | move(1.80, 2.28, 1.55) | mat("glass", color=(0.70,0.82,0.92), roughness=0.2)
+house_chimney = box(0.60, 0.60, 1.60) | move(1.60, -0.80, 3.60) | mat("brick", color=(0.50,0.28,0.22), roughness=1)

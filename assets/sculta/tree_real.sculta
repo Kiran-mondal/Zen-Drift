@@ -1,0 +1,13 @@
+# An oak to real size: 8.0 m tall, a trunk revolved from a profile so it tapers
+# from 0.44 m at the ground to 0.26 m at 3.4 m, three branches, and a crown of
+# five lobes 5.6 m across. The taper is what makes it read as a tree and not a post.
+units("m")
+tree_trunk = revolve([(0.22,0.0),(0.20,0.6),(0.17,1.6),(0.14,2.6),(0.13,3.4)]) | mat("bark", color=(0.28,0.20,0.14), roughness=0.98)
+tree_branch1 = cyl(0.075, 2.0) | rot(0, 38, 0) | move(0.55, 0, 4.1) | mat("bark", color=(0.27,0.19,0.13), roughness=0.98)
+tree_branch2 = cyl(0.075, 2.0) | rot(0, -38, 0) | move(-0.55, 0, 4.1) | mat("bark", color=(0.27,0.19,0.13), roughness=0.98)
+tree_branch3 = cyl(0.065, 1.7) | rot(38, 0, 0) | move(0, 0.48, 4.2) | mat("bark", color=(0.27,0.19,0.13), roughness=0.98)
+tree_crown1 = sphere(1.9) | scale(1.0, 1.0, 0.72) | move(0, 0, 5.6) | mat("leaf", color=(0.16,0.34,0.20), roughness=0.92)
+tree_crown2 = sphere(1.5) | scale(1.0, 1.0, 0.75) | move(1.5, 0.3, 5.1) | mat("leaf", color=(0.19,0.38,0.23), roughness=0.92)
+tree_crown3 = sphere(1.5) | scale(1.0, 1.0, 0.75) | move(-1.5, -0.3, 5.0) | mat("leaf", color=(0.18,0.36,0.22), roughness=0.92)
+tree_crown4 = sphere(1.2) | scale(1.0, 1.0, 0.8) | move(0.3, -1.2, 5.3) | mat("leaf", color=(0.20,0.40,0.25), roughness=0.92)
+tree_crown5 = sphere(1.1) | scale(1.0, 1.0, 0.8) | move(0, 0.2, 6.7) | mat("leaf", color=(0.22,0.42,0.26), roughness=0.92)

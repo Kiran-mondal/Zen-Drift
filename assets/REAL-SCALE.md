@@ -14,6 +14,9 @@ measurements of the real object, not to whatever looked nice.
 | Fence | Field fence | 0.95 m posts, rails at 0.38 m and 0.72 m |
 | Torch | Wall torch | 0.70 m shaft, 0.20 m flame |
 | Sword | Arming sword | 0.72 m blade, 0.20 m guard, 0.16 m grip |
+| Cottage | Village house | 6.0 × 4.5 m, 2.6 m eaves, roof rising 1.6 m, chimney 1.6 m |
+| Cart | Two-wheel farm cart | 2.2 × 1.2 m bed at 0.80 m, 1.10 m wheels, 1.6 m shafts |
+| Oak | Mature oak | 8.0 m tall, trunk 0.44 m tapering to 0.26 m at 3.4 m, crown 5.6 m |
 
 ## Why the measurements matter more than the polygon count
 
