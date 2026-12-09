@@ -1,0 +1,133 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#070b12;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './loaders/GLTFLoader.js';
+
+const W = 1280, H = 720;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.35;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0a1018');
+scene.fog = new THREE.Fog('#0a1018', 26, 74);
+
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 300);
+camera.position.set(11.2, 6.6, 12.8);
+camera.lookAt(0, 1.5, -0.4);
+
+// light: a low sun behind the group, a cool fill, and a warm fire at the centre
+const sun = new THREE.DirectionalLight('#ffd9a0', 2.9);
+sun.position.set(-9, 12, -6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { near: 1, far: 60, left: -20, right: 20, top: 20, bottom: -20 });
+scene.add(sun);
+scene.add(new THREE.HemisphereLight('#a8c6ee', '#2a2118', 1.35));
+const rim = new THREE.DirectionalLight('#6f9dff', 1.1); rim.position.set(10, 6, -10); scene.add(rim);
+const fire = new THREE.PointLight('#ff9a4d', 22, 18, 2); fire.position.set(0, 1.1, 0); scene.add(fire);
+
+// ground: a plateau of boxes, the way the game builds its world
+const grass = new THREE.Mesh(
+  new THREE.CylinderGeometry(11.5, 12.4, 0.9, 48),
+  new THREE.MeshStandardMaterial({ color: '#2f4a34', roughness: 0.95 }),
+);
+grass.position.y = -0.45;
+grass.receiveShadow = true;
+scene.add(grass);
+
+const stone = new THREE.Mesh(
+  new THREE.CylinderGeometry(12.2, 12.9, 0.5, 48),
+  new THREE.MeshStandardMaterial({ color: '#3a3a42', roughness: 1 }),
+);
+stone.position.y = -1.05;
+stone.receiveShadow = true;
+scene.add(stone);
+
+// a fire in the middle
+const emberMat = new THREE.MeshBasicMaterial({ color: '#ffb46b' });
+for (let i = 0; i < 5; i++) {
+  const log = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), new THREE.MeshStandardMaterial({ color: '#4a3222' }));
+  log.rotation.z = Math.PI / 2;
+  log.rotation.y = (i / 5) * Math.PI;
+  log.position.set(Math.cos(i) * 0.18, 0.1, Math.sin(i) * 0.18);
+  log.castShadow = true;
+  scene.add(log);
+}
+const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.1, 8), emberMat);
+flame.position.y = 0.62;
+scene.add(flame);
+
+// trees and rocks around the rim, generated, not modelled
+const trunkMat = new THREE.MeshStandardMaterial({ color: '#3d2a1d', roughness: 1 });
+const leafMats = ['#27492f', '#2d5537', '#1f3a2a'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+function tree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.22 * s, 1.7 * s, 7), trunkMat);
+  trunk.position.y = 0.85 * s; trunk.castShadow = true; g.add(trunk);
+  for (let i = 0; i < 3; i++) {
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry((1.05 - i * 0.22) * s, 1.5 * s, 8), leafMats[i % 3]);
+    leaf.position.y = (1.7 + i * 0.72) * s; leaf.castShadow = true; g.add(leaf);
+  }
+  g.position.set(x, 0, z);
+  return g;
+}
+[[-7.4, -5.2, 1.05], [-8.6, -1.6, 0.9], [-6.4, 2.6, 1.15], [6.6, -5.8, 1.0], [8.2, -1.2, 0.85], [7.2, 3.4, 1.1], [-1.2, -8.2, 1.0], [2.6, -8.6, 0.9]]
+  .forEach(([x, z, s]) => scene.add(tree(x, z, s)));
+
+const rockMat = new THREE.MeshStandardMaterial({ color: '#4a4f57', roughness: 1, flatShading: true });
+[[-4.4, 4.2, 0.7], [4.8, 4.6, 0.55], [-2.2, -4.4, 0.45], [3.4, -3.2, 0.5]].forEach(([x, z, s]) => {
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
+  rock.position.set(x, s * 0.5, z);
+  rock.rotation.set(Math.random(), Math.random(), Math.random());
+  rock.castShadow = true; rock.receiveShadow = true;
+  scene.add(rock);
+});
+
+// the models, placed as a tableau around the fire
+const loader = new GLTFLoader();
+const jobs = [
+  { file: 'models/9avf4rsj.glb', x: 0, z: -3.6, ry: 0.25, h: 3.3 },     // winged knight, centrepiece
+  { file: 'models/urw6es6e.glb', x: -2.7, z: 1.5, ry: 0.75, h: 1.75 },   // swordsman
+  { file: 'models/e69xh88a.glb', x: 2.6, z: 1.3, ry: -0.85, h: 1.8 },    // warrior
+  { file: 'models/x29vgjrt.glb', x: -4.5, z: -0.5, ry: 1.2, h: 1.25 },   // mage
+  { file: 'models/yywxwrps.glb', x: 4.6, z: -1.1, ry: -1.3, h: 1.85 },   // sheriff
+  { file: 'models/chest.glb', x: 1.6, z: -1.6, ry: -0.5, h: 0.95 },      // chest
+  { file: 'models/ytuuh.glb', x: -1.5, z: -1.4, ry: 0.4, h: 0.7 },       // blue bird
+  { file: 'models/gshze.glb', x: 0.95, z: -1.0, ry: -0.6, h: 0.35 },     // wren
+  { file: 'models/rriihb0q.glb', x: -3.4, z: -2.5, ry: 1.0, h: 0.5 },    // revolver
+  { file: 'models/dwawbxqn-3.glb', x: 3.7, z: -2.6, ry: -0.9, h: 0.7 },  // helmet
+  { file: 'models/yvx2r.glb', x: 0.2, z: 3.0, ry: 2.6, h: 0.8 },         // chestplate
+  { file: 'models/0anub.glb', x: 5.9, z: 2.2, ry: -1.9, h: 3.4 }         // giraffe, on the rim
+];
+
+let pending = jobs.length;
+function place(gltf, job) {
+  const root = gltf.scene;
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const s = job.h / Math.max(size.y || 1, 1e-4);
+  root.scale.setScalar(s);
+  const b2 = new THREE.Box3().setFromObject(root);
+  const c = b2.getCenter(new THREE.Vector3());
+  root.position.set(job.x - c.x, -b2.min.y, job.z - c.z);
+  root.rotation.y = job.ry;
+  root.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  scene.add(root);
+}
+
+Promise.all(jobs.map((job) => new Promise((res) => {
+  loader.load(job.file, (gltf) => { place(gltf, job); pending--; res(true); }, undefined, () => { pending--; res(false); });
+}))).then(() => {
+  renderer.render(scene, camera);
+  window.__ready = { pending };
+});
+</script></body></html>
