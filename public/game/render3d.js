@@ -262,6 +262,43 @@ function peerTint(name) {
   return `hsl(${hue}, 55%, 55%)`;
 }
 
+/* A real glTF model for the companion, fetched once and reused. The primitive
+   fox stays on screen until it lands, so nothing waits on a download. */
+let companionModel = null;
+let companionAsked = false;
+
+function askForCompanion(onLoaded, url = '/models/companion-bird.glb') {
+  if (companionAsked) return;
+  companionAsked = true;
+  if (typeof window !== 'undefined') window.__bird = { asked: true };
+  import('/vendor/loaders/GLTFLoader.js')
+    .then(({ GLTFLoader }) => new Promise((resolve, reject) => {
+      new GLTFLoader().load(url, resolve, undefined, reject);
+    }))
+    .then((gltf) => {
+      const model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const scale = 0.55 / Math.max(size.y || 1, 0.0001);
+      model.scale.setScalar(scale);
+      // A downloaded model has its own idea of where the origin is. Put its feet
+      // on the ground and its middle over the spot, or it floats out of frame.
+      const scaled = new THREE.Box3().setFromObject(model);
+      const centre = scaled.getCenter(new THREE.Vector3());
+      model.position.set(-centre.x, -scaled.min.y, -centre.z);
+      model.traverse((node) => {
+        if (node.isMesh) {
+          node.castShadow = true;
+          if (node.material) node.material.side = THREE.FrontSide;
+        }
+      });
+      companionModel = model;
+      if (typeof window !== 'undefined') window.__bird = { loaded: true };
+      onLoaded?.(model);
+    })
+    .catch((e) => { companionModel = null; if (typeof window !== 'undefined') window.__bird = { loaded: false, error: String(e).slice(0, 200) }; });
+}
+
 function petFigure(petId) {
   const pet = PETS[petId] || PETS.fox;
   const group = new THREE.Group();
@@ -577,7 +614,21 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     if (state.pet) {
       let figure = pets.get(state.pet.id);
       if (!figure) {
-        figure = petFigure(state.pet.id);
+        if (companionModel) {
+          figure = companionModel.clone(true);
+          figure.add(contactShadow(0.3));
+        } else {
+          figure = petFigure(state.pet.id);
+          const petId = state.pet.id;
+          askForCompanion((model) => {
+            const old = pets.get(petId);
+            if (old) actors.remove(old);
+            const fresh = model.clone(true);
+            fresh.add(contactShadow(0.3));
+            pets.set(petId, fresh);
+            actors.add(fresh);
+          });
+        }
         pets.set(state.pet.id, figure);
         actors.add(figure);
       }
