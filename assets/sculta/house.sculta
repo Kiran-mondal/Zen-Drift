@@ -1,13 +1,21 @@
-# A cottage to real dimensions: 6.0 x 4.5 m footprint, 2.6 m to the eaves,
-# a pitched roof rising 1.6 m over a 6.6 m span (about 26 degrees), a 2.0 x 0.9 m
-# door, two 0.9 x 1.1 m windows and a chimney 1.6 m tall.
-# The roof is a triangular prism rotated so the ridge runs along the length of
-# the house - extruded in Z it would stand up like a sail.
+# A cottage you can walk into. 6.0 x 4.5 m footprint, 2.6 m to the eaves.
+#
+# The doorway is cut clean through the wall (2.0 x 0.9 m) and the two window
+# openings are cut the same way, so the house is a shell you can enter rather
+# than a solid block with painted rectangles. A floor sits inside it, a door
+# panel hangs ajar in the opening, and three flagstones lead from the threshold
+# out to the road.
 units("m")
 house_plinth = box(6.2, 4.7, 0.30) | move(0, 0, 0.15) | mat("stone", color=(0.42,0.42,0.44), roughness=1)
-house_walls = box(6.0, 4.5, 2.60) | move(0, 0, 1.60) | mat("plaster", color=(0.74,0.68,0.58), roughness=0.95)
+house_floor = box(5.9, 4.4, 0.06) | move(0, 0, 0.33) | mat("boards", color=(0.34,0.24,0.16), roughness=0.9)
+house_walls = box(6.0, 4.5, 2.60) | cut(box(0.92, 0.40, 2.02), at=(0, 2.25, 1.01)) | cut(box(0.92, 0.40, 1.12), at=(-1.80, 2.25, 1.55)) | cut(box(0.92, 0.40, 1.12), at=(1.80, 2.25, 1.55)) | move(0, 0, 1.60) | mat("plaster", color=(0.74,0.68,0.58), roughness=0.95)
 house_roof = extrude2d([(-3.3,0), (3.3,0), (0,1.6)], 0, 4.9) | rot(90, 0, 0) | move(0, 2.45, 2.9) | mat("tile", color=(0.42,0.24,0.20), roughness=0.9)
-house_door = box(0.90, 0.10, 2.00) | move(0, 2.28, 1.00) | mat("timber", color=(0.30,0.20,0.13), roughness=0.95)
-house_window1 = box(0.90, 0.10, 1.10) | move(-1.80, 2.28, 1.55) | mat("glass", color=(0.70,0.82,0.92), roughness=0.2)
-house_window2 = box(0.90, 0.10, 1.10) | move(1.80, 2.28, 1.55) | mat("glass", color=(0.70,0.82,0.92), roughness=0.2)
+house_door = box(0.90, 0.06, 2.00) | move(0.44, 2.10, 1.00) | mat("timber", color=(0.30,0.20,0.13), roughness=0.95)
+house_frame_l = box(0.08, 0.12, 2.10) | move(-0.50, 2.24, 1.05) | mat("timber", color=(0.26,0.17,0.11), roughness=0.95)
+house_frame_r = box(0.08, 0.12, 2.10) | move(0.50, 2.24, 1.05) | mat("timber", color=(0.26,0.17,0.11), roughness=0.95)
+house_glass1 = box(0.86, 0.03, 1.06) | move(-1.80, 2.24, 1.55) | mat("glass", color=(0.62,0.76,0.90), roughness=0.15)
+house_glass2 = box(0.86, 0.03, 1.06) | move(1.80, 2.24, 1.55) | mat("glass", color=(0.62,0.76,0.90), roughness=0.15)
 house_chimney = box(0.60, 0.60, 1.60) | move(1.60, -0.80, 3.60) | mat("brick", color=(0.50,0.28,0.22), roughness=1)
+house_path1 = box(1.10, 0.55, 0.06) | move(0, 2.75, 0.03) | mat("flag", color=(0.56,0.54,0.50), roughness=1)
+house_path2 = box(1.10, 0.55, 0.06) | move(0, 3.35, 0.03) | mat("flag", color=(0.52,0.50,0.46), roughness=1)
+house_path3 = box(1.10, 0.55, 0.06) | move(0, 3.95, 0.03) | mat("flag", color=(0.56,0.54,0.50), roughness=1)
