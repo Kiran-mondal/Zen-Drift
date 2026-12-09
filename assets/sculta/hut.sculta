@@ -1,0 +1,6 @@
+# A village hut: plaster walls, a thatched cone roof, a door and a lit window.
+units("m")
+hut_walls = box(2.2, 2.0, 1.6) | move(0, 0, 0.8) | mat("plaster", color=(0.72,0.66,0.56), roughness=0.95)
+hut_roof = cone(1.9, 0.0, 1.0) | move(0, 0, 2.1) | mat("thatch", color=(0.44,0.32,0.18), roughness=1)
+hut_door = box(0.55, 0.06, 1.0) | move(0, 1.02, 0.5) | mat("timber", color=(0.30,0.20,0.13), roughness=0.95)
+hut_window = box(0.40, 0.06, 0.35) | move(0.65, 1.02, 1.05) | mat("glass", color=(1.0,0.86,0.50), emissive=(1.0,0.70,0.30), roughness=0.3)

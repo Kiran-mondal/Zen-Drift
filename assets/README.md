@@ -18,6 +18,12 @@ model in `sculta/`, so any of them can be changed and rebuilt in one command.
 | Lamp post | `sculta/lantern.sculta` | 7 KB |
 | Slime | `sculta/slime.sculta` | 53 KB |
 | Gate | `sculta/gate.sculta` | 4 KB |
+| Chestplate | `sculta/armour.sculta` | 5 KB |
+| Helmet | `sculta/helmet.sculta` | 12 KB |
+| Barrel | `sculta/barrel.sculta` | 9 KB |
+| Torch | `sculta/torch.sculta` | 7 KB |
+| Hut | `sculta/hut.sculta` | 6 KB |
+| Fence | `sculta/fence.sculta` | 5 KB |
 
 Every one is **watertight** (`WT=ok`), has no non-manifold edges (`NM=0`) and no
 open boundaries (`B=0`) — Sculta refuses to export a model that fails those.
@@ -35,6 +41,13 @@ The imported models were scanned or sculpted meshes: tens of thousands of
 triangles and a 2–4K texture each. These are built from primitives — a box is a
 box — so the chest is 108 faces, not 49,926. They are also parametric: change a
 number in the recipe and rebuild.
+
+## Orientation
+
+Everything is modelled **Z-up at metres**, the way Sculta works and the way the
+game's camera expects it. Renders and map previews are composed **landscape**
+(1600x900), because the game runs in landscape only and a portrait preview hides
+the thing it is meant to show.
 
 ## Rebuild one
 

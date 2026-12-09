@@ -1,0 +1,7 @@
+# Three posts and two rails - the fence that borders the road.
+units("m")
+fence_post1 = box(0.10, 0.10, 0.95) | move(-0.8, 0, 0.475) | mat("timber", color=(0.36,0.25,0.16), roughness=0.95)
+fence_post2 = box(0.10, 0.10, 0.95) | move(0.0, 0, 0.475) | mat("timber", color=(0.36,0.25,0.16), roughness=0.95)
+fence_post3 = box(0.10, 0.10, 0.95) | move(0.8, 0, 0.475) | mat("timber", color=(0.36,0.25,0.16), roughness=0.95)
+fence_rail1 = box(1.8, 0.07, 0.10) | move(0, 0, 0.72) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+fence_rail2 = box(1.8, 0.07, 0.10) | move(0, 0, 0.38) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)

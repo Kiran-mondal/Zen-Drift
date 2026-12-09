@@ -1,0 +1,5 @@
+# A barrel with two iron hoops.
+units("m")
+barrel_body = cyl(0.22, 0.55) | move(0, 0, 0.275) | mat("oak", color=(0.42,0.29,0.17), roughness=0.9)
+barrel_hoop1 = torus(0.225, 0.015) | move(0, 0, 0.15) | mat("iron", color=(0.30,0.32,0.35), metallic=0.8, roughness=0.5)
+barrel_hoop2 = torus(0.225, 0.015) | move(0, 0, 0.42) | mat("iron", color=(0.30,0.32,0.35), metallic=0.8, roughness=0.5)

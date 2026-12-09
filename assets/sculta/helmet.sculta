@@ -1,0 +1,5 @@
+# A steel helmet: a dome cut flat at the bottom, a brass rim and a red crest.
+units("m")
+helmet_dome = sphere(0.16) | scale(1.0, 1.05, 0.95) | move(0, 0, 0.16) | cut(box(0.5, 0.5, 0.2), at=(0, 0, 0.04)) | mat("steel", color=(0.60,0.64,0.70), metallic=0.9, roughness=0.3)
+helmet_rim = cyl(0.165, 0.03) | move(0, 0, 0.05) | mat("brass", color=(0.74,0.57,0.22), metallic=0.9, roughness=0.3)
+helmet_crest = box(0.03, 0.20, 0.10) | move(0, 0, 0.28) | mat("plume", color=(0.72,0.20,0.18), roughness=0.85)

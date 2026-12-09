@@ -1,0 +1,5 @@
+# A wall torch: stick, cloth wrap and a burning head.
+units("m")
+torch_stick = cyl(0.028, 0.7) | move(0, 0, 0.35) | mat("bark", color=(0.30,0.20,0.13), roughness=0.95)
+torch_wrap = cyl(0.045, 0.12) | move(0, 0, 0.72) | mat("cloth", color=(0.35,0.24,0.16), roughness=0.9)
+torch_flame = cone(0.07, 0.01, 0.20) | move(0, 0, 0.88) | mat("ember", color=(1.0,0.62,0.18), emissive=(1.0,0.50,0.12), roughness=0.4)
