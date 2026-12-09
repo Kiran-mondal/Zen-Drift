@@ -365,6 +365,18 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   const actors = new THREE.Group();
   scene.add(actors);
 
+  // ask once, before the first frame, and swap the slot when the model lands
+  function onCompanionModel(model) {
+    const slot = 'companion';
+    const old = pets.get(slot);
+    if (old) actors.remove(old);
+    const fresh = model.clone(true);
+    fresh.add(contactShadow(0.3));
+    pets.set(slot, fresh);
+    actors.add(fresh);
+  }
+  askForCompanion(onCompanionModel);
+
   const hero = heroFigure();
   actors.add(hero);
 
@@ -610,27 +622,19 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
     // the companion
     if (state.pet) {
-      let figure = pets.get(state.pet.id);
+      // One slot, one key. The old code keyed this map by the pet's id, which is
+      // regenerated whenever the world is rebuilt - so a fresh primitive was made
+      // on every rebuild and the model, once loaded, sat underneath it.
+      const slot = 'companion';
+      let figure = pets.get(slot);
       if (!figure) {
         if (companionModel) {
           figure = companionModel.clone(true);
           figure.add(contactShadow(0.3));
         } else {
           figure = petFigure(state.pet.id);
-          const petId = state.pet.id;
-          askForCompanion((model) => {
-            // Every figure in the pet map goes, not just the one under this key:
-            // the primitive was also sitting in the actor group under an older
-            // key, and it kept drawing on top of the model.
-            for (const [, figure] of pets) actors.remove(figure);
-            pets.clear();
-            const fresh = model.clone(true);
-            fresh.add(contactShadow(0.3));
-            pets.set(petId, fresh);
-            actors.add(fresh);
-          });
         }
-        pets.set(state.pet.id, figure);
+        pets.set(slot, figure);
         actors.add(figure);
       }
       place(figure, state.pet.x, state.pet.y);
