@@ -61,9 +61,19 @@
 - **A season that keeps itself.** Every three months the lobby changes event: colours, banner, weather, a companion coat — never a number in the rules.
 - **One boss.** Three phases. The gate opens at level 4.
 - **Real combat.** Sword arcs, dodge i-frames, knockback, damage numbers.
-- **Zero assets.** Every tile and sprite is drawn in code.
+- **Zero assets — for now.** Every tile and sprite you see is drawn in code. There is a shelf of modelled things behind the curtain, and it is measured.
 - **One hero per account.** Name and hero are chosen once at the door; the hero is fixed, the name changes once a month.
 - **Progress follows you.** Saved on the device; inside Telegram, saved to your account.
+
+## Measured, not eyeballed
+
+- The barrel holds **198 litres**. We did the arithmetic.
+- The cottage door is **2.00 m** — the hero walks through it with room to spare.
+- The oak is **8.0 m** tall, and its trunk narrows from **44 cm to 26 cm** on the way up.
+- The cart's wheels are **1.10 m**, the well is **1.20 m** across, the sea chest is **0.90 m** wide.
+- Every one of them is built to the centimetre of the real object. Not to taste.
+- A chest at 0.6 m and a chest at 0.9 m are the same shape and completely different things to a player standing beside them.
+- **And not one of them is on screen yet.** That is the interesting part.
 
 ## Controls
 
@@ -136,6 +146,9 @@ realtime/               the in-game fast path — Go
 
 api/index.py            serverless entrypoint used by Vercel
 test/                   game-engine tests (Node)
+assets/models/          modelled things, waiting for the renderer
+assets/sculta/          the recipe for each one — a model is a script
+assets/REAL-SCALE.md    the real-world dimension behind every model
 docs/                   screenshots used by this file
 ```
 
