@@ -1,0 +1,8 @@
+# The ZenDrift game mark: the same core as the engine, with a green drift ring so
+# the game and the engine are not the same picture.
+units("m")
+drift_core = sphere(0.26) | mat("core", color=(0.60,0.86,1.0), emissive=(0.38,0.74,1.0), roughness=0.15)
+drift_ring1 = torus(0.52, 0.020) | rot(70, 0, 0) | mat("orbit", color=(0.45,0.70,0.98), emissive=(0.22,0.48,0.88), roughness=0.3)
+drift_ring2 = torus(0.56, 0.016) | rot(24, 34, 0) | mat("drift", color=(0.46,0.80,0.52), emissive=(0.22,0.60,0.30), roughness=0.3)
+drift_sat1 = sphere(0.05) | move(0.52, 0.10, 0.16) | mat("sat", color=(0.70,0.95,0.75), emissive=(0.40,0.80,0.45), roughness=0.25)
+drift_sat2 = sphere(0.05) | move(-0.44, -0.20, 0.22) | mat("sat", color=(0.78,0.92,1.0), emissive=(0.45,0.72,1.0), roughness=0.25)

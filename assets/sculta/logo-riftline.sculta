@@ -1,0 +1,10 @@
+# The Riftline Studios mark as geometry: the rune R from the existing logo,
+# swept as a tube so the stroke keeps one thickness, with a bar through it.
+#
+# Sculta is Z-up, so the rune stands in the XZ plane. Laid flat in XY it renders
+# as a star on the ground, which is the mistake this file exists to avoid.
+units("m")
+rift_kite = tube([(0.00,0,0.62),(-0.17,0,0.40),(0.00,0,0.22),(0.17,0,0.40),(0.00,0,0.62)], r=0.032) | mat("glow", color=(1.0,0.66,0.26), emissive=(1.0,0.50,0.12), roughness=0.35)
+rift_leg_l = tube([(0.00,0,0.22),(-0.10,0,0.12),(-0.20,0,0.00)], r=0.032) | mat("glow", color=(1.0,0.60,0.22), emissive=(1.0,0.44,0.10), roughness=0.35)
+rift_leg_r = tube([(0.00,0,0.22),(0.10,0,0.12),(0.20,0,0.00)], r=0.032) | mat("glow", color=(1.0,0.60,0.22), emissive=(1.0,0.44,0.10), roughness=0.35)
+rift_bar = cyl(0.026, 1.00, axis=x) | move(0, 0, 0.30) | mat("glow", color=(1.0,0.70,0.30), emissive=(1.0,0.54,0.14), roughness=0.35)

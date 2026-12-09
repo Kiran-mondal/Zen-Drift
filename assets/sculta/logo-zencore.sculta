@@ -1,0 +1,7 @@
+# The ZenCore engine mark: a glowing core, two orbit rings and two satellites.
+units("m")
+core_sphere = sphere(0.26) | mat("core", color=(0.55,0.82,1.0), emissive=(0.35,0.70,1.0), roughness=0.15)
+core_ring1 = torus(0.52, 0.018) | rot(68, 0, 0) | mat("orbit", color=(0.42,0.66,0.95), emissive=(0.20,0.45,0.85), roughness=0.3)
+core_ring2 = torus(0.52, 0.018) | rot(0, 42, 0) | mat("orbit", color=(0.55,0.78,1.0), emissive=(0.28,0.52,0.90), roughness=0.3)
+core_sat1 = sphere(0.045) | move(0.50, 0.14, 0.14) | mat("sat", color=(0.75,0.90,1.0), emissive=(0.45,0.72,1.0), roughness=0.25)
+core_sat2 = sphere(0.045) | move(-0.42, -0.22, 0.20) | mat("sat", color=(0.75,0.90,1.0), emissive=(0.45,0.72,1.0), roughness=0.25)
