@@ -1,0 +1,6 @@
+# A field row of wheat: 6.0 m of soil, stems every 0.25 m in three rows, ears at 0.95 m.
+units("m")
+crops_soil = box(6.0, 1.20, 0.10) | move(0, 0, 0.05) | mat("soil", color=(0.34,0.26,0.17), roughness=1)
+crops_row1 = [cyl(0.012, 0.95) | move(-2.90 + i*0.25, -0.35, 0.475) | mat("wheat", color=(0.78,0.68,0.32), roughness=0.9) for i in range(24)]
+crops_row2 = [cyl(0.012, 0.95) | move(-2.90 + i*0.25, 0.00, 0.475) | mat("wheat", color=(0.74,0.64,0.30), roughness=0.9) for i in range(24)]
+crops_row3 = [cyl(0.012, 0.95) | move(-2.90 + i*0.25, 0.35, 0.475) | mat("wheat", color=(0.80,0.70,0.34), roughness=0.9) for i in range(24)]

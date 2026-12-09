@@ -1,0 +1,7 @@
+# A dry-stone wall: 3.0 m long, 1.1 m tall, 0.45 m thick, capped with tilted stones.
+units("m")
+wall_body = box(3.0, 0.45, 1.00) | move(0, 0, 0.50) | flat() | mat("stone", color=(0.48,0.47,0.45), roughness=1)
+wall_cap1 = box(0.45, 0.50, 0.12) | move(-1.20, 0, 1.06) | rot(0, 0, 4) | mat("stone", color=(0.42,0.42,0.41), roughness=1)
+wall_cap2 = box(0.45, 0.50, 0.12) | move(-0.40, 0, 1.06) | rot(0, 0, -3) | mat("stone", color=(0.45,0.44,0.42), roughness=1)
+wall_cap3 = box(0.45, 0.50, 0.12) | move(0.40, 0, 1.06) | rot(0, 0, 5) | mat("stone", color=(0.43,0.42,0.40), roughness=1)
+wall_cap4 = box(0.45, 0.50, 0.12) | move(1.20, 0, 1.06) | rot(0, 0, -4) | mat("stone", color=(0.46,0.45,0.43), roughness=1)

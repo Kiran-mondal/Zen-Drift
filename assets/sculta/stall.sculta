@@ -1,0 +1,11 @@
+# A market stall: 2.4 x 1.2 m counter at 0.9 m, four posts, a canvas awning at 2.2 m.
+units("m")
+stall_counter = box(2.40, 1.20, 0.10) | move(0, 0, 0.90) | mat("timber", color=(0.38,0.27,0.17), roughness=0.95)
+stall_leg1 = box(0.10, 0.10, 0.90) | move(-1.10, 0.50, 0.45) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+stall_leg2 = box(0.10, 0.10, 0.90) | move(1.10, 0.50, 0.45) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+stall_leg3 = box(0.10, 0.10, 0.90) | move(-1.10, -0.50, 0.45) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+stall_leg4 = box(0.10, 0.10, 0.90) | move(1.10, -0.50, 0.45) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+stall_post1 = box(0.08, 0.08, 1.30) | move(-1.15, 0.55, 1.55) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+stall_post2 = box(0.08, 0.08, 1.30) | move(1.15, 0.55, 1.55) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+stall_awning = box(2.70, 1.50, 0.05) | move(0, 0, 2.22) | rot(6, 0, 0) | mat("canvas", color=(0.70,0.24,0.22), roughness=0.9)
+stall_crate = box(0.45, 0.45, 0.35) | move(-0.60, 0, 1.12) | mat("timber", color=(0.42,0.30,0.19), roughness=0.95)

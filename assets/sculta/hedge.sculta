@@ -1,0 +1,6 @@
+# A field hedge: 3.0 m long, 0.9 m tall, 0.6 m thick, with a lumpy top.
+units("m")
+hedge_body = box(3.0, 0.60, 0.70) | move(0, 0, 0.45) | mat("leaf", color=(0.17,0.34,0.20), roughness=0.95)
+hedge_top1 = sphere(0.34) | scale(1.1, 0.85, 0.6) | move(-1.1, 0, 0.82) | mat("leaf", color=(0.20,0.40,0.24), roughness=0.95)
+hedge_top2 = sphere(0.34) | scale(1.1, 0.85, 0.6) | move(0, 0, 0.86) | mat("leaf", color=(0.18,0.36,0.21), roughness=0.95)
+hedge_top3 = sphere(0.34) | scale(1.1, 0.85, 0.6) | move(1.1, 0, 0.82) | mat("leaf", color=(0.21,0.42,0.25), roughness=0.95)
