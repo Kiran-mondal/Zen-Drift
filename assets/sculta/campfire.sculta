@@ -1,0 +1,10 @@
+# Three logs, a flame and four stones - the fire the camp is built around.
+units("m")
+campfire_log1 = cyl(0.05, 0.55, axis=x) | rot(0, 0, 20) | mat("bark", color=(0.28,0.18,0.11), roughness=0.95)
+campfire_log2 = cyl(0.05, 0.55, axis=x) | rot(0, 0, -20) | move(0, 0.06, 0.02) | mat("bark", color=(0.28,0.18,0.11), roughness=0.95)
+campfire_log3 = cyl(0.05, 0.50, axis=y) | rot(15, 0, 0) | move(0.02, 0, 0.04) | mat("bark", color=(0.28,0.18,0.11), roughness=0.95)
+campfire_flame = cone(0.13, 0.02, 0.34) | move(0, 0, 0.20) | mat("ember", color=(1.0,0.55,0.15), emissive=(1.0,0.45,0.1), roughness=0.4)
+campfire_stone1 = sphere(0.055) | move(0.26, 0, 0.03) | mat("stone", color=(0.35,0.36,0.38), roughness=1)
+campfire_stone2 = sphere(0.055) | move(-0.26, 0, 0.03) | mat("stone", color=(0.35,0.36,0.38), roughness=1)
+campfire_stone3 = sphere(0.055) | move(0, 0.26, 0.03) | mat("stone", color=(0.35,0.36,0.38), roughness=1)
+campfire_stone4 = sphere(0.055) | move(0, -0.26, 0.03) | mat("stone", color=(0.35,0.36,0.38), roughness=1)

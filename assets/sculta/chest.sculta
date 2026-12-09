@@ -1,0 +1,9 @@
+# A treasure chest: a body, a curved lid, two iron bands and a brass lock.
+# Built at 0.6 x 0.4 x 0.34 m, the size it stands at in the game.
+units("m")
+chest_body = box(0.60, 0.40, 0.26) | mat("oak", color=(0.40,0.26,0.15), roughness=0.85)
+_arc = cyl(0.21, 0.60, axis=x) | cut(box(0.70, 0.60, 0.30), at=(0,0,-0.15))
+chest_lid = _arc | move(0, 0, 0.13) | mat("oak", color=(0.40,0.26,0.15), roughness=0.85)
+chest_band1 = box(0.03, 0.42, 0.26) | move(-0.18, 0, 0) | mat("iron", color=(0.30,0.32,0.35), metallic=0.85, roughness=0.4)
+chest_band2 = box(0.03, 0.42, 0.26) | move(0.18, 0, 0) | mat("iron", color=(0.30,0.32,0.35), metallic=0.85, roughness=0.4)
+chest_lock = box(0.09, 0.03, 0.11) | move(0, 0.205, 0.14) | mat("brass", color=(0.78,0.60,0.24), metallic=0.95, roughness=0.25)
