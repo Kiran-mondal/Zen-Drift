@@ -1,0 +1,9 @@
+# A real barrel, to the centimetre: 0.90 m tall, 0.56 m across the belly,
+# 0.44 m at the ends, three iron hoops. Revolved from a profile, not stacked
+# from cylinders, so the belly actually curves the way a cooper bends staves.
+units("m")
+barrel_body = revolve([(0.22,0.0),(0.245,0.06),(0.275,0.22),(0.28,0.45),(0.275,0.68),(0.245,0.84),(0.22,0.90)]) | mat("oak", color=(0.40,0.27,0.16), roughness=0.9)
+barrel_top = cyl(0.22, 0.02) | move(0, 0, 0.90) | mat("oak", color=(0.36,0.24,0.14), roughness=0.9)
+barrel_hoop1 = torus(0.252, 0.012) | move(0, 0, 0.12) | mat("iron", color=(0.28,0.30,0.33), metallic=0.85, roughness=0.5)
+barrel_hoop2 = torus(0.278, 0.012) | move(0, 0, 0.45) | mat("iron", color=(0.28,0.30,0.33), metallic=0.85, roughness=0.5)
+barrel_hoop3 = torus(0.252, 0.012) | move(0, 0, 0.78) | mat("iron", color=(0.28,0.30,0.33), metallic=0.85, roughness=0.5)

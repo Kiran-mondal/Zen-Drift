@@ -1,0 +1,9 @@
+# A cart wheel: 1.10 m across, a rim of 0.035 m section, spokes every 45 degrees
+# and an iron hub. Real cart wheels are this size; anything smaller looks like a toy.
+units("m")
+wheel_rim = torus(0.52, 0.035) | rot(90, 0, 0) | mat("timber", color=(0.36,0.25,0.16), roughness=0.95)
+wheel_spoke1 = box(0.96, 0.03, 0.035) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+wheel_spoke2 = box(0.96, 0.03, 0.035) | rot(0, 0, 45) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+wheel_spoke3 = box(0.96, 0.03, 0.035) | rot(0, 0, 90) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+wheel_spoke4 = box(0.96, 0.03, 0.035) | rot(0, 0, 135) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+wheel_hub = cyl(0.09, 0.14, axis=y) | mat("iron", color=(0.28,0.30,0.33), metallic=0.8, roughness=0.5)

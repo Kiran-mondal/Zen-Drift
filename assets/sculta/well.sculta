@@ -1,0 +1,8 @@
+# A village well: 1.20 m across, a 0.90 m stone wall 0.16 m thick, two posts
+# and a windlass beam 1.10 m long at 1.95 m - high enough to stand under.
+units("m")
+well_wall = cyl(0.60, 0.90) | cut(cyl(0.44, 0.94)) | move(0, 0, 0.45) | flat() | mat("stone", color=(0.46,0.46,0.48), roughness=1)
+well_post1 = box(0.10, 0.10, 1.6) | move(-0.50, 0, 1.40) | mat("timber", color=(0.34,0.24,0.16), roughness=0.95)
+well_post2 = box(0.10, 0.10, 1.6) | move(0.50, 0, 1.40) | mat("timber", color=(0.34,0.24,0.16), roughness=0.95)
+well_beam = cyl(0.06, 1.10, axis=x) | move(0, 0, 1.95) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+well_roof = box(1.30, 0.90, 0.06) | move(0, 0, 2.25) | mat("thatch", color=(0.44,0.32,0.18), roughness=1)

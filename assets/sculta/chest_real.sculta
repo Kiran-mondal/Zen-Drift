@@ -1,0 +1,11 @@
+# A sea chest, to the centimetre: 0.90 wide, 0.55 deep, 0.62 tall to the crown
+# of the lid. Two iron bands, a brass lock and two hinges at the back.
+units("m")
+chest_body = box(0.90, 0.55, 0.40) | move(0, 0, 0.20) | mat("oak", color=(0.40,0.26,0.15), roughness=0.85)
+_arc = cyl(0.275, 0.90, axis=x) | cut(box(1.0, 0.8, 0.40), at=(0,0,-0.20))
+chest_lid = _arc | move(0, 0, 0.40) | mat("oak", color=(0.40,0.26,0.15), roughness=0.85)
+chest_band1 = box(0.035, 0.58, 0.40) | move(-0.30, 0, 0.20) | mat("iron", color=(0.28,0.30,0.33), metallic=0.85, roughness=0.5)
+chest_band2 = box(0.035, 0.58, 0.40) | move(0.30, 0, 0.20) | mat("iron", color=(0.28,0.30,0.33), metallic=0.85, roughness=0.5)
+chest_lock = box(0.11, 0.04, 0.13) | move(0, 0.285, 0.34) | mat("brass", color=(0.76,0.58,0.22), metallic=0.95, roughness=0.25)
+chest_hinge1 = box(0.10, 0.05, 0.03) | move(-0.34, -0.28, 0.42) | mat("iron", color=(0.28,0.30,0.33), metallic=0.85, roughness=0.5)
+chest_hinge2 = box(0.10, 0.05, 0.03) | move(0.34, -0.28, 0.42) | mat("iron", color=(0.28,0.30,0.33), metallic=0.85, roughness=0.5)
