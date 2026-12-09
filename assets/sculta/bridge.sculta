@@ -1,0 +1,13 @@
+# A plank bridge: 4.0 m span, 2.0 m wide, rail posts every 1.0 m.
+units("m")
+bridge_deck = box(4.00, 2.00, 0.10) | move(0, 0, 1.20) | mat("timber", color=(0.38,0.27,0.17), roughness=0.95)
+bridge_beam1 = box(4.00, 0.14, 0.18) | move(0, 0.90, 1.06) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+bridge_beam2 = box(4.00, 0.14, 0.18) | move(0, -0.90, 1.06) | mat("timber", color=(0.32,0.22,0.14), roughness=0.95)
+bridge_post1 = box(0.10, 0.10, 0.95) | move(-1.90, 0.95, 1.72) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+bridge_post2 = box(0.10, 0.10, 0.95) | move(0.00, 0.95, 1.72) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+bridge_post3 = box(0.10, 0.10, 0.95) | move(1.90, 0.95, 1.72) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+bridge_post4 = box(0.10, 0.10, 0.95) | move(-1.90, -0.95, 1.72) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+bridge_post5 = box(0.10, 0.10, 0.95) | move(0.00, -0.95, 1.72) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+bridge_post6 = box(0.10, 0.10, 0.95) | move(1.90, -0.95, 1.72) | mat("timber", color=(0.30,0.21,0.13), roughness=0.95)
+bridge_rail1 = box(4.00, 0.08, 0.08) | move(0, 0.95, 2.15) | mat("timber", color=(0.34,0.24,0.15), roughness=0.95)
+bridge_rail2 = box(4.00, 0.08, 0.08) | move(0, -0.95, 2.15) | mat("timber", color=(0.34,0.24,0.15), roughness=0.95)

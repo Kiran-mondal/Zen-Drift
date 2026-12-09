@@ -1,0 +1,7 @@
+# A saguaro cactus: 2.60 m trunk, two arms, faceted for ribs.
+units("m")
+cactus_trunk = cyl(0.22, 2.60) | move(0, 0, 1.30) | flat() | mat("cactus", color=(0.28,0.44,0.26), roughness=0.9)
+cactus_arm1a = cyl(0.14, 0.60) | rot(0, 90, 0) | move(-0.32, 0, 1.55) | mat("cactus", color=(0.26,0.42,0.24), roughness=0.9)
+cactus_arm1b = cyl(0.14, 0.70) | move(-0.58, 0, 1.90) | mat("cactus", color=(0.26,0.42,0.24), roughness=0.9)
+cactus_arm2a = cyl(0.12, 0.50) | rot(0, 90, 0) | move(0.28, 0, 1.90) | mat("cactus", color=(0.24,0.40,0.22), roughness=0.9)
+cactus_arm2b = cyl(0.12, 0.60) | move(0.50, 0, 2.15) | mat("cactus", color=(0.24,0.40,0.22), roughness=0.9)

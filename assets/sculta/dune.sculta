@@ -1,0 +1,4 @@
+# A dune: 12 m long, 6 m wide, 1.8 m high, crest off-centre as wind makes it.
+units("m")
+dune_body = sphere(3.0) | scale(2.0, 1.0, 0.60) | move(0, 0, 0.30) | flat() | mat("sand", color=(0.84,0.74,0.52), roughness=1)
+dune_crest = sphere(1.8) | scale(2.2, 0.8, 0.55) | move(1.2, 0.4, 0.55) | flat() | mat("sand", color=(0.88,0.79,0.58), roughness=1)

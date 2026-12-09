@@ -1,0 +1,7 @@
+# A cottage hearth: 1.60 m wide, 1.20 m tall, a fire in the mouth, a mantel.
+units("m")
+hearth_body = box(1.60, 0.55, 1.20) | move(0, 0, 0.60) | mat("brick", color=(0.50,0.30,0.24), roughness=1)
+hearth_mouth = box(0.90, 0.30, 0.75) | move(0, 0.20, 0.38) | mat("soot", color=(0.10,0.09,0.09), roughness=1)
+hearth_fire = cone(0.18, 0.02, 0.30) | move(0, 0.22, 0.20) | mat("ember", color=(1.0,0.58,0.16), emissive=(1.0,0.45,0.10), roughness=0.4)
+hearth_mantel = box(1.75, 0.65, 0.10) | move(0, 0, 1.25) | mat("timber", color=(0.34,0.23,0.14), roughness=0.9)
+hearth_chimney = box(0.70, 0.55, 0.90) | move(0, 0, 1.75) | mat("brick", color=(0.48,0.28,0.22), roughness=1)

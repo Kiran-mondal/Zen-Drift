@@ -1,0 +1,7 @@
+# A bed: 2.00 x 0.90 m frame, mattress, quilt, pillow, headboard.
+units("m")
+bed_frame = box(2.00, 0.90, 0.30) | move(0, 0, 0.25) | mat("timber", color=(0.34,0.23,0.14), roughness=0.9)
+bed_mattress = box(1.92, 0.86, 0.18) | move(0, 0, 0.49) | mat("linen", color=(0.86,0.82,0.74), roughness=0.95)
+bed_quilt = box(1.40, 0.90, 0.12) | move(-0.20, 0, 0.60) | mat("quilt", color=(0.42,0.28,0.34), roughness=0.95)
+bed_pillow = box(0.42, 0.62, 0.14) | move(0.72, 0, 0.62) | mat("linen", color=(0.90,0.87,0.80), roughness=0.95)
+bed_head = box(0.08, 0.90, 0.55) | move(0.98, 0, 0.60) | mat("timber", color=(0.32,0.22,0.13), roughness=0.9)

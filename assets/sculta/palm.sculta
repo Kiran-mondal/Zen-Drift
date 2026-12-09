@@ -1,0 +1,9 @@
+# A date palm: 4.5 m trunk revolved from a profile, six fronds 2.2 m long.
+units("m")
+palm_trunk = revolve([(0.20,0.0),(0.17,1.0),(0.15,2.0),(0.13,3.2),(0.12,4.5)]) | mat("bark", color=(0.46,0.36,0.24), roughness=1)
+palm_frond1 = box(2.20, 0.40, 0.05) | rot(0, 18, 0) | move(1.00, 0, 4.55) | mat("frond", color=(0.24,0.42,0.20), roughness=0.9)
+palm_frond2 = box(2.20, 0.40, 0.05) | rot(0, -18, 0) | move(-1.00, 0, 4.55) | mat("frond", color=(0.26,0.44,0.22), roughness=0.9)
+palm_frond3 = box(0.40, 2.20, 0.05) | rot(18, 0, 0) | move(0, 1.00, 4.55) | mat("frond", color=(0.22,0.40,0.19), roughness=0.9)
+palm_frond4 = box(0.40, 2.20, 0.05) | rot(-18, 0, 0) | move(0, -1.00, 4.55) | mat("frond", color=(0.25,0.43,0.21), roughness=0.9)
+palm_frond5 = box(1.80, 0.35, 0.05) | rot(0, 40, 0) | move(0.75, 0.75, 4.50) | mat("frond", color=(0.23,0.41,0.20), roughness=0.9)
+palm_frond6 = box(1.80, 0.35, 0.05) | rot(0, -40, 0) | move(-0.75, -0.75, 4.50) | mat("frond", color=(0.27,0.45,0.23), roughness=0.9)

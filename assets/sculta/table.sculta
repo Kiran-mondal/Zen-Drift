@@ -1,0 +1,8 @@
+# A kitchen table: 1.20 x 0.80 m top at 0.75 m, four legs, a clay bowl on it.
+units("m")
+table_top = box(1.20, 0.80, 0.06) | move(0, 0, 0.72) | mat("oak", color=(0.42,0.29,0.17), roughness=0.9)
+table_leg1 = box(0.08, 0.08, 0.72) | move(-0.52, 0.32, 0.36) | mat("timber", color=(0.34,0.23,0.14), roughness=0.9)
+table_leg2 = box(0.08, 0.08, 0.72) | move(0.52, 0.32, 0.36) | mat("timber", color=(0.34,0.23,0.14), roughness=0.9)
+table_leg3 = box(0.08, 0.08, 0.72) | move(-0.52, -0.32, 0.36) | mat("timber", color=(0.34,0.23,0.14), roughness=0.9)
+table_leg4 = box(0.08, 0.08, 0.72) | move(0.52, -0.32, 0.36) | mat("timber", color=(0.34,0.23,0.14), roughness=0.9)
+table_bowl = cyl(0.14, 0.09) | move(0.25, 0, 0.80) | mat("clay", color=(0.62,0.48,0.36), roughness=0.85)

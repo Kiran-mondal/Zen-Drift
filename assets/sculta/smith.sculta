@@ -1,0 +1,10 @@
+# Odo the smith - 1.85 m, broad, leather apron, bare arms, beard.
+units("m")
+sm_leg1 = cyl(0.075, 0.85) | move(-0.11, 0, 0.425) | mat("cloth", color=(0.24,0.22,0.20), roughness=0.9)
+sm_leg2 = cyl(0.075, 0.85) | move(0.11, 0, 0.425) | mat("cloth", color=(0.24,0.22,0.20), roughness=0.9)
+sm_torso = cyl(0.22, 0.65) | move(0, 0, 1.17) | mat("tunic", color=(0.36,0.26,0.20), roughness=0.9)
+sm_apron = box(0.42, 0.04, 0.80) | move(0, 0.20, 1.05) | mat("leather", color=(0.30,0.19,0.12), roughness=0.95)
+sm_arm1 = cyl(0.055, 0.55) | move(-0.25, 0, 1.15) | mat("skin", color=(0.82,0.62,0.46), roughness=0.7)
+sm_arm2 = cyl(0.055, 0.55) | move(0.25, 0, 1.15) | mat("skin", color=(0.82,0.62,0.46), roughness=0.7)
+sm_head = sphere(0.12) | move(0, 0, 1.62) | mat("skin", color=(0.82,0.62,0.46), roughness=0.7)
+sm_beard = sphere(0.10) | scale(1.0, 0.8, 0.9) | move(0, 0.05, 1.54) | mat("beard", color=(0.26,0.18,0.12), roughness=0.95)
