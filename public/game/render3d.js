@@ -619,8 +619,11 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
           figure = petFigure(state.pet.id);
           const petId = state.pet.id;
           askForCompanion((model) => {
-            const old = pets.get(petId);
-            if (old) actors.remove(old);
+            // Every figure in the pet map goes, not just the one under this key:
+            // the primitive was also sitting in the actor group under an older
+            // key, and it kept drawing on top of the model.
+            for (const [, figure] of pets) actors.remove(figure);
+            pets.clear();
             const fresh = model.clone(true);
             fresh.add(contactShadow(0.3));
             pets.set(petId, fresh);
