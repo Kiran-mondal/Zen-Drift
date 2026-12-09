@@ -48,3 +48,28 @@ it a place rather than a layout:
 | **Bridge and stream** | a road that crosses water gives the map depth |
 | **Church or bell tower** | the tallest thing in a village, and the landmark |
 | **Signpost** | at the road junction, readable at real size |
+
+## What moves
+
+The scene is not a still. Every frame it animates four things:
+
+| What | How |
+|---|---|
+| **Tree crowns sway** | each oak and pine leans on its own phase and amplitude, so no two move together |
+| **Doors swing** | the panel is hinged at its edge and turns about the hinge, opening and closing on a slow cycle |
+| **Day and night** | the sun's height, colour and intensity, the sky and the fog all follow one curve; dusk warms it |
+| **Weather** | every 24 seconds a shower passes: rain falls, the fog closes in from 190 m to 130 m, then clears |
+
+Furniture is placed inside every house - table, two chairs, bed and hearth - so the
+open door shows a room rather than an empty shell.
+
+## Filling the ground
+
+The first version left bare grass at the edges of the frame. Three things fixed it:
+
+- the ground plane went from 300 m to **900 m**, so the horizon is out of shot
+- **2,600 grass tufts** are instanced across the village and the fields
+- a **ring of trees** at 30-40 m closes the middle distance
+
+The camera also rose to 40 m and looks slightly further out, which puts more
+village in the frame and less empty field.

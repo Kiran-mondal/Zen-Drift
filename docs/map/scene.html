@@ -12,177 +12,388 @@ renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.1;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#8fb4d8');
-scene.fog = new THREE.Fog('#8fb4d8', 60, 150);
+scene.fog = new THREE.Fog('#8fb4d8', 80, 230);
 
-const camera = new THREE.PerspectiveCamera(36, W / H, 0.5, 400);
-camera.position.set(-26, 34, 40);
-camera.lookAt(0, 0, 2);
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.5, 400);
+camera.position.set(-26, 40, 46);
+camera.lookAt(0, 0, 4);
 
 const sun = new THREE.DirectionalLight('#fff2d8', 2.6);
 sun.position.set(-28, 40, 22);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { near: 1, far: 160, left: -45, right: 45, top: 45, bottom: -45 });
+Object.assign(sun.shadow.camera, { near: 1, far: 260, left: -70, right: 70, top: 70, bottom: -70 });
 scene.add(sun);
-scene.add(new THREE.HemisphereLight('#bcd6f2', '#3a4a30', 1.1));
+const hemi = new THREE.HemisphereLight('#bcd6f2', '#3a4a30', 1.1);
+scene.add(hemi);
 
-// ground: grass and a road through it
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(140, 120), new THREE.MeshStandardMaterial({ color: '#4a6b3c', roughness: 1 }));
+// ground: grass, a road, and a wide skirt so the frame never shows bare sky below
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: '#4a6b3c', roughness: 1 }));
 grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
-const road = new THREE.Mesh(new THREE.BoxGeometry(80, 0.06, 4.2), new THREE.MeshStandardMaterial({ color: '#8a7350', roughness: 1 }));
+const road = new THREE.Mesh(new THREE.BoxGeometry(96, 0.06, 4.2), new THREE.MeshStandardMaterial({ color: '#8a7350', roughness: 1 }));
 road.position.set(0, 0.03, 0); road.receiveShadow = true; scene.add(road);
 
+// grass tufts, so the ground reads as ground and not as a green sheet
+const tuftMat = new THREE.MeshStandardMaterial({ color: '#3f6033', roughness: 1 });
+const tuftGeo = new THREE.ConeGeometry(0.10, 0.28, 4);
+const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, 2600);
+const m4 = new THREE.Matrix4();
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+for (let i = 0; i < 2600; i++) {
+  const a = rnd() * Math.PI * 2, r = 4 + rnd() * 44;
+  m4.makeRotationY(rnd() * 3.14);
+  m4.setPosition(Math.cos(a) * r, 0.14, Math.sin(a) * r);
+  tufts.setMatrixAt(i, m4);
+}
+tufts.instanceMatrix.needsUpdate = true;
+scene.add(tufts);
+
+// rain, off until the weather turns
+const rainCount = 1800;
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(rainCount * 3);
+for (let i = 0; i < rainCount; i++) {
+  rainPos[i*3] = (rnd() - 0.5) * 90;
+  rainPos[i*3+1] = rnd() * 30;
+  rainPos[i*3+2] = (rnd() - 0.5) * 90;
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: '#cfe0f2', size: 0.16, transparent: true, opacity: 0.75 }));
+rain.visible = false;
+scene.add(rain);
+
 const loader = new GLTFLoader();
-// [file, x, z, rotationY, height in metres (0 = keep native scale)]
 const layout = [
-  ['house', -13, -10.0, 0.0, 0],
-  ['house', 9, -11.5, 0.0, 0],
-  ['house', -13, 11.0, 3.14, 0],
-  ['hut', 20, -3.0, -1.2, 0],
-  ['hut', -22, 9.0, 0.6, 0],
-  ['stall', 4.5, 5.0, 0.2, 0],
-  ['stall', 4.5, 8.0, 0.2, 0],
-  ['barrel_real', 6.6, 4.0, 0.0, 0],
-  ['barrel_real', 7.4, 4.6, 0.0, 0],
-  ['barrel', 7.0, 9.0, 0.0, 0],
-  ['barrel', 6.2, 9.6, 0.0, 0],
-  ['chest_real', 2.2, 6.4, 0.5, 0],
-  ['chest', 1.2, 7.2, 0.9, 0],
-  ['well', 0.5, 3.0, 0.0, 0],
-  ['cart', -6.0, 6.5, 0.45, 0],
-  ['wheel', -8.6, 7.4, 0.0, 0],
-  ['crops', -20.0, -18.0, 0.0, 0],
-  ['crops', -13.6, -18.0, 0.0, 0],
-  ['crops', -7.2, -18.0, 0.0, 0],
-  ['crops', -0.8, -18.0, 0.0, 0],
-  ['crops', -20.0, -20.5, 0.0, 0],
-  ['crops', -13.6, -20.5, 0.0, 0],
-  ['crops', -7.2, -20.5, 0.0, 0],
-  ['crops', -0.8, -20.5, 0.0, 0],
-  ['crops', 12.0, 14.0, 0.0, 0],
-  ['crops', 18.4, 14.0, 0.0, 0],
-  ['crops', 24.8, 14.0, 0.0, 0],
-  ['hedge', -22.0, -22.5, 0.0, 0],
-  ['hedge', -19.0, -22.5, 0.0, 0],
-  ['hedge', -16.0, -22.5, 0.0, 0],
-  ['hedge', -13.0, -22.5, 0.0, 0],
-  ['hedge', -10.0, -22.5, 0.0, 0],
-  ['hedge', -7.0, -22.5, 0.0, 0],
-  ['hedge', -4.0, -22.5, 0.0, 0],
-  ['wall', 8.0, 12.0, 0.0, 0],
-  ['wall', 11.0, 12.0, 0.0, 0],
-  ['wall', 14.0, 12.0, 0.0, 0],
-  ['wall', 17.0, 12.0, 0.0, 0],
-  ['wall', 20.0, 12.0, 0.0, 0],
-  ['hedge', -24.0, -16.0, 1.57, 0],
-  ['hedge', -24.0, -13.0, 1.57, 0],
-  ['hedge', -24.0, -10.0, 1.57, 0],
-  ['hedge', -24.0, -7.0, 1.57, 0],
-  ['fence', -19.0, -3.0, 0.0, 0],
-  ['fence', -16.2, -3.0, 0.0, 0],
-  ['fence', -13.4, -3.0, 0.0, 0],
-  ['fence', -10.6, -3.0, 0.0, 0],
-  ['fence', -7.8, -3.0, 0.0, 0],
-  ['fence', -5.0, -3.0, 0.0, 0],
-  ['fence', 3.0, -3.0, 0.0, 0],
-  ['fence', 5.8, -3.0, 0.0, 0],
-  ['fence', 8.6, -3.0, 0.0, 0],
-  ['fence', 11.4, -3.0, 0.0, 0],
-  ['fence', 14.2, -3.0, 0.0, 0],
-  ['fence', 17.0, -3.0, 0.0, 0],
-  ['lantern', -18, 2.6, 0.0, 0],
-  ['lantern', -10, 2.6, 0.0, 0],
-  ['lantern', -2, 2.6, 0.0, 0],
-  ['lantern', 6, 2.6, 0.0, 0],
-  ['lantern', 14, 2.6, 0.0, 0],
-  ['lantern', 22, 2.6, 0.0, 0],
-  ['tent', 16, 9, 0.5, 0],
-  ['campfire', 13, 7, 0.0, 0],
-  ['torch', 17.5, 9.5, 0.0, 0],
-  ['torch', 14.5, 9.5, 0.0, 0],
-  ['tree_real', -26, -8, 1.42, 0],
-  ['tree_real', -24, 0, 1.76, 0],
-  ['tree_real', -28, -14, 2.9, 0],
-  ['tree_real', -6, -16, 1.46, 0],
-  ['tree_real', 2, -16, 1.59, 0],
-  ['tree_real', 16, -16, 1.84, 0],
-  ['tree_real', 24, -14, 0.58, 0],
-  ['tree_real', 28, -4, 1.61, 0],
-  ['tree_real', 26, 8, 1.98, 0],
-  ['tree_real', 20, 18, 2.49, 0],
-  ['tree_real', 6, 18, 0.3, 0],
-  ['tree_real', -8, 16, 0.95, 0],
-  ['tree_real', -20, 18, 0.28, 0],
-  ['tree_real', -28, 10, 2.54, 0],
-  ['tree_real', -30, 2, 2.18, 0],
-  ['tree_real', 30, 2, 0.13, 0],
-  ['tree_real', 12, -6, 3.08, 0],
-  ['tree_real', -2, -8, 3.03, 0],
-  ['tree', -16, -6, 2.05, 0],
-  ['tree', 4, -9, 1.93, 0],
-  ['tree', 18, -8, 0.49, 0],
-  ['tree', 22, 4, 0.05, 0],
-  ['tree', -4, 10, 1.66, 0],
-  ['tree', 10, 10, 0.19, 0],
-  ['tree', -18, 2, 0.6, 0],
-  ['tree', 0, -14, 0.76, 0],
-  ['bush', -11, -4, 0.09, 0],
-  ['bush', -3, -2, 1.46, 0],
-  ['bush', 7, -1, 1.38, 0],
-  ['bush', 13, 4, 2.65, 0],
-  ['bush', 19, 1, 1.63, 0],
-  ['bush', -7, 4, 2.01, 0],
-  ['bush', -15, 4, 1.57, 0],
-  ['bush', -23, 6, 2.08, 0],
-  ['bush', 3, -6, 1.44, 0],
-  ['bush', 11, -4, 0.87, 0],
-  ['bush', 25, -8, 3.13, 0],
-  ['bush', -9, 10, 3.13, 0],
-  ['bush', 15, 12, 2.64, 0],
-  ['bush', 1, 12, 2.22, 0],
-  ['bush', -19, 14, 0.99, 0],
-  ['rock', -4, -12, 0.72, 0],
-  ['rock', 8, -13, 0.91, 0],
-  ['rock', 21, -10, 0.22, 0],
-  ['rock', -12, 14, 2.41, 0],
-  ['rock', 17, 16, 1.26, 0],
-  ['rock', -26, 4, 2.66, 0],
-  ['rock', 30, -2, 1.21, 0],
-  ['gate', -30, 0, 1.57, 0],
-  ['hero', 0, 0.6, 0.3, 0],
-  ['fox', 1.5, 1.4, -0.5, 0],
-  ['bird', 1.0, -0.4, 0.0, 0],
-  ['villager_m', 3.0, 6.6, 2.6, 0],
-  ['villager_f', 5.8, 6.8, -2.5, 0],
-  ['villager_m', -11.0, -7.0, 0.4, 0],
-  ['cat', 4.0, 7.6, 1.2, 0],
-  ['dog', -6.5, 5.0, 0.8, 0],
-  ['slime', 9.0, 1.5, 0.0, 0],
-  ['slime', -3.0, -6.0, 0.0, 0],
-  ['slime', 13.0, -4.0, 0.0, 0],
+  ['house', -13, -10.0, 0.0, ''],
+  ['house', 9, -11.5, 0.0, ''],
+  ['house', -13, 11.0, 3.14, ''],
+  ['house', 14, 12.0, 3.14, ''],
+  ['table', -13.6, -11.2, 0.0, ''],
+  ['chair', -13.6, -12.1, 0.0, ''],
+  ['chair', -13.6, -10.3, 3.14, ''],
+  ['bed', -11.4, -11.6, 1.57, ''],
+  ['hearth', -15.2, -8.4, 0.0, ''],
+  ['table', 8.4, -12.7, 0.0, ''],
+  ['chair', 8.4, -13.6, 0.0, ''],
+  ['chair', 8.4, -11.8, 3.14, ''],
+  ['bed', 10.6, -13.1, 1.57, ''],
+  ['hearth', 6.8, -9.9, 0.0, ''],
+  ['table', -13.6, 9.8, 3.14, ''],
+  ['chair', -13.6, 8.9, 3.14, ''],
+  ['chair', -13.6, 10.7, 6.28, ''],
+  ['bed', -11.4, 9.4, 4.71, ''],
+  ['hearth', -15.2, 12.6, 3.14, ''],
+  ['table', 13.4, 10.8, 3.14, ''],
+  ['chair', 13.4, 9.9, 3.14, ''],
+  ['chair', 13.4, 11.7, 6.28, ''],
+  ['bed', 15.6, 10.4, 4.71, ''],
+  ['hearth', 11.8, 13.6, 3.14, ''],
+  ['door', -13.45, -7.7, 0.0, 'door'],
+  ['door', 8.55, -9.2, 0.0, 'door'],
+  ['door', -13.45, 13.3, 3.14, 'door'],
+  ['door', 13.55, 14.3, 3.14, 'door'],
+  ['well', 0.5, 3.0, 0.0, ''],
+  ['stall', 4.5, 5.0, 0.2, ''],
+  ['stall', 4.5, 8.0, 0.2, ''],
+  ['cart', -6.0, 6.5, 0.45, ''],
+  ['horse', -4.0, 7.2, 1.2, ''],
+  ['wheel', -8.6, 7.4, 0.0, ''],
+  ['chest_real', 2.2, 6.4, 0.5, ''],
+  ['barrel_real', 6.6, 4.0, 0.0, ''],
+  ['barrel_real', 7.4, 4.6, 0.0, ''],
+  ['barrel', 7.0, 9.0, 0.0, ''],
+  ['barrel', 6.2, 9.6, 0.0, ''],
+  ['crops', -22.0, -18.0, 0.0, ''],
+  ['crops', -15.6, -18.0, 0.0, ''],
+  ['crops', -9.2, -18.0, 0.0, ''],
+  ['crops', -2.8, -18.0, 0.0, ''],
+  ['crops', 3.6, -18.0, 0.0, ''],
+  ['crops', -22.0, -20.6, 0.0, ''],
+  ['crops', -15.6, -20.6, 0.0, ''],
+  ['crops', -9.2, -20.6, 0.0, ''],
+  ['crops', -2.8, -20.6, 0.0, ''],
+  ['crops', 3.6, -20.6, 0.0, ''],
+  ['crops', 12.0, 16.0, 0.0, ''],
+  ['crops', 18.4, 16.0, 0.0, ''],
+  ['crops', 24.8, 16.0, 0.0, ''],
+  ['crops', 31.2, 16.0, 0.0, ''],
+  ['hedge', -24.0, -23.0, 0.0, ''],
+  ['hedge', -21.0, -23.0, 0.0, ''],
+  ['hedge', -18.0, -23.0, 0.0, ''],
+  ['hedge', -15.0, -23.0, 0.0, ''],
+  ['hedge', -12.0, -23.0, 0.0, ''],
+  ['hedge', -9.0, -23.0, 0.0, ''],
+  ['hedge', -6.0, -23.0, 0.0, ''],
+  ['hedge', -3.0, -23.0, 0.0, ''],
+  ['hedge', 0.0, -23.0, 0.0, ''],
+  ['wall', 8.0, 13.0, 0.0, ''],
+  ['wall', 11.0, 13.0, 0.0, ''],
+  ['wall', 14.0, 13.0, 0.0, ''],
+  ['wall', 17.0, 13.0, 0.0, ''],
+  ['wall', 20.0, 13.0, 0.0, ''],
+  ['wall', 23.0, 13.0, 0.0, ''],
+  ['hedge', -26.0, -17.0, 1.57, ''],
+  ['hedge', -26.0, -14.0, 1.57, ''],
+  ['hedge', -26.0, -11.0, 1.57, ''],
+  ['hedge', -26.0, -8.0, 1.57, ''],
+  ['hedge', -26.0, -5.0, 1.57, ''],
+  ['hedge', -26.0, -2.0, 1.57, ''],
+  ['hedge', 26.0, -6.0, 1.57, ''],
+  ['hedge', 26.0, -3.0, 1.57, ''],
+  ['hedge', 26.0, 0.0, 1.57, ''],
+  ['hedge', 26.0, 3.0, 1.57, ''],
+  ['hedge', 26.0, 6.0, 1.57, ''],
+  ['fence', -19.0, -3.0, 0.0, ''],
+  ['fence', -16.2, -3.0, 0.0, ''],
+  ['fence', -13.4, -3.0, 0.0, ''],
+  ['fence', -10.6, -3.0, 0.0, ''],
+  ['fence', -7.8, -3.0, 0.0, ''],
+  ['fence', -5.0, -3.0, 0.0, ''],
+  ['fence', -2.2, -3.0, 0.0, ''],
+  ['fence', 3.0, -3.0, 0.0, ''],
+  ['fence', 5.8, -3.0, 0.0, ''],
+  ['fence', 8.6, -3.0, 0.0, ''],
+  ['fence', 11.4, -3.0, 0.0, ''],
+  ['fence', 14.2, -3.0, 0.0, ''],
+  ['fence', 17.0, -3.0, 0.0, ''],
+  ['fence', 19.8, -3.0, 0.0, ''],
+  ['lantern', -18, 2.6, 0.0, ''],
+  ['lantern', -10, 2.6, 0.0, ''],
+  ['lantern', -2, 2.6, 0.0, ''],
+  ['lantern', 6, 2.6, 0.0, ''],
+  ['lantern', 14, 2.6, 0.0, ''],
+  ['lantern', 22, 2.6, 0.0, ''],
+  ['tent', 17, 9, 0.5, ''],
+  ['campfire', 14, 7, 0.0, ''],
+  ['torch', 18.5, 9.5, 0.0, ''],
+  ['torch', 15.5, 9.5, 0.0, ''],
+  ['tree_real', 31.65, 0.0, 2.17, ''],
+  ['tree_real', 34.57, 11.23, 1.5, ''],
+  ['tree_real', 26.02, 18.9, 2.49, ''],
+  ['tree_real', 22.38, 30.81, 1.61, ''],
+  ['tree_real', 10.83, 33.34, 0.74, ''],
+  ['tree_real', 0.0, 30.03, 1.17, ''],
+  ['tree_real', -11.08, 34.1, 0.22, ''],
+  ['tree_real', -22.3, 30.69, 0.73, ''],
+  ['tree_real', -26.15, 19.0, 0.13, ''],
+  ['tree_real', -38.02, 12.35, 2.32, ''],
+  ['tree_real', -38.75, 0.0, 1.93, ''],
+  ['tree_real', -28.86, -9.38, 1.03, ''],
+  ['tree_real', -28.3, -20.56, 0.36, ''],
+  ['tree_real', -23.23, -31.97, 1.16, ''],
+  ['tree_real', -9.75, -30.0, 2.57, ''],
+  ['tree_real', -0.0, -31.25, 2.91, ''],
+  ['tree_real', 10.67, -32.84, 1.73, ''],
+  ['tree_real', 19.65, -27.04, 1.52, ''],
+  ['tree_real', 25.78, -18.73, 0.12, ''],
+  ['tree_real', 36.77, -11.95, 0.74, ''],
+  ['tree_real', -24, -8, 2.45, ''],
+  ['tree_real', -20, 2, 0.65, ''],
+  ['tree_real', 2, -16, 3.04, ''],
+  ['tree_real', 16, -16, 2.81, ''],
+  ['tree_real', 24, -12, 2.37, ''],
+  ['tree_real', 28, 2, 2.4, ''],
+  ['tree_real', 22, 10, 1.82, ''],
+  ['tree_real', 6, 18, 2.29, ''],
+  ['tree_real', -10, 17, 0.38, ''],
+  ['tree_real', -22, 14, 1.5, ''],
+  ['tree_real', 12, -7, 2.6, ''],
+  ['tree_real', -2, -9, 0.63, ''],
+  ['tree', -16, -6, 2.9, ''],
+  ['tree', 4, -9, 2.79, ''],
+  ['tree', 18, -8, 1.29, ''],
+  ['tree', 22, 4, 1.15, ''],
+  ['tree', -4, 10, 1.42, ''],
+  ['tree', 10, 10, 1.21, ''],
+  ['tree', -18, 2, 3.12, ''],
+  ['tree', 0, -14, 1.21, ''],
+  ['tree', -9, -13, 0.08, ''],
+  ['tree', 25, -4, 0.29, ''],
+  ['bush', -7.52, -37.0, 1.56, ''],
+  ['bush', -22.68, 1.21, 2.35, ''],
+  ['bush', 4.32, 24.32, 1.75, ''],
+  ['bush', -7.28, -7.06, 0.53, ''],
+  ['bush', -20.55, 28.97, 1.09, ''],
+  ['bush', -11.82, -8.27, 0.32, ''],
+  ['bush', 29.01, 12.69, 2.44, ''],
+  ['bush', -19.24, 19.27, 2.12, ''],
+  ['bush', 29.41, -21.75, 1.28, ''],
+  ['bush', 36.6, -2.52, 1.85, ''],
+  ['bush', 15.36, -13.86, 1.18, ''],
+  ['bush', 0.59, 33.78, 0.51, ''],
+  ['bush', 28.45, 13.24, 2.43, ''],
+  ['bush', -32.28, 3.43, 0.16, ''],
+  ['bush', -0.69, 13.84, 1.32, ''],
+  ['bush', 3.04, 5.59, 1.06, ''],
+  ['bush', 30.17, -22.17, 2.34, ''],
+  ['bush', -12.47, 1.66, 3.01, ''],
+  ['bush', -28.4, -4.61, 0.09, ''],
+  ['bush', 7.67, 31.58, 2.5, ''],
+  ['bush', 17.97, -16.57, 1.34, ''],
+  ['bush', -28.7, -16.04, 0.97, ''],
+  ['bush', -13.07, -2.86, 2.41, ''],
+  ['bush', 27.24, 1.75, 3.0, ''],
+  ['bush', 23.92, 3.56, 2.02, ''],
+  ['bush', 14.23, -19.16, 0.81, ''],
+  ['bush', -30.34, 20.46, 2.84, ''],
+  ['bush', 4.83, 5.37, 0.29, ''],
+  ['bush', 18.95, 3.04, 0.44, ''],
+  ['bush', 17.66, -19.46, 0.4, ''],
+  ['bush', -14.58, -3.61, 1.55, ''],
+  ['bush', 1.83, 9.47, 0.58, ''],
+  ['bush', -20.24, 19.54, 1.73, ''],
+  ['bush', 26.99, 8.06, 2.74, ''],
+  ['bush', 4.68, -30.53, 0.02, ''],
+  ['bush', -6.0, 1.39, 2.4, ''],
+  ['bush', 12.75, 25.14, 0.79, ''],
+  ['bush', -4.82, -13.85, 0.13, ''],
+  ['bush', -11.12, 9.34, 2.83, ''],
+  ['bush', -5.89, 20.27, 1.72, ''],
+  ['bush', 6.97, -2.35, 1.89, ''],
+  ['bush', -28.94, -1.49, 3.04, ''],
+  ['bush', -10.25, 25.82, 1.65, ''],
+  ['bush', -5.72, -2.29, 2.56, ''],
+  ['bush', 15.91, -2.33, 1.0, ''],
+  ['bush', 7.65, -0.33, 0.24, ''],
+  ['bush', 28.38, 14.09, 2.39, ''],
+  ['bush', -23.8, 8.06, 0.06, ''],
+  ['bush', -11.71, -15.02, 1.62, ''],
+  ['bush', -13.56, 11.3, 0.71, ''],
+  ['bush', 17.88, 5.66, 0.78, ''],
+  ['bush', -9.03, -30.48, 2.27, ''],
+  ['bush', -11.58, 3.29, 1.21, ''],
+  ['bush', -25.39, 2.12, 3.02, ''],
+  ['bush', 17.46, 10.38, 1.54, ''],
+  ['bush', -7.02, -33.55, 2.45, ''],
+  ['bush', -20.83, -21.3, 2.1, ''],
+  ['bush', 17.55, -21.52, 2.14, ''],
+  ['bush', 1.04, 35.15, 1.21, ''],
+  ['bush', -24.08, -21.14, 3.03, ''],
+  ['bush', 4.21, -0.29, 0.98, ''],
+  ['bush', -6.54, 16.02, 0.46, ''],
+  ['bush', -6.33, -2.2, 0.95, ''],
+  ['bush', 27.42, -10.16, 1.45, ''],
+  ['bush', 28.39, 22.95, 2.21, ''],
+  ['bush', 4.22, 14.81, 2.01, ''],
+  ['bush', -5.36, -11.7, 2.99, ''],
+  ['bush', -5.53, 11.37, 2.65, ''],
+  ['bush', 15.49, 22.31, 0.63, ''],
+  ['bush', -10.97, -7.75, 1.19, ''],
+  ['rock', 19.63, -7.67, 1.37, ''],
+  ['rock', -11.76, -10.64, 0.55, ''],
+  ['rock', -11.7, 10.36, 0.59, ''],
+  ['rock', 8.69, -2.19, 2.54, ''],
+  ['rock', 25.43, -11.06, 0.06, ''],
+  ['rock', -9.1, -0.07, 1.91, ''],
+  ['rock', -4.52, -14.02, 0.02, ''],
+  ['rock', -10.24, -2.93, 0.97, ''],
+  ['rock', -31.68, 9.4, 1.16, ''],
+  ['rock', 19.96, 22.62, 2.58, ''],
+  ['rock', -9.22, -1.72, 0.59, ''],
+  ['rock', -19.23, 13.43, 0.71, ''],
+  ['rock', 10.21, -29.92, 2.91, ''],
+  ['rock', 6.32, -5.68, 1.83, ''],
+  ['rock', 29.04, 16.07, 2.35, ''],
+  ['rock', 0.77, -13.25, 0.19, ''],
+  ['rock', 9.95, -22.92, 1.95, ''],
+  ['rock', -29.9, 5.49, 1.06, ''],
+  ['rock', -2.21, 17.75, 0.94, ''],
+  ['rock', -22.97, -23.58, 0.22, ''],
+  ['rock', 20.34, 9.21, 2.13, ''],
+  ['rock', 5.75, 14.46, 0.18, ''],
+  ['rock', 21.27, 5.06, 2.14, ''],
+  ['rock', -7.11, -10.2, 0.33, ''],
+  ['rock', 20.93, -9.72, 1.28, ''],
+  ['rock', -10.31, -26.44, 1.65, ''],
+  ['rock', 27.47, 14.72, 0.67, ''],
+  ['rock', 17.29, 4.49, 1.67, ''],
+  ['gate', -30, 0, 1.57, ''],
+  ['hero', 0, 0.6, 0.3, ''],
+  ['fox', 1.5, 1.4, -0.5, ''],
+  ['bird', 1.0, -0.4, 0.0, ''],
+  ['villager_m', 3.0, 6.6, 2.6, ''],
+  ['villager_f', 5.8, 6.8, -2.5, ''],
+  ['smith', -11.5, -6.0, 0.4, ''],
+  ['child', -9.8, -6.6, 1.9, ''],
+  ['cat', 4.0, 7.6, 1.2, ''],
+  ['dog', -6.5, 5.0, 0.8, ''],
+  ['slime', 9, 1.5, 0.0, ''],
+  ['slime', -3, -6, 0.0, ''],
+  ['slime', 13, -4, 0.0, ''],
+  ['slime', 20, 5, 0.0, ''],
 ];
 
+const trees = [];      // crowns that sway
+const doors = [];      // panels that swing
 let done = 0;
-const total = layout.length;
-for (const [name, x, z, ry, h] of layout) {
+
+for (const [name, x, z, ry, tag] of layout) {
   loader.load(`models/${name}.glb`, (gltf) => {
     const root = gltf.scene;
-    if (h > 0) {
-      const box = new THREE.Box3().setFromObject(root);
-      const size = box.getSize(new THREE.Vector3());
-      root.scale.setScalar(h / Math.max(size.y, 1e-4));
-    }
     const b2 = new THREE.Box3().setFromObject(root);
     root.position.set(x - (b2.min.x + b2.max.x) / 2, -b2.min.y, z - (b2.min.z + b2.max.z) / 2);
     root.rotation.y = ry;
     root.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
     scene.add(root);
-    if (++done === total) { renderer.render(scene, camera); window.__ready = true; }
-  }, undefined, () => { if (++done === total) { renderer.render(scene, camera); window.__ready = true; } });
+    if (name === 'tree_real' || name === 'tree') trees.push({ root, phase: rnd() * 6.28, amp: 0.012 + rnd() * 0.010 });
+    if (tag === 'door') { root.position.set(x, 0, z); doors.push({ root, phase: rnd() * 6.28 }); }
+    if (++done === layout.length) { window.__ready = true; }
+  }, undefined, () => { if (++done === layout.length) window.__ready = true; });
 }
+
+// day and night, weather included
+function applyTime(t) {
+  const day = (Math.sin(t * 0.35) + 1) / 2;             // 0 night, 1 noon
+  const dusk = Math.max(0, 1 - Math.abs(day - 0.35) * 4);
+  const sky = new THREE.Color('#0a1024').lerp(new THREE.Color('#8fb4d8'), day).lerp(new THREE.Color('#e0955a'), dusk * 0.5);
+  scene.background = sky;
+  scene.fog.color = sky;
+  sun.intensity = 0.15 + day * 2.5;
+  sun.color = new THREE.Color('#8fa8d8').lerp(new THREE.Color('#fff2d8'), day).lerp(new THREE.Color('#ffb070'), dusk * 0.6);
+  hemi.intensity = 0.25 + day * 0.95;
+  const wet = t % 20 > 13;                              // a shower every 20 s
+  rain.visible = wet;
+  if (wet) {
+    const p = rainGeo.attributes.position;
+    for (let i = 0; i < rainCount; i++) {
+      p.array[i*3+1] -= 0.9;
+      if (p.array[i*3+1] < 0) p.array[i*3+1] = 30;
+    }
+    p.needsUpdate = true;
+    scene.fog.near = 40; scene.fog.far = 130;
+  } else { scene.fog.near = 70; scene.fog.far = 190; }
+}
+
+// sway the trees, swing the doors
+function applyMotion(t) {
+  for (const { root, phase, amp } of trees) {
+    root.rotation.z = Math.sin(t * 1.1 + phase) * amp;
+    root.rotation.x = Math.cos(t * 0.8 + phase) * amp * 0.6;
+  }
+  for (const { root, phase } of doors) {
+    // open, hold, close - a slow swing on the hinge
+    const s = (Math.sin(t * 0.6 + phase) + 1) / 2;
+    root.rotation.y = root.userData.baseY === undefined ? (root.userData.baseY = root.rotation.y, root.userData.baseY) : root.userData.baseY;
+    root.rotation.y = (root.userData.baseY || 0) - s * 1.25;
+  }
+}
+
+let t0 = performance.now();
+function frame() {
+  const t = (performance.now() - t0) / 1000;
+  applyTime(t);
+  applyMotion(t);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// capture hook: render one frame at a chosen moment
+window.__at = (t) => { applyTime(t); applyMotion(t); renderer.render(scene, camera); };
 </script></body></html>

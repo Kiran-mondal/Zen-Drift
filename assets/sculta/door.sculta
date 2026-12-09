@@ -1,0 +1,7 @@
+# A door panel for a 2.00 x 0.90 m opening, built with its hinge on the origin
+# so rotating it about Z swings it on the hinge rather than around its middle.
+units("m")
+door_panel = box(0.88, 0.05, 1.98) | move(0.44, 0, 0.99) | mat("timber", color=(0.30,0.20,0.13), roughness=0.95)
+door_brace1 = box(0.80, 0.02, 0.12) | move(0.44, 0.035, 0.45) | mat("timber", color=(0.26,0.17,0.11), roughness=0.95)
+door_brace2 = box(0.80, 0.02, 0.12) | move(0.44, 0.035, 1.50) | mat("timber", color=(0.26,0.17,0.11), roughness=0.95)
+door_handle = sphere(0.035) | move(0.80, 0.05, 1.00) | mat("brass", color=(0.76,0.58,0.22), metallic=0.9, roughness=0.3)
