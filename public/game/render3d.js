@@ -270,7 +270,6 @@ let companionAsked = false;
 function askForCompanion(onLoaded, url = '/models/companion-bird.glb') {
   if (companionAsked) return;
   companionAsked = true;
-  if (typeof window !== 'undefined') window.__bird = { asked: true };
   import('/vendor/loaders/GLTFLoader.js')
     .then(({ GLTFLoader }) => new Promise((resolve, reject) => {
       new GLTFLoader().load(url, resolve, undefined, reject);
@@ -293,10 +292,9 @@ function askForCompanion(onLoaded, url = '/models/companion-bird.glb') {
         }
       });
       companionModel = model;
-      if (typeof window !== 'undefined') window.__bird = { loaded: true };
       onLoaded?.(model);
     })
-    .catch((e) => { companionModel = null; if (typeof window !== 'undefined') window.__bird = { loaded: false, error: String(e).slice(0, 200) }; });
+    .catch(() => { companionModel = null; });
 }
 
 function petFigure(petId) {
