@@ -572,6 +572,7 @@ bindButton('btnHeal', 'heal');
 
 function showScreen(name) {
   appReady = true;                 // the boot decided; the splash may still hold it
+  maybeFinishSplash();
   // Nothing may appear over the splash: the branding comes first.
   if (!splashDone) {
     pendingScreen = name;
@@ -1061,21 +1062,92 @@ function runSplash() {
   startSequence();
 }
 
+/* The intro runs on its own clock, and the bar runs with it — but the bar is
+   not decoration: it cannot reach 100% until the boot has actually finished, and
+   the splash cannot leave until the bar is full. So the game never opens on a
+   half-finished bar, and a fast boot waits for the animation instead of cutting
+   it short. */
+const SPLASH_BEATS = [0, 1200, 2400];   // Riftline, ZenDrift, loading
+const SPLASH_INTRO = 3400;              // the intro's own length
+const SPLASH_PATIENCE = 9000;           // how long we wait for a slow game
+
+let introDone = false;
+let barValue = 0;
+let barTimer = null;
+let patienceTimer = null;
+
+function paintBar(value) {
+  const bar = document.getElementById('splashBar');
+  if (!bar) return;
+  barValue = Math.min(100, Math.max(barValue, value));
+  bar.style.width = `${barValue.toFixed(1)}%`;
+}
+
+function splashNote(text) {
+  const note = document.getElementById('splashNote');
+  if (note) note.textContent = text;
+}
+
+/* The bar creeps toward its ceiling and stops there. The ceiling is 92 until the
+   boot is ready, so a slow game shows a bar that is nearly full and honest about
+   it, rather than a bar that completes and then sits doing nothing. */
+function driveBar() {
+  const ceiling = appReady ? 100 : 92;
+  const step = Math.max(0.5, (ceiling - barValue) * 0.09);
+  paintBar(barValue + step);
+  if (barValue >= 99.9 && appReady) {
+    paintBar(100);
+    clearInterval(barTimer);
+    barTimer = null;
+    maybeFinishSplash();
+  }
+}
+
+function maybeFinishSplash() {
+  if (splashDone || !introDone || !appReady || barValue < 99.9) return;
+  const el = document.getElementById('splash');
+  splashDone = true;
+  clearInterval(barTimer);
+  barTimer = null;
+  clearTimeout(patienceTimer);
+  if (el) {
+    el.classList.add('done');
+    setTimeout(() => el.remove(), 420);
+  }
+  if (pendingScreen) {
+    const next = pendingScreen;
+    pendingScreen = null;
+    showScreen(next);
+  }
+}
+
 function startSequence() {
   const el = document.getElementById('splash');
   if (!el) return;
-  setTimeout(() => el.querySelectorAll('.splash-stage').forEach((n) => n.classList.toggle('on', Number(n.dataset.stage) === 2)), 1200);
-  setTimeout(() => el.querySelectorAll('.splash-stage').forEach((n) => n.classList.toggle('on', Number(n.dataset.stage) === 3)), 2400);
+
+  const stage = (n) => el.querySelectorAll('.splash-stage').forEach((node) => {
+    node.classList.toggle('on', Number(node.dataset.stage) === n);
+  });
+
+  paintBar(0);
+  barTimer = setInterval(driveBar, 60);
+
+  setTimeout(() => stage(2), SPLASH_BEATS[1]);
   setTimeout(() => {
-    el.classList.add('done');
-    splashDone = true;
-    setTimeout(() => el.remove(), 420);
-    if (pendingScreen) {
-      const next = pendingScreen;
-      pendingScreen = null;
-      showScreen(next);
-    }
-  }, 3400);
+    stage(3);
+    splashNote('Loading…');
+  }, SPLASH_BEATS[2]);
+
+  setTimeout(() => {
+    introDone = true;
+    // the animation is over; if the game is still coming, say so plainly
+    patienceTimer = setTimeout(() => {
+      if (appReady) return;
+      splashNote('The game is taking too long. Refresh to try again.');
+      document.getElementById('btnSplashRetry')?.classList.remove('hidden');
+    }, SPLASH_PATIENCE);
+    maybeFinishSplash();
+  }, SPLASH_INTRO);
 }
 
 document.getElementById('btnSplashRetry')?.addEventListener('click', () => location.reload());
@@ -3543,15 +3615,16 @@ async function shareCard() {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 1080, 1080);
 
-  // the name, not a mark: the card says who this is in words
+  // the name, small and out of the way: one quiet line at the top of the card,
+  // so the hero's level is the loudest thing on it
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#f2f6ff';
-  ctx.font = '700 108px system-ui, sans-serif';
-  ctx.fillText('ZenDrift', 540, 300);
+  ctx.fillStyle = '#9fb0c6';
+  ctx.font = '600 34px system-ui, sans-serif';
+  ctx.fillText('ZenDrift', 540, 150);
 
   ctx.fillStyle = '#ffb27a';
-  ctx.font = '600 46px system-ui, sans-serif';
-  ctx.fillText(`Level ${level}`, 540, 500);
+  ctx.font = '600 72px system-ui, sans-serif';
+  ctx.fillText(`Level ${level}`, 540, 330);
 
   ctx.fillStyle = '#cdd8ea';
   ctx.font = '400 40px system-ui, sans-serif';

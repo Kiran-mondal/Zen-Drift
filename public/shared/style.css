@@ -698,6 +698,15 @@ body {
   width: min(360px, 100%);
 }
 
+/* The game's name on the way in is a quiet label, not a banner: the form is the
+   thing a player needs to see, and the name sits above it at label size. */
+#screenLogin h1 {
+  font-size: 22px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
 h1 {
   margin: 0 0 8px;
   font-size: 38px;
