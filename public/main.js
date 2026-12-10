@@ -420,6 +420,11 @@ function applyView3d() {
   document.querySelector('.lobby')?.classList.toggle('street-off', view3d);
   document.getElementById('screenTitle')?.classList.toggle('street-off', view3d);
   if (el.btnView3d) el.btnView3d.textContent = view3d ? '3D: on' : '3D: off';
+  const lobby3d = document.getElementById('btnView3dLobby');
+  if (lobby3d) {
+    lobby3d.textContent = view3d ? '3D on' : '3D';
+    lobby3d.classList.toggle('on', view3d);
+  }
 }
 
 let renderer3dModule = null;
@@ -460,6 +465,13 @@ async function setView3d(on) {
   }
   applyView3d();
 }
+
+/* The lobby's own 3D switch. The old one sat behind the header and could never be
+   tapped, which is why the 3D view looked missing rather than broken. */
+document.getElementById('btnView3dLobby')?.addEventListener('click', () => {
+  const button = document.getElementById('btnView3d');
+  if (button) button.click();
+});
 
 el.btnView3d?.addEventListener('click', () => {
   setView3d(!view3d);
