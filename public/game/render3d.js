@@ -519,6 +519,69 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   const actors = new THREE.Group();
   scene.add(actors);
 
+  /* ------------------------------------------------------------ the turn ---
+     The lobby can be turned all the way round. Dragging turns the view about the
+     hero, and he turns with it so he always faces the player; a click on him or
+     on the pet spins that one on its own axis. */
+  let lobbyOrbit = 0;
+  let heroSpin = 0;
+  let heroSpinVel = 0;
+  let dragging = false;
+  let dragMoved = 0;
+  let lastX = 0;
+  let pointerAt = { x: 0, y: 0 };
+
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+
+  function inLobbyNow() {
+    return !document.getElementById('screenTitle')?.classList.contains('hidden');
+  }
+
+  function hitTest(x, y, heroObj) {
+    const rect = canvas.getBoundingClientRect();
+    pointerNdc.x = ((x - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((y - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const targets = [];
+    if (heroObj) targets.push(heroObj);
+    if (petFigureObj) targets.push(petFigureObj);
+    const hits = raycaster.intersectObjects(targets, true);
+    return hits.length ? hits[0].object : null;
+  }
+
+  let petFigureObj = null;
+
+  function onUiTarget(target) {
+  return !!(target && target.closest && target.closest('button, a, input, textarea, select, .tab, .panel, .card, #screenTitle .lobby-tab'));
+}
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!inLobbyNow() || onUiTarget(event.target)) return;
+    dragging = true;
+    dragMoved = 0;
+    lastX = event.clientX;
+    pointerAt = { x: event.clientX, y: event.clientY };
+  });
+
+  document.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    const dx = event.clientX - lastX;
+    lastX = event.clientX;
+    dragMoved += Math.abs(dx);
+    lobbyOrbit -= dx * 0.008;      // a full turn is a comfortable sweep
+  });
+
+  document.addEventListener('pointerup', (event) => {
+    if (!dragging) return;
+    dragging = false;
+    if (dragMoved > 6) return;     // that was a turn, not a tap
+    const hit = hitTest(event.clientX, event.clientY, hero);
+    if (hit) heroSpinVel = 9;      // a tap spins him a full circle
+  });
+
+  document.addEventListener('pointercancel', () => { dragging = false; });
+
   // ask once, before the first frame, and swap the slot when the model lands
   function onCompanionModel(model) {
     const slot = 'companion';
@@ -743,7 +806,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     place(hero, player.x, player.y);
     // In a run the hero faces where he is walking. In the lobby he faces the
     // camera, because a lobby is a portrait and the back of a head is not one.
-    hero.rotation.y = inLobby ? Math.PI : Math.atan2(player.facing.x, player.facing.y);
+    hero.rotation.y = inLobby ? lobbyOrbit + Math.PI + heroSpin : Math.atan2(player.facing.x, player.facing.y);
 
     // the walk cycle: a small bob and a swing, both from the engine's own timers
     const walk = Math.sin(player.walkPhase || 0);
@@ -819,6 +882,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         }
         pets.set(slot, figure);
         actors.add(figure);
+        petFigureObj = figure;
       }
       // In the lobby the pet stands in front of the hero and turns to him, so its
       // face is what the player sees. In a run it just follows and looks ahead.
@@ -827,9 +891,10 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         // shows the pet's face rather than its back. The bob is what makes it
         // read as flying instead of floating.
         place(figure, player.x - 16, player.y - 22, 0.52 + Math.sin(now * 0.0022) * 0.045);
-        // Same facing as the hero, taken from him rather than written again, so the
-        // two can never end up looking in different directions.
-        figure.rotation.y = hero.rotation.y;
+        // Same facing as the hero, plus the half turn its own model needs: the
+        // bird's forward is the opposite of the hero's, so copying his angle alone
+        // left it looking into the screen while he looked at the player.
+        figure.rotation.y = hero.rotation.y + Math.PI;
         figure.rotation.z = Math.sin(now * 0.0022) * 0.06;
       } else {
         place(figure, state.pet.x, state.pet.y);
@@ -926,10 +991,21 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     const camUp = inLobby ? LOBBY_CAM_UP : CAM_UP;
     const camBack = inLobby ? LOBBY_CAM_BACK : CAM_BACK;
     const lookAt = inLobby ? LOBBY_LOOK_AT : 0.9;
-    camera.position.x += (targetX - camera.position.x) * ease;
-    camera.position.z += (targetZ + camBack - camera.position.z) * ease;
+    // in the lobby the view can be turned right round the hero
+    const camX = inLobby ? targetX + Math.sin(lobbyOrbit) * camBack : targetX;
+    const camZ = inLobby ? targetZ + Math.cos(lobbyOrbit) * camBack : targetZ + camBack;
+    camera.position.x += (camX - camera.position.x) * ease;
+    camera.position.z += (camZ - camera.position.z) * ease;
     camera.position.y += (camUp - camera.position.y) * ease;
     camera.lookAt(targetX, lookAt, targetZ);
+
+    // the spin a tap starts, easing to a stop
+    if (heroSpinVel !== 0) {
+      heroSpin += heroSpinVel * 0.016;
+      heroSpinVel *= 0.94;
+      if (Math.abs(heroSpinVel) < 0.05) heroSpinVel = 0;
+      if (heroSpin > Math.PI * 2) { heroSpin -= Math.PI * 2; heroSpinVel = 0; }
+    }
 
     renderer.render(scene, camera);
   }
