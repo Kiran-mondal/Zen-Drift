@@ -2,7 +2,7 @@
 
 An open-world action RPG that runs in a browser and as a Telegram Mini App.
 Seven regions on one continuous map, real-time swordplay, five kinds of monster,
-one boss, and co-op for two to eight players. Built by Riftline Studios on the
+one boss, and co-op for two to four players. Built by Riftline Studios on the
 ZenCore engine. Free to play in the browser.
 
 ## What you do
@@ -10,7 +10,7 @@ ZenCore engine. Free to play in the browser.
 - **Roam seven regions** — plains, forest, marsh, ruins, ember, desert and a cave — on one map, generated from a seed.
 - **Fight five monsters in real time** — slime hops, wolf dashes, archer kites, golem slams, wraith blinks — with sword arcs, dodge frames and knockback.
 - **Level up and loot** — chests and lucky kills drop gear for four slots: weapon, bag weapon, shirt and pants.
-- **Play with friends** — a room code puts two to eight players in the same world. Alone, the game plays identically.
+- **Play with friends** — a room code puts two to four players in the same world. Alone, the game plays identically.
 - **Face the Ember Warden** — three phases, gate opens at level four.
 - **Live through the seasons** — the lobby changes event every three months: colours, banner, weather, a companion coat. Never a number in the rules.
 

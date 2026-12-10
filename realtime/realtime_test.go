@@ -14,6 +14,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -698,5 +699,42 @@ func TestRoomNamesAreTidied(t *testing.T) {
 	long := cleanPeerName(strings.Repeat("x", 40))
 	if len([]rune(long)) != 16 {
 		t.Fatalf("a long name is capped at 16, got %d", len([]rune(long)))
+	}
+}
+
+/* ------------------------------------------------------------- liveness */
+
+// A free host pings the gateway to keep it awake. That ping must not fail
+// because the database has not been wired up yet: /livez answers 200 on a
+// gateway with no store, while /healthz stays honest about readiness.
+func TestLivenessIgnoresTheDatabase(t *testing.T) {
+	h := newHub(nil, quietLogger())
+	router := newRouter(h, nil, quietLogger(), nil, 10)
+	server := httptest.NewServer(router)
+	defer server.Close()
+
+	live, err := http.Get(server.URL + "/livez")
+	if err != nil {
+		t.Fatalf("livez: %v", err)
+	}
+	defer live.Body.Close()
+	if live.StatusCode != http.StatusOK {
+		t.Fatalf("livez status = %d, want 200", live.StatusCode)
+	}
+	var body map[string]any
+	if err := json.NewDecoder(live.Body).Decode(&body); err != nil {
+		t.Fatalf("livez body: %v", err)
+	}
+	if body["ok"] != true || body["coop"] != true {
+		t.Fatalf("livez body = %v", body)
+	}
+
+	ready, err := http.Get(server.URL + "/healthz")
+	if err != nil {
+		t.Fatalf("healthz: %v", err)
+	}
+	defer ready.Body.Close()
+	if ready.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("healthz without a database = %d, want 503", ready.StatusCode)
 	}
 }

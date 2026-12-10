@@ -4,9 +4,14 @@
 # the next player then waits 30-60 seconds for it to wake. One small request
 # every ten minutes means it never sees 15 idle minutes.
 #
-# Nothing is pinged until the URL is set: add the gateway's health URL as a
+# Nothing is pinged until the URL is set: add the gateway's liveness URL as a
 # repository secret named WS_HEALTH_URL (Settings -> Secrets and variables ->
-# Actions). For example: https://zendrift-gateway.onrender.com/healthz
+# Actions). For example: https://zendrift-gateway.onrender.com/livez
+#
+# Use /livez, not /healthz: /healthz is readiness and answers 503 until the
+# gateway has a DATABASE_URL, while /livez answers 200 as soon as the process is
+# up. Any HTTP answer means the service is awake, so that is what this job
+# checks; only silence is a failure.
 #
 # Two honest limits of this approach:
 #   - GitHub runs scheduled jobs on a best-effort basis; a run can be several
@@ -37,6 +42,8 @@ jobs:
             echo "WS_HEALTH_URL is not set yet - nothing to ping."
             exit 0
           fi
-          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 25 --retry 2 --retry-delay 5 "$URL")
-          echo "health endpoint answered $code"
-          test "$code" = "200"
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 25 --retry 2 --retry-delay 5 "$URL") || true
+          echo "gateway answered $code"
+          # 000 is curl's "no answer at all": the only outcome that means the
+          # ping did not wake anything. A 503 still means the service is up.
+          test "$code" != "000"

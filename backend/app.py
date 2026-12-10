@@ -1567,6 +1567,13 @@ class GameStatic(StaticFiles):
                     rf"\g<1>{BUILD_ID}\g<2>",
                     html,
                 )
+                # The footer names the same id, so a reader without JavaScript
+                # (and the raw HTML) still says which deploy this is.
+                html = re.sub(
+                    r'(<span id="buildId">)[^<]*(</span>)',
+                    rf"\g<1>{BUILD_ID}\g<2>",
+                    html,
+                )
             response = HTMLResponse(html, headers={"content-type": "text/html; charset=utf-8"})
         else:
             try:

@@ -2,7 +2,7 @@
 
 > An open-world action RPG that runs in a browser and as a Telegram Mini App. Seven
 > regions on one continuous map, real-time swordplay, five kinds of monster, one
-> boss, and a co-op room for up to eight. Every tile and sprite is drawn in code;
+> boss, and a co-op room for up to four. Every tile and sprite is drawn in code;
 > the seasonal events are data, not rules. Built by Riftline Studios on the ZenCore
 > engine.
 

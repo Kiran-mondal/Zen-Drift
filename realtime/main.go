@@ -132,6 +132,20 @@ func newRouter(h *hub, store Store, logger *slog.Logger, origins []string, score
 		c.readLoop()
 	})
 
+	// Liveness: is this process up and able to hold a room? It never touches
+	// the database, so it answers 200 even before DATABASE_URL is set. The
+	// keep-alive ping uses this one; /healthz below is readiness.
+	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, r *http.Request) {
+		rooms, players := h.rooms.counts()
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":      true,
+			"coop":    true,
+			"clients": h.count(),
+			"rooms":   rooms,
+			"players": players,
+		})
+	})
+
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		status := "ok"
 		code := http.StatusOK

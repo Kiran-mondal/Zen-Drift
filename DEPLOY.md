@@ -77,7 +77,10 @@ beyond Go. **There is no Dockerfile in this repository and none is needed.**
    - `ALLOWED_ORIGINS` — `https://zendrift.quarry.dpdns.org,https://noval-network.vercel.app`
    - `SCORES_PER_MINUTE` — `6` (default).
 4. Deploy, then check `https://<service>.onrender.com/healthz` →
-   `{"ok":true,"db":true,"coop":true}`.
+   `{"ok":true,"db":true,"coop":true}`. `/healthz` is readiness: it answers
+   **503** with `{"status":"no-database"}` until `DATABASE_URL` is set. `/livez`
+   is liveness and answers **200** as soon as the process is up, so that is the
+   one to point a monitor or a pinger at.
 5. In Vercel set **`WS_PUBLIC_URL=wss://<service>.onrender.com/ws`** and
    **`REALTIME_ENABLED=true`**, then redeploy. `/api/config` now reports
    `realtime: true` and the client opens the socket.
@@ -86,10 +89,15 @@ beyond Go. **There is no Dockerfile in this repository and none is needed.**
 
 ### Keep it awake
 
-A free Render service sleeps after 15 minutes of quiet. Add the health URL as a
-repository secret named **`WS_HEALTH_URL`** (Settings → Secrets and variables →
-Actions) and `.github/workflows/keepalive.yml` pings it every ten minutes. Until
-that secret exists the workflow does nothing and says so.
+A free Render service sleeps after 15 minutes of quiet. Add the **`/livez`** URL
+(for example `https://zendrift-gateway.onrender.com/livez`) as a repository
+secret named **`WS_HEALTH_URL`** (Settings → Secrets and variables → Actions) and
+`.github/workflows/keepalive.yml` pings it every ten minutes. Until that secret
+exists the workflow does nothing and says so.
+
+The ping counts *any* HTTP answer as awake — a 503 from `/healthz` on a gateway
+with no database still proves the process is up — and fails only when nothing
+answers at all.
 
 ## Everything on one server
 
@@ -120,7 +128,7 @@ the backend. Telegram Mini Apps require HTTPS.
 | `REALTIME_ENABLED` | Vercel | `false` | Set `true` once `WS_PUBLIC_URL` points at a live gateway. On the standalone server it defaults to "on when `WS_PUBLIC_URL` is set", so a Python-only deployment never asks the browser for a socket that is not there. |
 | `ALLOWED_ORIGINS` | gateway | `*` | Comma-separated origins allowed to open a socket. Name yours in production. |
 | `SCORES_PER_MINUTE` | gateway | `6` | Scores per socket per minute. |
-| `WS_HEALTH_URL` | GitHub secret | — | The gateway's `/healthz`, pinged every ten minutes by the keep-alive workflow. |
+| `WS_HEALTH_URL` | GitHub secret | — | The gateway's `/livez`, pinged every ten minutes by the keep-alive workflow. |
 
 ## Notes
 
