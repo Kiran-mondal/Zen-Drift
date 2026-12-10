@@ -5,15 +5,22 @@
       "src": "api/index.py",
       "use": "@vercel/python",
       "config": {
-        "includeFiles": ["backend/**", "public/**"],
+        "includeFiles": ["backend/**"],
         "maxLambdaSize": "40mb"
       }
+    },
+    {
+      "src": "public/models/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/vendor/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "api/index.py"
-    }
+    { "src": "/models/(.*)", "dest": "/public/models/$1" },
+    { "src": "/vendor/(.*)", "dest": "/public/vendor/$1" },
+    { "src": "/(.*)", "dest": "api/index.py" }
   ]
 }
