@@ -906,3 +906,32 @@ test('a theme never changes the numbers: the same seed plays the same', () => {
     snapshot,
   );
 });
+
+/* ------------------------------------------------------------ gear icons */
+
+test('every piece of gear draws its own shape in its own colour', async () => {
+  const { ITEMS, SLOTS } = await import('../public/game/engine/items.js');
+  const { iconPath, itemIconSvg } = await import('../public/game/engine/icons.js');
+
+  const seen = new Map();
+  for (const item of Object.values(ITEMS)) {
+    const path = iconPath(item);
+    assert.ok(path.length > 10, `${item.id} has a drawing`);
+    assert.ok(path.startsWith('<path') || path.startsWith('<circle'), `${item.id} is a shape`);
+    assert.ok(!path.includes('<circle cx="16" cy="16" r="7"/>'), `${item.id} is not the fallback circle`);
+    if (seen.has(path)) assert.fail(`${item.id} draws the same shape as ${seen.get(path)}`);
+    seen.set(path, item.id);
+    const svg = itemIconSvg(item);
+    assert.ok(svg.includes(item.colour), `${item.id} is drawn in its own colour`);
+  }
+
+  // Every slot the game can equip has at least one item, and every slot draws.
+  for (const slot of SLOTS) {
+    assert.ok(Object.values(ITEMS).some((item) => item.slot === slot), `${slot} has an item`);
+  }
+  // An item this file has never met still gets a shape for its slot, never the
+  // same grey circle for the bag weapon, the shirt and the pants.
+  const bag = iconPath({ id: 'something_new', slot: 'bag' });
+  const shirt = iconPath({ id: 'something_new', slot: 'shirt' });
+  assert.notEqual(bag, shirt);
+});
