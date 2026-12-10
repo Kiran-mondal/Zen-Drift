@@ -411,6 +411,11 @@ function initLayout() {
 function applyView3d() {
   canvas.classList.toggle('hidden', view3d);
   canvas3d.classList.toggle('hidden', !view3d);
+  // The lobby hero and pet are painted on their own 2D canvas. Leaving it up in
+  // 3D put a picture of the hero in front of the actual 3D hero - which is why
+  // swapping the 3D actor to a model changed nothing on screen.
+  const figure = document.getElementById('lobbyFigure');
+  if (figure) figure.classList.toggle('hidden', view3d);
   if (el.btnView3d) el.btnView3d.textContent = view3d ? '3D: on' : '3D: off';
 }
 

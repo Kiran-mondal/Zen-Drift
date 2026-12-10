@@ -262,6 +262,78 @@ function peerTint(name) {
   return `hsl(${hue}, 55%, 55%)`;
 }
 
+/* ------------------------------------------------------------- the shelf ---
+   Every model in public/models/, by name. The primitive figure stays on screen
+   until its model has arrived, so nothing waits on a download and a missing file
+   is a silent fallback rather than a blank screen. */
+const MODEL_FILES = {
+  hero: '/models/hero.glb',
+  companion: '/models/companion-bird.glb',
+  fox: '/models/fox.glb',
+  house: '/models/house.glb',
+  hut: '/models/hut.glb',
+  chest: '/models/chest_real.glb',
+  tree: '/models/tree_real.glb',
+  mango: '/models/tree-mango.glb',
+  cherry: '/models/tree-cherry.glb',
+  apple: '/models/tree-apple.glb',
+  spruce: '/models/tree-spruce.glb',
+  rock: '/models/rock.glb',
+  barrel: '/models/barrel_real.glb',
+  cart: '/models/cart.glb',
+  well: '/models/well.glb',
+  lantern: '/models/lantern.glb',
+  tent: '/models/tent.glb',
+  campfire: '/models/campfire.glb',
+  fence: '/models/fence.glb',
+  gate: '/models/gate.glb',
+};
+
+const modelCache = new Map();
+let gltfModule = null;
+
+/* Height in metres each model is normalised to. A model with its own idea of
+   scale would be a giant or a toy next to the hero, so every one is measured
+   and scaled to the size the object actually is. */
+const MODEL_HEIGHT = {
+  hero: 1.78, companion: 0.55, fox: 0.55,
+  house: 4.5, hut: 2.8, chest: 0.62, tree: 8.0,
+  mango: 8.5, cherry: 8.0, apple: 5.5, spruce: 18.0,
+  rock: 0.9, barrel: 0.9, cart: 1.3, well: 2.4,
+  lantern: 2.2, tent: 1.4, campfire: 0.5, fence: 0.95, gate: 2.3,
+};
+
+async function loadModel(name) {
+  if (modelCache.has(name)) return modelCache.get(name);
+  const file = MODEL_FILES[name];
+  if (!file) return null;
+  if (!gltfModule) gltfModule = import('/vendor/loaders/GLTFLoader.js');
+  const { GLTFLoader } = await gltfModule;
+  const gltf = await new Promise((resolve, reject) => {
+    new GLTFLoader().load(file, resolve, undefined, reject);
+  });
+  const model = gltf.scene;
+  const target = MODEL_HEIGHT[name] || 1;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  model.scale.setScalar(target / Math.max(size.y || 1, 0.0001));
+  // feet on the ground, middle over the spot - a model's own origin is arbitrary
+  const scaled = new THREE.Box3().setFromObject(model);
+  const centre = scaled.getCenter(new THREE.Vector3());
+  model.position.set(-centre.x, -scaled.min.y, -centre.z);
+  model.traverse((node) => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
+  modelCache.set(name, model);
+  if (typeof window !== 'undefined') {
+    window.__models = { ...(window.__models || {}), [name]: 'loaded' };
+  }
+  return model;
+}
+
 /* A real glTF model for the companion, fetched once and reused. The primitive
    fox stays on screen until it lands, so nothing waits on a download. */
 let companionModel = null;
@@ -377,8 +449,24 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   }
   askForCompanion(onCompanionModel);
 
-  const hero = heroFigure();
+  let hero = heroFigure();
   actors.add(hero);
+
+  // The modelled hero replaces the primitive the moment it lands. If the file is
+  // missing the primitive stays, which is a worse hero but never a blank screen.
+  loadModel('hero')
+    .then((model) => {
+      if (!model) return;
+      const fresh = model.clone(true);
+      fresh.add(contactShadow(0.55));
+      actors.remove(hero);
+      actors.add(fresh);
+      hero = fresh;
+      if (typeof window !== 'undefined') window.__models = { ...(window.__models || {}), heroSwap: 'done' };
+    })
+    .catch((e) => {
+      if (typeof window !== 'undefined') window.__models = { ...(window.__models || {}), heroSwap: 'failed: ' + String(e).slice(0, 80) };
+    });
 
   const peers = new Map();     // peer name -> { group, sprite }
   const pets = new Map();      // petId -> figure
@@ -565,7 +653,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     // the walk cycle: a small bob and a swing, both from the engine's own timers
     const walk = Math.sin(player.walkPhase || 0);
     hero.position.y = Math.abs(walk) * 0.05;
-    const arm = hero.userData.arm;
+    const arm = hero.userData?.arm;
     if (arm) {
       const swing = player.atkTimer > 0 ? Math.sin((1 - player.atkTimer / 0.26) * Math.PI) : 0;
       arm.rotation.y = -swing * 1.9;
