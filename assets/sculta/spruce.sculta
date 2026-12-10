@@ -1,0 +1,13 @@
+# A spruce, from the reference photo: 18 m tall, a narrow cone of layered
+# branches, wider at the bottom than any other conifer in the set. The layers are
+# cones stacked with a small overlap, which is how a spruce actually grows.
+units("m")
+spruce_trunk = revolve([(0.30,0.0),(0.26,2.0),(0.20,6.0),(0.14,11.0),(0.08,16.0),(0.04,18.0)]) | mat("bark", color=(0.28,0.20,0.14), roughness=0.98)
+spruce_tier1 = cone(3.20, 0.10, 3.2) | move(0, 0, 2.6) | mat("needle", color=(0.10,0.24,0.12), roughness=0.95)
+spruce_tier2 = cone(2.80, 0.10, 3.0) | move(0, 0, 4.6) | mat("needle", color=(0.12,0.28,0.14), roughness=0.95)
+spruce_tier3 = cone(2.40, 0.10, 2.8) | move(0, 0, 6.6) | mat("needle", color=(0.13,0.30,0.15), roughness=0.95)
+spruce_tier4 = cone(2.00, 0.10, 2.6) | move(0, 0, 8.6) | mat("needle", color=(0.11,0.26,0.13), roughness=0.95)
+spruce_tier5 = cone(1.65, 0.10, 2.4) | move(0, 0, 10.6) | mat("needle", color=(0.14,0.32,0.16), roughness=0.95)
+spruce_tier6 = cone(1.30, 0.08, 2.2) | move(0, 0, 12.6) | mat("needle", color=(0.12,0.28,0.14), roughness=0.95)
+spruce_tier7 = cone(0.95, 0.06, 2.0) | move(0, 0, 14.4) | mat("needle", color=(0.15,0.34,0.17), roughness=0.95)
+spruce_tier8 = cone(0.60, 0.04, 1.8) | move(0, 0, 16.0) | mat("needle", color=(0.13,0.30,0.15), roughness=0.95)

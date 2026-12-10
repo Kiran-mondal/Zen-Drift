@@ -72,8 +72,8 @@ const loader = new GLTFLoader();
 const layout = [
   ['house', -13, -10.0, 0.0, ''],
   ['house', 9, -11.5, 0.0, ''],
-  ['house', -13, 11.0, 3.14, ''],
-  ['house', 14, 12.0, 3.14, ''],
+  ['house', -13, 11.0, 3.1416, ''],
+  ['house', 14, 12.0, 3.1416, ''],
   ['table', -13.6, -11.2, 0.0, ''],
   ['chair', -13.6, -12.1, 0.0, ''],
   ['chair', -13.6, -10.3, 3.14, ''],
@@ -327,6 +327,21 @@ const layout = [
   ['slime', -3, -6, 0.0, ''],
   ['slime', 13, -4, 0.0, ''],
   ['slime', 20, 5, 0.0, ''],
+  ['tree-mango', -18, -6, 0.4, ''],
+  ['tree-mango', 20, 8, 1.9, ''],
+  ['tree-mango', -6, 14, 2.6, ''],
+  ['tree-cherry', -8, 12, 0.9, ''],
+  ['tree-cherry', 12, -6, 2.2, ''],
+  ['tree-apple', -20, 4, 0.3, ''],
+  ['tree-apple', -17, 7, 1.1, ''],
+  ['tree-apple', -14, 10, 2.4, ''],
+  ['tree-apple', 22, 4, 0.7, ''],
+  ['tree-apple', 25, 7, 1.6, ''],
+  ['tree-spruce', -26, -18, 0.5, ''],
+  ['tree-spruce', -22, -20, 1.4, ''],
+  ['tree-spruce', 26, -16, 2.3, ''],
+  ['tree-spruce', 30, -10, 0.8, ''],
+  ['tree-spruce', 8, -20, 1.9, ''],
 ];
 
 const trees = [];      // crowns that sway
@@ -341,7 +356,7 @@ for (const [name, x, z, ry, tag] of layout) {
     root.rotation.y = ry;
     root.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
     scene.add(root);
-    if (name === 'tree_real' || name === 'tree') trees.push({ root, phase: rnd() * 6.28, amp: 0.012 + rnd() * 0.010 });
+    if (name === 'tree_real' || name === 'tree' || name.startsWith('tree-')) trees.push({ root, phase: rnd() * 6.28, amp: 0.012 + rnd() * 0.010 });
     if (tag === 'door') { root.position.set(x, 0, z); doors.push({ root, phase: rnd() * 6.28 }); }
     if (++done === layout.length) { window.__ready = true; }
   }, undefined, () => { if (++done === layout.length) window.__ready = true; });
@@ -386,6 +401,7 @@ function applyMotion(t) {
 
 let t0 = performance.now();
 function frame() {
+  if (window.__freeze) { requestAnimationFrame(frame); return; }
   const t = (performance.now() - t0) / 1000;
   applyTime(t);
   applyMotion(t);
