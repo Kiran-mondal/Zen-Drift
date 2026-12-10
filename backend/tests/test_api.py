@@ -867,3 +867,33 @@ def test_a_normal_save_still_gets_through(static_dir):
     response = client.put("/api/save/dev:fits", json={"state": state})
     assert response.status_code == 200
     assert store.saves["dev:fits"] == state
+
+
+# --------------------------------------------------------------------------- #
+# The public asset probe must not be a way to look around the server.
+# --------------------------------------------------------------------------- #
+
+def test_asset_probe_refuses_to_walk_out_of_the_web_root(static_dir):
+    client = make_client(FakeStore(), static_dir)
+    for name in ["../backend/app.py", "..%2fbackend/app.py", "game/../../backend/app.py", "/../.env"]:
+        r = client.get(f"/api/asset-probe?file={name}")
+        assert r.status_code == 400, (name, r.status_code)
+
+
+def test_asset_probe_answers_about_a_real_file_without_paths(static_dir):
+    client = make_client(FakeStore(), static_dir)
+    r = client.get("/api/asset-probe?file=style.css")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["exists"] is True and body["size"] > 0
+    assert body["guess"] == "text/css"
+    flat = json.dumps(body)
+    assert "/var/" not in flat and "public/" not in flat, flat
+
+
+def test_asset_probe_says_nothing_about_a_missing_file(static_dir):
+    client = make_client(FakeStore(), static_dir)
+    r = client.get("/api/asset-probe?file=not-there.js")
+    assert r.status_code == 200
+    body = r.json()
+    assert body == {"file": "not-there.js", "exists": False}

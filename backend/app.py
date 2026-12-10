@@ -637,16 +637,27 @@ def create_app(
 
     @app.get("/api/asset-probe")
     def asset_probe(request: Request) -> JSONResponse:
-        """Why a static file fails on this host: size, type, and the real error."""
+        """Why a static file fails on this host: size, type, and the real error.
+
+        Public, so it says nothing about where the files live and cannot be
+        walked out of the web root: a `..` in the name is refused outright, and
+        the resolved path must still sit inside it.
+        """
         name = (request.query_params.get("file") or "main.js").lstrip("/")
-        base = static_dir or (Path(__file__).resolve().parent.parent / "public")
-        target = Path(base) / name
+        base = Path(static_dir or (Path(__file__).resolve().parent.parent / "public")).resolve()
+        if ".." in Path(name).parts:
+            return json_error(400, "Not a game file")
+        target = (base / name).resolve()
+        if target != base and base not in target.parents:
+            return json_error(400, "Not a game file")
         out: dict[str, Any] = {
-            "staticDir": str(static_dir) if static_dir else None,
-            "base": str(base),
             "file": name,
             "exists": target.is_file(),
         }
+        if not out["exists"]:
+            # No stat call on a missing file: its error message carries the
+            # absolute path, and this endpoint is public.
+            return JSONResponse(out)
         try:
             out["size"] = target.stat().st_size
         except Exception as exc:  # noqa: BLE001 - the answer is the point
