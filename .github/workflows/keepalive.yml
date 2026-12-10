@@ -14,8 +14,11 @@
 # checks; only silence is a failure.
 #
 # Two honest limits of this approach:
-#   - GitHub runs scheduled jobs on a best-effort basis; a run can be several
-#     minutes late. That is fine at a 15 minute sleep window.
+#   - GitHub throttles frequent schedules hard on a quiet repository. This job
+#     asks for every ten minutes and actually ran about twice a day between
+#     7 and 10 December 2026, so it is a backstop, not coverage: the service
+#     will still sleep between runs. For real coverage point a free external
+#     pinger (cron-job.org and the like) at the same URL.
 #   - GitHub disables a schedule in a public repo after 60 days with no commits.
 #     Any push restarts it, so this repo's own commits keep it alive.
 

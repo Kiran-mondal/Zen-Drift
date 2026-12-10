@@ -156,13 +156,16 @@ The repository carries a scheduled workflow that fixes this for nothing:
 3. Nothing else. `.github/workflows/keepalive.yml` calls it every ten minutes, so
    the service never sees fifteen idle minutes.
 
-Two limits worth knowing: GitHub runs schedules on a best-effort basis (a run can be
-a few minutes late, which is fine at a fifteen minute window), and it disables a
+Two limits worth knowing, and the first one is bigger than it sounds. GitHub runs
+scheduled jobs on a best-effort basis, and it throttles a frequent schedule hard on a
+quiet repository: this job asks for every ten minutes and in practice ran about
+**twice a day** between 7 and 10 December 2026. A ping every twelve hours does not stop
+a fifteen-minute sleep, so treat the workflow as a backstop. It also disables a
 schedule in a public repository after 60 days without commits — any push restarts it.
 
-If you would rather not depend on GitHub, the same thing works from a free pinger
-such as cron-job.org: create a job for the health URL, every 10 minutes, and it does
-the same job.
+For real coverage use a free external pinger such as cron-job.org: one job on the
+`/livez` URL every 10 minutes does what the workflow was meant to do, and it does not
+depend on GitHub's scheduler. Keep the workflow as well; it costs nothing.
 
 Only when you want zero cold starts is a paid plan needed (Render Starter). Docker
 makes no difference to the sleep policy either way.
