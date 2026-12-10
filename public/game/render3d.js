@@ -335,6 +335,39 @@ async function loadModel(name) {
 }
 
 
+
+/* The lobby stands on its own ground. It is not the game's field with the props
+   removed - it is paving and a road, so a player can tell at a glance that they
+   are home and not out in the wilds. */
+function buildLobbyGround(group) {
+  const paving = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 120),
+    new THREE.MeshStandardMaterial({ color: '#3c4351', roughness: 1 }),
+  );
+  paving.rotation.x = -Math.PI / 2;
+  paving.receiveShadow = true;
+  group.add(paving);
+
+  const road = new THREE.Mesh(
+    new THREE.BoxGeometry(9, 0.04, 60),
+    new THREE.MeshStandardMaterial({ color: '#5a5148', roughness: 1 }),
+  );
+  road.position.set(0, 0.02, 0);
+  road.receiveShadow = true;
+  group.add(road);
+
+  // a kerb either side of the road, so it reads as a street and not a stripe
+  for (const side of [-1, 1]) {
+    const kerb = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 0.12, 60),
+      new THREE.MeshStandardMaterial({ color: '#6b6257', roughness: 1 }),
+    );
+    kerb.position.set(side * 4.7, 0.06, 0);
+    kerb.receiveShadow = true;
+    group.add(kerb);
+  }
+}
+
 /* ---------------------------------------------------------- lobby village ---
    The lobby is a place, not a backdrop. Once the models are in, the street gets
    real houses, trees, lanterns and a market around the hero, laid out once at
@@ -349,8 +382,9 @@ const LOBBY_PROPS = [
 ];
 
 let lobbyBuilt = false;
+let lobbyMode = null;
 
-async function buildLobbyProps(scene, cx, cz) {
+async function buildLobbyProps(group, cx, cz) {
   if (lobbyBuilt) return;
   lobbyBuilt = true;
   const placed = [];
@@ -371,7 +405,7 @@ async function buildLobbyProps(scene, cx, cz) {
   for (const node of built) {
     if (!node) continue;
     placed.push(node);
-    scene.add(node);
+    group.add(node);
   }
   if (typeof window !== 'undefined') window.__lobbyProps = placed.length;
 }
@@ -685,11 +719,21 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
   function draw(state, cam, now, peerList = [], inLobby = false) {
     if (!state || !state.world) return;
-    if (builtWorld !== state.world) buildWorld(state);
+    // The lobby and the game are two different places. The lobby used to be the
+    // game's field with the props swapped, which is why it looked like the
+    // wilds - so the mode now decides what the world group holds.
+    if (inLobby !== lobbyMode) {
+      lobbyMode = inLobby;
+      clearGroup(worldGroup);
+      builtWorld = null;
+      lobbyBuilt = false;
+      if (inLobby) buildLobbyGround(worldGroup);
+    }
+    if (!inLobby && builtWorld !== state.world) buildWorld(state);
     resizeIfNeeded();
 
     const player = state.player;
-    if (!lobbyBuilt && inLobby) buildLobbyProps(scene, player.x * U, player.y * U);
+    if (!lobbyBuilt && inLobby) buildLobbyProps(worldGroup, player.x * U, player.y * U);
     place(hero, player.x, player.y);
     hero.rotation.y = Math.atan2(player.facing.x, player.facing.y);
 
