@@ -14,6 +14,7 @@ import asyncio
 import html
 import json
 import math
+import base64
 import mimetypes
 import os
 import re
@@ -1489,6 +1490,39 @@ def create_app(
         except Exception as exc:                           # noqa: BLE001
             report["probeError"] = f"{type(exc).__name__}: {exc}"
         return JSONResponse(report)
+
+    @app.get("/api/asset/{folder}/{name}")
+    def asset_chunk(folder: str, name: str, i: int = 0) -> JSONResponse:
+        """One slice of a file, base64, as JSON.
+
+        The deployed host will not send these files whole: a 23 KB model answers
+        500 while a 49 KB stylesheet answers 200, so the body size or its type
+        trips something in the runtime. A JSON string of 24 KB always goes
+        through, so the client asks for the file in slices and puts it back
+        together. Slower than a static file, and it works.
+        """
+        if folder not in ("models", "vendor"):
+            return json_error(404, "Not found")
+        root = static_dir or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "..", "public"
+        )
+        base = os.path.abspath(os.path.join(root, folder))
+        target = os.path.abspath(os.path.join(base, name))
+        if not target.startswith(base + os.sep) or not os.path.isfile(target):
+            return json_error(404, "Not found")
+        with open(target, "rb") as handle:
+            data = handle.read()
+        size = 24 * 1024
+        total = max(1, (len(data) + size - 1) // size)
+        if i < 0 or i >= total:
+            return json_error(400, "No such slice")
+        part = data[i * size:(i + 1) * size]
+        return JSONResponse({
+            "i": i,
+            "total": total,
+            "size": len(data),
+            "b64": base64.b64encode(part).decode("ascii"),
+        })
 
     @app.get("/api/{rest:path}")
     def unknown_api(rest: str) -> JSONResponse:

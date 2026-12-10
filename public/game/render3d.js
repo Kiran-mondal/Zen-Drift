@@ -5,7 +5,39 @@
 // download. It reads the same engine state, so both views show one game: the
 // hero walks, monsters hunt, chests open, drops land.
 
-import * as THREE from '/vendor/three.module.js';
+/* --------------------------------------------------------- fetching files ---
+   The deployed host will not send a model or three.js whole - a 23 KB .glb
+   answers 500 while a 49 KB stylesheet answers 200 - so every file is asked for
+   in 24 KB slices of base64 and put back together here. Slower, and it works. */
+async function fetchSliced(folder, name) {
+  const parts = [];
+  let total = 1;
+  for (let i = 0; i < total; i += 1) {
+    const response = await fetch(`/api/asset/${folder}/${name}?i=${i}`);
+    if (!response.ok) throw new Error(`${name}: slice ${i} -> ${response.status}`);
+    const slice = await response.json();
+    total = slice.total;
+    parts.push(slice.b64);
+  }
+  const binary = atob(parts.join(''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+/* three.js is 655 KB and the host refuses to send it in one piece, so it is
+   loaded dynamically: the direct import first, then the slices if that fails.
+   Top-level await keeps the rest of this file written as if it were static. */
+const THREE = await (async () => {
+  try {
+    return await import('/vendor/three.module.js');
+  } catch {
+    const bytes = await fetchSliced('vendor', 'three.module.js');
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' }));
+    return import(url);
+  }
+})();
+
 import { TILE, T, MAP_W, MAP_H } from './engine/world.js';
 import { PALETTE } from './render.js';
 import { PETS } from './engine/pet.js';
@@ -295,6 +327,12 @@ const MODEL_FILES = {
   gate: '/models/gate.glb',
 };
 
+
+/* --------------------------------------------------------- fetching files ---
+   The deployed host will not send a model or three.js whole - a 23 KB .glb
+   answers 500 while a 49 KB stylesheet answers 200 - so every file is asked for
+   in 24 KB slices of base64 and put back together here. Slower, and it works. */
+
 const modelCache = new Map();
 let gltfModule = null;
 
@@ -315,8 +353,9 @@ async function loadModel(name) {
   if (!file) return null;
   if (!gltfModule) gltfModule = import('/vendor/loaders/GLTFLoader.js');
   const { GLTFLoader } = await gltfModule;
+  const bytes = await fetchSliced('models', file.replace('/models/', ''));
   const gltf = await new Promise((resolve, reject) => {
-    new GLTFLoader().load(file, resolve, undefined, reject);
+    new GLTFLoader().parse(bytes, '', resolve, reject);
   });
   const model = gltf.scene;
   const target = MODEL_HEIGHT[name] || 1;
