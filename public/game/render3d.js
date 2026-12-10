@@ -14,6 +14,12 @@ const U = 1 / TILE;                 // world pixels -> scene units: one tile is 
 const CAM_UP = 18;                  // how high the camera sits above the hero
 const CAM_BACK = 11;                // and how far behind
 
+// The lobby is about the character, not the map: the camera comes in close and
+// looks at the chest rather than the ground, so the hero fills the frame.
+const LOBBY_CAM_UP = 2.6;
+const LOBBY_CAM_BACK = 5.2;
+const LOBBY_LOOK_AT = 1.05;
+
 // Ground reads as ground when the low tiles sit lower than the walkable ones.
 const TILE_HEIGHT = {
   [T.WATER]: 0.16,
@@ -735,7 +741,9 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     const player = state.player;
     if (!lobbyBuilt && inLobby) buildLobbyProps(worldGroup, player.x * U, player.y * U);
     place(hero, player.x, player.y);
-    hero.rotation.y = Math.atan2(player.facing.x, player.facing.y);
+    // In a run the hero faces where he is walking. In the lobby he faces the
+    // camera, because a lobby is a portrait and the back of a head is not one.
+    hero.rotation.y = inLobby ? Math.PI : Math.atan2(player.facing.x, player.facing.y);
 
     // the walk cycle: a small bob and a swing, both from the engine's own timers
     const walk = Math.sin(player.walkPhase || 0);
@@ -901,10 +909,13 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     const targetZ = player.y * U;
     const ease = first ? 1 : 0.12;
     first = false;
+    const camUp = inLobby ? LOBBY_CAM_UP : CAM_UP;
+    const camBack = inLobby ? LOBBY_CAM_BACK : CAM_BACK;
+    const lookAt = inLobby ? LOBBY_LOOK_AT : 0.9;
     camera.position.x += (targetX - camera.position.x) * ease;
-    camera.position.z += (targetZ + CAM_BACK - camera.position.z) * ease;
-    camera.position.y += (CAM_UP - camera.position.y) * ease;
-    camera.lookAt(targetX, 0.9, targetZ);
+    camera.position.z += (targetZ + camBack - camera.position.z) * ease;
+    camera.position.y += (camUp - camera.position.y) * ease;
+    camera.lookAt(targetX, lookAt, targetZ);
 
     renderer.render(scene, camera);
   }
