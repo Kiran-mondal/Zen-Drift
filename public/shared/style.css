@@ -1898,6 +1898,15 @@ kbd {
   font-weight: 800;
 }
 
+/* the engine stage is a name, like the others - smaller, because it is the
+   quietest of the three cards */
+.splash-name.small {
+  font-size: 13px;
+  letter-spacing: 0.30em;
+  color: #9fb0c6;
+  margin-bottom: 14px;
+}
+
 .splash-bar {
   width: 190px;
   height: 5px;

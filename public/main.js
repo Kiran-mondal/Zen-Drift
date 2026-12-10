@@ -3543,19 +3543,11 @@ async function shareCard() {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 1080, 1080);
 
-  // the mark
-  try {
-    const logo = new Image();
-    logo.crossOrigin = 'anonymous';
-    logo.src = '/logo.svg';
-    await new Promise((res, rej) => { logo.onload = res; logo.onerror = rej; });
-    ctx.drawImage(logo, 440, 130, 200, 200);
-  } catch { /* the card still works without it */ }
-
+  // the name, not a mark: the card says who this is in words
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f2f6ff';
-  ctx.font = '700 84px system-ui, sans-serif';
-  ctx.fillText('ZenDrift', 540, 420);
+  ctx.font = '700 108px system-ui, sans-serif';
+  ctx.fillText('ZenDrift', 540, 300);
 
   ctx.fillStyle = '#ffb27a';
   ctx.font = '600 46px system-ui, sans-serif';
