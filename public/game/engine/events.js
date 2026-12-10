@@ -43,6 +43,10 @@ export const THEMES = [
     accent2: '#c8f7a0',
     ink: '#07220f',
     particle: 'petal',
+    // The tree this season grows: the cherry, modelled from Kiran's photograph.
+    // It is the season's landmark, so the blossom in the world and the petals in
+    // the lobby are the same event and cannot drift apart.
+    tree: 'cherry',
     tint: ['#1d2b3a', '#33455c', '#7a7f6a', '#46523f', '#20261f'],
     glow: 'rgba(190, 240, 190, 0.22)',
     banner: {
@@ -51,6 +55,7 @@ export const THEMES = [
     },
     whatsNew: [
       'Green Rise: petals drift across the lobby street.',
+      'The cherries are out — the season\u2019s tree is in bloom.',
       'The companion’s coat turns spring-green.',
       'Same wilds, same numbers — only the colours moved.',
     ],
