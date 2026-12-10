@@ -820,8 +820,16 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         pets.set(slot, figure);
         actors.add(figure);
       }
-      place(figure, state.pet.x, state.pet.y);
-      figure.rotation.y = Math.atan2(player.x - state.pet.x, player.y - state.pet.y);
+      // In the lobby the pet stands in front of the hero and turns to him, so its
+      // face is what the player sees. In a run it just follows and looks ahead.
+      if (inLobby) {
+        place(figure, player.x - 20, player.y - 6);
+      } else {
+        place(figure, state.pet.x, state.pet.y);
+      }
+      // Point its +Z at the hero. The half turn I added first sent its face the
+      // wrong way - the render showed it looking away from him.
+      figure.rotation.y = Math.atan2(player.x - figure.position.x / U, player.y - figure.position.z / U);
     }
 
     // chests open as the hero opens them
