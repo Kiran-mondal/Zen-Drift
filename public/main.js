@@ -657,6 +657,11 @@ function showScreen(name) {
   }
   if (name) el.hud.classList.add('hidden');
   else el.hud.classList.remove('hidden');
+  // The lobby is a place to stand in, not a fight to play. The thumb controls and
+  // the loadout rail belong to a run, so they are not in the lobby at all.
+  const inLobby = name === 'title';
+  document.getElementById('gearRail')?.classList.toggle('hidden', inLobby);
+  el.touch?.classList.toggle('hidden', inLobby);
 }
 
 let petChoice = 'fox';
