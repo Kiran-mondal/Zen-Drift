@@ -28,7 +28,7 @@ from typing import Any, Iterable
 
 from fastapi import FastAPI, Request
 from starlette.responses import Response
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 
 from .auth import (
     AuthError,
@@ -1460,6 +1460,49 @@ def create_app(
     directory = static_dir or os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "public"
     )
+
+    # Binary assets get a route of their own, before the catch-all mount.
+    #
+    # The deployed host has been returning 500 for .glb and .js files served
+    # through the static mount while serving .css and .svg from the same folder
+    # fine. A FileResponse with the media type set here does not go through that
+    # path at all, so the models arrive even if the mount keeps misbehaving.
+    ASSET_TYPES = {
+        ".glb": "model/gltf-binary",
+        ".gltf": "model/gltf+json",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".webp": "image/webp",
+        ".svg": "image/svg+xml",
+        ".js": "application/javascript; charset=utf-8",
+        ".mjs": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".txt": "text/plain; charset=utf-8",
+        ".md": "text/plain; charset=utf-8",
+    }
+
+    @app.get("/models/{name:path}")
+    def model_file(name: str) -> Any:
+        return _asset_response(directory, "models", name)
+
+    @app.get("/vendor/{name:path}")
+    def vendor_file(name: str) -> Any:
+        return _asset_response(directory, "vendor", name)
+
+    def _asset_response(root: str, folder: str, name: str) -> Any:
+        base = os.path.abspath(os.path.join(root, folder))
+        target = os.path.abspath(os.path.join(base, name))
+        # no traversal out of the asset folder, however the path is written
+        if not target.startswith(base + os.sep) or not os.path.isfile(target):
+            raise StarletteHTTPException(status_code=404)
+        ext = os.path.splitext(target)[1].lower()
+        media = ASSET_TYPES.get(ext, "application/octet-stream")
+        return FileResponse(
+            target,
+            media_type=media,
+            headers={"cache-control": "public, max-age=604800"},
+        )
+
     if os.path.isdir(directory):
         app.mount("/", GameStatic(directory=directory, html=True), name="game")
 
