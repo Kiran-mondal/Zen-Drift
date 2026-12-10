@@ -14,6 +14,7 @@ import asyncio
 import html
 import json
 import math
+import mimetypes
 import os
 import re
 import hashlib
@@ -1535,8 +1536,11 @@ def create_app(
             raise StarletteHTTPException(status_code=404)
         ext = os.path.splitext(target)[1].lower()
         media = ASSET_TYPES.get(ext, "application/octet-stream")
-        return FileResponse(
-            target,
+        # in memory, not streamed: the host 500s on streamed bodies
+        with open(target, "rb") as handle:
+            body = handle.read()
+        return Response(
+            body,
             media_type=media,
             headers={"cache-control": "public, max-age=604800"},
         )
@@ -1573,8 +1577,23 @@ class GameStatic(StaticFiles):
                 )
             response = HTMLResponse(html, headers={"content-type": "text/html; charset=utf-8"})
         else:
+            # Read the file into memory and answer with a plain Response.
+            #
+            # StaticFiles and FileResponse both STREAM the body through a
+            # background task, and the deployed host returns 500 for every
+            # streamed file above about 50 KB - while the same file answers 200
+            # here, and /api/asset-check on the host proves the file is present,
+            # 118 KB, starting with the glTF magic. A whole body in one response
+            # has no streaming to fail.
             try:
-                response = await super().get_response(path, scope)
+                target = Path(self.directory) / path
+                if not target.is_file():
+                    raise StarletteHTTPException(status_code=404)
+                data = target.read_bytes()
+                response = Response(
+                    data,
+                    media_type=mimetypes.guess_type(str(target))[0] or "application/octet-stream",
+                )
             except StarletteHTTPException as exc:
                 # A deep link with no file extension boots the game instead of 404.
                 if exc.status_code == 404 and "." not in path.rsplit("/", 1)[-1]:
