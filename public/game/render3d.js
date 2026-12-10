@@ -823,13 +823,17 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
       // In the lobby the pet stands in front of the hero and turns to him, so its
       // face is what the player sees. In a run it just follows and looks ahead.
       if (inLobby) {
-        place(figure, player.x - 20, player.y - 6);
+        // Hovering in front of the hero and turned to the player, so the lobby
+        // shows the pet's face rather than its back. The bob is what makes it
+        // read as flying instead of floating.
+        place(figure, player.x - 16, player.y - 22, 0.52 + Math.sin(now * 0.0022) * 0.045);
+        figure.rotation.y = Math.PI;
+        figure.rotation.z = Math.sin(now * 0.0022) * 0.06;
       } else {
         place(figure, state.pet.x, state.pet.y);
+        figure.rotation.y = Math.atan2(player.x - state.pet.x, player.y - state.pet.y);
+        figure.rotation.z = 0;
       }
-      // Point its +Z at the hero. The half turn I added first sent its face the
-      // wrong way - the render showed it looking away from him.
-      figure.rotation.y = Math.atan2(player.x - figure.position.x / U, player.y - figure.position.z / U);
     }
 
     // chests open as the hero opens them
