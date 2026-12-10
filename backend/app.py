@@ -1451,6 +1451,44 @@ def create_app(
             totals[row["name"]] = totals.get(row["name"], 0) + int(row["total"])
         return JSONResponse({"days": wanted, "metrics": rows, "totals": totals})
 
+    @app.get("/api/asset-check")
+    def asset_check() -> JSONResponse:
+        """What the deployed function can actually see.
+
+        The host returns 500 for /models/*.glb while the same files serve fine
+        locally, and the runtime logs show nothing unusual. This reports the
+        resolved path, what is in it, and the exact exception when reading one,
+        so the failure stops being a guess.
+        """
+        root = static_dir or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "..", "public"
+        )
+        root = os.path.abspath(root)
+        report: dict[str, Any] = {"root": root, "rootExists": os.path.isdir(root)}
+        for folder in ("models", "vendor"):
+            path = os.path.join(root, folder)
+            entry: dict[str, Any] = {"exists": os.path.isdir(path)}
+            try:
+                names = sorted(os.listdir(path))[:6] if entry["exists"] else []
+                entry["first"] = names
+                entry["count"] = len(os.listdir(path)) if entry["exists"] else 0
+            except Exception as exc:                       # noqa: BLE001
+                entry["listError"] = f"{type(exc).__name__}: {exc}"
+            report[folder] = entry
+
+        probe = os.path.join(root, "models", "hero.glb")
+        try:
+            report["probe"] = {
+                "path": probe,
+                "exists": os.path.isfile(probe),
+                "size": os.path.getsize(probe) if os.path.isfile(probe) else None,
+            }
+            with open(probe, "rb") as handle:
+                report["probe"]["firstBytes"] = list(handle.read(4))
+        except Exception as exc:                           # noqa: BLE001
+            report["probeError"] = f"{type(exc).__name__}: {exc}"
+        return JSONResponse(report)
+
     @app.get("/api/{rest:path}")
     def unknown_api(rest: str) -> JSONResponse:
         return json_error(404, "Not found")
