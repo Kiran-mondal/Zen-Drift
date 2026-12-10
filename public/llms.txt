@@ -1,0 +1,32 @@
+# ZenDrift
+
+> An open-world action RPG that runs in a browser and as a Telegram Mini App. Seven
+> regions on one continuous map, real-time swordplay, five kinds of monster, one
+> boss, and a co-op room for up to eight. Every tile and sprite is drawn in code;
+> the seasonal events are data, not rules. Built by Riftline Studios on the ZenCore
+> engine.
+
+## Pages
+
+- [Play](https://zendrift.quarry.dpdns.org/): the game itself. Runs in landscape, in any modern browser, and as a Telegram Mini App.
+- [Privacy](https://zendrift.quarry.dpdns.org/privacy): what is stored, where, and for how long.
+- [Terms](https://zendrift.quarry.dpdns.org/terms): the licence, and the rule about contributing.
+
+## What it is
+
+- **Seven regions**: plains, forest, marsh, ruins, ember, desert and a cave, on one continuous map generated from a seed.
+- **Five monsters**: slime hops, wolf dashes, archer kites, golem slams, wraith blinks.
+- **Combat**: sword arcs, dodge with invulnerability frames, knockback, damage numbers.
+- **A loadout**: weapon, bag weapon, shirt and pants — four slots, each with its own shape and colour.
+- **Co-op**: 2–8 players in one world with a room code; the game plays identically alone.
+- **Seasons**: the lobby changes event every three months — colours, banner, weather, a companion coat — never a number in the rules.
+- **Progress**: saved on the device, and inside Telegram saved to the account.
+
+## Who made it
+
+Riftline Studios. The engine is ZenCore. The repository is
+https://github.com/Kiran-mondal/Zen-Drift and the licence is Apache 2.0.
+
+## Optional
+
+- [Sitemap](https://zendrift.quarry.dpdns.org/sitemap.xml)

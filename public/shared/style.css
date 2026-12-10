@@ -2396,3 +2396,21 @@ body.beta .beta-door { display: none; }
 .coop-label { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #7f8fa6; }
 .coop-code-big { font-size: 26px; letter-spacing: 0.18em; color: #eaf1fb; font-weight: 800; }
 .coop-count { font-size: 11.5px; color: #9fb0c6; }
+
+/* The about block is real page text, not decoration: it is what a person and a
+   crawler both read to learn what the game is. */
+.about {
+  margin-top: 18px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #b9c6d8;
+}
+.about summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #e6eef8;
+  padding: 6px 0;
+}
+.about-q { margin: 10px 0 2px; font-weight: 600; color: #dfe8f4; }
+.about-a { margin: 0 0 8px; }
