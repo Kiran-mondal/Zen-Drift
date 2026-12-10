@@ -28,7 +28,7 @@ from typing import Any, Iterable
 
 from fastapi import FastAPI, Request
 from starlette.responses import Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from .auth import (
     AuthError,
@@ -549,6 +549,45 @@ def create_app(
             "frame-ancestors 'self' https://noval-network.vercel.app https://web.telegram.org https://*.telegram.org; "
             "base-uri 'none'; form-action 'none'; object-src 'none'",
         )
+        return response
+
+    # ---------------------------------------------------- agent-readable ---
+    #
+    # A coding agent asking for markdown gets the same facts a browser gets, in
+    # the format it can read without a DOM. Never different content - that would
+    # be cloaking. Vary: Accept on every negotiated route, or a cache will hand
+    # markdown to a person or HTML to an agent.
+    MARKDOWN_PAGES = {
+        "/": "index",
+        "/privacy": "privacy",
+        "/terms": "terms",
+    }
+
+    def _markdown_for(path: str) -> str | None:
+        name = MARKDOWN_PAGES.get(path)
+        if not name:
+            return None
+        target = Path(__file__).resolve().parent.parent / "public" / "markdown" / f"{name}.md"
+        try:
+            return target.read_text(encoding="utf-8")
+        except OSError:
+            return None
+
+    @app.middleware("http")
+    async def markdown_negotiation(request: Request, call_next):
+        wants_md = "text/markdown" in (request.headers.get("accept") or "")
+        path = request.url.path
+        if wants_md and request.method == "GET" and path in MARKDOWN_PAGES:
+            body = _markdown_for(path)
+            if body is not None:
+                return PlainTextResponse(
+                    body,
+                    media_type="text/markdown; charset=utf-8",
+                    headers={"vary": "Accept"},
+                )
+        response = await call_next(request)
+        if path in MARKDOWN_PAGES:
+            response.headers.setdefault("vary", "Accept")
         return response
 
     @app.get("/api/health")

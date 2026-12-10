@@ -56,7 +56,68 @@
     <!-- Telegram Mini App SDK. Harmless when opened in a normal browser:
          the game falls back to the web build. -->
     <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  </head>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Riftline Studios",
+      "url": "https://zendrift.quarry.dpdns.org/",
+      "logo": "https://zendrift.quarry.dpdns.org/og-image.png",
+      "sameAs": [
+        "https://github.com/Kiran-mondal/Zen-Drift"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is ZenDrift?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ZenDrift is a free open-world action RPG that runs in a browser and as a Telegram Mini App: seven regions on one map, real-time swordplay, five kinds of monster and one boss."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need an account to play?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. You can play without an account and your progress is kept in the browser. Inside Telegram your progress is saved to your account, and you can add Google or email as a second key to the same hero."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How many people can play together?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Two to eight, in one world, with a room code. Alone, the game plays exactly the same."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nothing. The game is free to play in the browser and inside Telegram."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who makes ZenDrift?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Riftline Studios, on the ZenCore engine. The source is on GitHub under Apache 2.0."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
   <body>
     <canvas id="stage" aria-label="ZenDrift game world"></canvas>
 
@@ -177,6 +238,19 @@
         <p class="tag">
           Sign in so your hero, your gold and your progress follow you to any device.
         </p>
+        <details class="about">
+          <summary>About ZenDrift</summary>
+          <p class="about-q">What is ZenDrift?</p>
+          <p class="about-a">ZenDrift is a free open-world action RPG that runs in a browser and as a Telegram Mini App: seven regions on one map, real-time swordplay, five kinds of monster and one boss.</p>
+          <p class="about-q">Do I need an account to play?</p>
+          <p class="about-a">No. You can play without an account and your progress is kept in the browser. Inside Telegram your progress is saved to your account, and you can add Google or email as a second key to the same hero.</p>
+          <p class="about-q">How many people can play together?</p>
+          <p class="about-a">Two to eight, in one world, with a room code. Alone, the game plays exactly the same.</p>
+          <p class="about-q">What does it cost?</p>
+          <p class="about-a">Nothing. The game is free to play in the browser and inside Telegram.</p>
+          <p class="about-q">Who makes ZenDrift?</p>
+          <p class="about-a">Riftline Studios, on the ZenCore engine. The source is on GitHub under Apache 2.0.</p>
+        </details>
         <label class="field">
           <span>Email</span>
           <input id="loginEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com" />
