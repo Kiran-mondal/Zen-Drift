@@ -827,7 +827,9 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         // shows the pet's face rather than its back. The bob is what makes it
         // read as flying instead of floating.
         place(figure, player.x - 16, player.y - 22, 0.52 + Math.sin(now * 0.0022) * 0.045);
-        figure.rotation.y = Math.PI;
+        // Same facing as the hero, taken from him rather than written again, so the
+        // two can never end up looking in different directions.
+        figure.rotation.y = hero.rotation.y;
         figure.rotation.z = Math.sin(now * 0.0022) * 0.06;
       } else {
         place(figure, state.pet.x, state.pet.y);
