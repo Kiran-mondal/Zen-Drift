@@ -416,6 +416,9 @@ function applyView3d() {
   // swapping the 3D actor to a model changed nothing on screen.
   const figure = document.getElementById('lobbyFigure');
   if (figure) figure.classList.toggle('hidden', view3d);
+  // the 2D street gradient would sit on top of the 3D scene
+  document.querySelector('.lobby')?.classList.toggle('street-off', view3d);
+  document.getElementById('screenTitle')?.classList.toggle('street-off', view3d);
   if (el.btnView3d) el.btnView3d.textContent = view3d ? '3D: on' : '3D: off';
 }
 
@@ -3584,7 +3587,9 @@ function frame(now) {
             anim: peer.anim,
           }))
         : [];
-      renderer3d.draw(game, camera, now, friends);
+      // the lobby is a place of its own: the 3D view builds the street there
+      const inLobby = !document.getElementById('screenTitle')?.classList.contains('hidden');
+      renderer3d.draw(game, camera, now, friends, inLobby);
     } else {
       renderer.draw(game, camera, now);
     }

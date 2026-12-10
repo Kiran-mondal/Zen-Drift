@@ -1203,6 +1203,19 @@ kbd {
   overflow: hidden;
 }
 
+/* In 3D the sky is real: the gradient is only the backdrop for the 2D street,
+   and leaving it opaque hides the whole 3D scene behind it. */
+.lobby.street-off .lobby-street {
+  background: none;
+}
+
+/* The screen itself paints a dark radial gradient over everything. In 3D that
+   gradient is what turns a lit scene into a dark room, so it goes too. */
+.screen#screenTitle.street-off {
+  background: none;
+  backdrop-filter: none;
+}
+
 .lobby-street {
   position: absolute;
   inset: 0;

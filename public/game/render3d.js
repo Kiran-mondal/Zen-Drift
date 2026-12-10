@@ -334,6 +334,48 @@ async function loadModel(name) {
   return model;
 }
 
+
+/* ---------------------------------------------------------- lobby village ---
+   The lobby is a place, not a backdrop. Once the models are in, the street gets
+   real houses, trees, lanterns and a market around the hero, laid out once at
+   the spot the hero is standing on and then left alone. */
+const LOBBY_PROPS = [
+  ['house', -7, -6, 0.0], ['house', 7, -7, 3.14], ['house', -8, 5, 1.57], ['hut', 8, 6, -1.57],
+  ['cherry', -4.5, -3.5, 0.4], ['mango', 5.0, -4.0, 1.2], ['apple', -5.0, 4.0, 2.0],
+  ['spruce', 9.5, 2.0, 0.8], ['tree', -10, 0.5, 1.6], ['cherry', 4.0, 5.5, 2.7],
+  ['lantern', -2.6, -1.2, 0], ['lantern', 2.6, -1.2, 0], ['lantern', -2.6, 2.6, 0], ['lantern', 2.6, 2.6, 0],
+  ['well', 3.2, 1.0, 0], ['stall', -3.2, 1.4, 0.3], ['barrel', -2.0, 2.2, 0], ['barrel', 2.0, 2.2, 0],
+  ['campfire', 0, 3.4, 0], ['cart', -4.6, 0.2, 1.1], ['fence', -1.5, -2.6, 0], ['fence', 1.5, -2.6, 0],
+];
+
+let lobbyBuilt = false;
+
+async function buildLobbyProps(scene, cx, cz) {
+  if (lobbyBuilt) return;
+  lobbyBuilt = true;
+  const placed = [];
+  const built = await Promise.all(LOBBY_PROPS.map(async ([name, dx, dz, ry]) => {
+    try {
+      const model = await loadModel(name);
+      if (!model) return null;
+      const node = model.clone(true);
+      node.position.x += dx;
+      node.position.z += dz;
+      node.rotation.y = ry;
+      node.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      return node;
+    } catch {
+      return null;      // one missing prop is not a broken street
+    }
+  }));
+  for (const node of built) {
+    if (!node) continue;
+    placed.push(node);
+    scene.add(node);
+  }
+  if (typeof window !== 'undefined') window.__lobbyProps = placed.length;
+}
+
 /* A real glTF model for the companion, fetched once and reused. The primitive
    fox stays on screen until it lands, so nothing waits on a download. */
 let companionModel = null;
@@ -641,12 +683,13 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     group.position.set(x * U, lift, y * U);
   }
 
-  function draw(state, cam, now, peerList = []) {
+  function draw(state, cam, now, peerList = [], inLobby = false) {
     if (!state || !state.world) return;
     if (builtWorld !== state.world) buildWorld(state);
     resizeIfNeeded();
 
     const player = state.player;
+    if (!lobbyBuilt && inLobby) buildLobbyProps(scene, player.x * U, player.y * U);
     place(hero, player.x, player.y);
     hero.rotation.y = Math.atan2(player.facing.x, player.facing.y);
 
