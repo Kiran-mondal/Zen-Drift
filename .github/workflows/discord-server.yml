@@ -1,0 +1,42 @@
+name: Build the Discord server
+
+# Run by hand, once. The bot token lives in repository secrets and is never
+# printed: this repo is public, so a workflow log is public too.
+
+on:
+  workflow_dispatch:
+    inputs:
+      guild_id:
+        description: Discord server ID
+        required: true
+        default: "1391987641330831453"
+      create_webhooks:
+        description: Also create the GitHub webhooks (y/n)
+        required: false
+        default: "y"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the token is set
+        env:
+          TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Add DISCORD_BOT_TOKEN under Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          echo "token present"
+
+      - name: Build the server
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          GUILD_ID: ${{ inputs.guild_id }}
+        run: python3 scripts/build_discord_server.py
