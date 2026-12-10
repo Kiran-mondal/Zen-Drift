@@ -1507,9 +1507,9 @@ def create_app(
     # fine. A FileResponse with the media type set here does not go through that
     # path at all, so the models arrive even if the mount keeps misbehaving.
     ASSET_TYPES = {
-        ".glb": "model/gltf-binary",
+        ".glb": "application/octet-stream",
         ".gltf": "model/gltf+json",
-        ".png": "image/png",
+        ".png": "application/octet-stream",
         ".jpg": "image/jpeg",
         ".webp": "image/webp",
         ".svg": "image/svg+xml",
