@@ -2259,13 +2259,46 @@ body.beta .beta-door { display: none; }
 
 /* the frame rate: small, monospaced, out of the way */
 .hud .fps {
+  /* an icon and a number, in one row: the word FPS told nobody anything */
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #7f8ea3;
-  padding: 2px 6px;
+  padding: 3px 7px 3px 5px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.05);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+
+.hud .fps b {
+  font-weight: 700;
+  color: #cfe0f5;
+}
+
+.hud .fps .fps-bars {
+  width: 14px;
+  height: 12px;
+  flex: 0 0 14px;
+  display: block;
+}
+
+.hud .fps .fps-bars rect {
+  fill: rgba(150, 163, 189, 0.3);
+  transition: fill 0.25s linear;
+}
+
+/* one bar per step, lit green while the frame rate holds up */
+.hud .fps.good .b1,
+.hud .fps.good .b2,
+.hud .fps.good .b3 { fill: #58d97a; }
+.hud .fps.ok .b1,
+.hud .fps.ok .b2 { fill: #e8c14a; }
+.hud .fps.ok .b3 { fill: rgba(150, 163, 189, 0.3); }
+.hud .fps.poor .b1 { fill: #e2635a; }
+.hud .fps.poor .b2,
+.hud .fps.poor .b3 { fill: rgba(150, 163, 189, 0.3); }
 .event-item { margin: 0; }
 .event-item img {
   display: block;

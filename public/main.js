@@ -3491,7 +3491,15 @@ function frame(now) {
   if (!fpsSince) fpsSince = now;
   if (now - fpsSince >= 500) {
     const el = document.getElementById('fps');
-    if (el) el.textContent = `${Math.round((fpsFrames * 1000) / (now - fpsSince))} fps`;
+    const fps = Math.round((fpsFrames * 1000) / (now - fpsSince));
+    const num = document.getElementById('fpsNum');
+    if (num) num.textContent = String(fps);
+    if (el) {
+      el.classList.toggle('good', fps >= 50);
+      el.classList.toggle('ok', fps >= 30 && fps < 50);
+      el.classList.toggle('poor', fps < 30);
+      el.title = `${fps} frames per second`;
+    }
     fpsFrames = 0;
     fpsSince = now;
   }
