@@ -1,0 +1,6 @@
+# A dead tree: a bare trunk 3.2 m and three bare limbs. Nothing green on it.
+units("m")
+dead_trunk = revolve([(0.22,0.0),(0.17,1.0),(0.13,2.0),(0.10,3.2)]) | mat("deadwood", color=(0.44,0.36,0.26), roughness=1)
+dead_limb1 = cyl(0.06, 1.3) | rot(0, 52, 0) | move(0.45, 0, 2.7) | mat("deadwood", color=(0.42,0.34,0.24), roughness=1)
+dead_limb2 = cyl(0.05, 1.1) | rot(0, -48, 0) | move(-0.40, 0, 2.4) | mat("deadwood", color=(0.42,0.34,0.24), roughness=1)
+dead_limb3 = cyl(0.04, 0.9) | rot(40, 0, 0) | move(0, 0.35, 2.9) | mat("deadwood", color=(0.42,0.34,0.24), roughness=1)

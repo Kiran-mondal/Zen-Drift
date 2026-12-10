@@ -1,0 +1,8 @@
+# A ribcage half-buried in the sand: a spine, four ribs and a skull.
+units("m")
+bones_spine = cyl(0.06, 2.0, axis=x) | move(0, 0, 0.16) | mat("bone", color=(0.88,0.84,0.74), roughness=0.9)
+bones_rib1 = torus(0.40, 0.045) | rot(90, 0, 0) | move(-0.70, 0, 0.20) | mat("bone", color=(0.86,0.82,0.72), roughness=0.9)
+bones_rib2 = torus(0.46, 0.045) | rot(90, 0, 0) | move(-0.30, 0, 0.22) | mat("bone", color=(0.88,0.84,0.74), roughness=0.9)
+bones_rib3 = torus(0.44, 0.045) | rot(90, 0, 0) | move(0.12, 0, 0.21) | mat("bone", color=(0.85,0.81,0.71), roughness=0.9)
+bones_rib4 = torus(0.36, 0.045) | rot(90, 0, 0) | move(0.52, 0, 0.18) | mat("bone", color=(0.88,0.84,0.74), roughness=0.9)
+bones_skull = sphere(0.20) | scale(1.2, 0.9, 0.8) | move(1.10, 0, 0.16) | mat("bone", color=(0.90,0.86,0.76), roughness=0.9)

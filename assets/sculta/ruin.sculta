@@ -1,0 +1,7 @@
+# A sandstone ruin: three standing wall fragments, a fallen block and a pillar.
+units("m")
+ruin_wall1 = box(3.0, 0.60, 2.4) | move(-1.6, 0, 1.2) | flat() | mat("sandstone", color=(0.72,0.54,0.36), roughness=1)
+ruin_wall2 = box(2.2, 0.60, 1.6) | move(1.4, 0, 0.8) | flat() | mat("sandstone", color=(0.68,0.50,0.33), roughness=1)
+ruin_wall3 = box(0.60, 3.0, 2.0) | move(-3.2, 1.4, 1.0) | flat() | mat("sandstone", color=(0.74,0.56,0.37), roughness=1)
+ruin_block = box(1.2, 0.9, 0.7) | move(0.2, 1.6, 0.35) | flat() | mat("sandstone", color=(0.66,0.49,0.32), roughness=1)
+ruin_pillar = cyl(0.35, 2.6) | move(3.0, -1.0, 1.3) | flat() | mat("sandstone", color=(0.70,0.52,0.34), roughness=1)

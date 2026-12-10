@@ -1,0 +1,5 @@
+# A sandstone arch: two weathered legs and a curved top, 6 m tall and 7 m across.
+units("m")
+arch_leg_l = revolve([(0.75,0.0),(0.62,1.4),(0.55,2.6),(0.52,3.4)]) | move(-2.6, 0, 0) | flat() | mat("sandstone", color=(0.74,0.55,0.36), roughness=1)
+arch_leg_r = revolve([(0.75,0.0),(0.62,1.4),(0.55,2.6),(0.52,3.4)]) | move(2.6, 0, 0) | flat() | mat("sandstone", color=(0.70,0.52,0.34), roughness=1)
+arch_top = arc_tube(center=(0,0,3.4), rx=2.6, rz=2.6, start=0, end=180, r=0.52) | flat() | mat("sandstone", color=(0.76,0.58,0.38), roughness=1)
