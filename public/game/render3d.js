@@ -313,6 +313,9 @@ function peerTint(name) {
    Every model in public/models/, by name. The primitive figure stays on screen
    until its model has arrived, so nothing waits on a download and a missing file
    is a silent fallback rather than a blank screen. */
+/* What the device can afford. Filled in once the renderer knows what it is running on. */
+const QUALITY = { grass: 5200, shadow: 1024, pixelRatio: 1 };
+
 const MODEL_FILES = {
   hero: '/models/hero.glb',
   companion: '/models/companion-bird.glb',
@@ -431,7 +434,7 @@ function buildLobbyGround(group) {
   /* Grass, laid like a carpet: a scatter of small blades over the paving, thick
      enough that the ground reads as ground rather than as a grey floor. One
      instanced mesh, so a few thousand blades cost one draw call. */
-  const blades = 5200;
+  const blades = QUALITY.grass;
   const grass = new THREE.InstancedMesh(
     new THREE.ConeGeometry(0.055, 0.30, 4),
     new THREE.MeshStandardMaterial({ color: '#4f7a3a', roughness: 1 }),
@@ -607,6 +610,8 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
    sphere each - and they are what makes a day look like a day. */
 const skyBodies = { sun: null, moon: null };
 
+
+
 function buildSky() {
   const sun = new THREE.Mesh(
     new THREE.SphereGeometry(7, 20, 20),
@@ -716,6 +721,8 @@ function stepWeather(dt) {
   weather.points.geometry.attributes.position.needsUpdate = true;
 }
 
+  window.__scene = scene;   // debug hook: lets a probe name what is in the scene
+  window.__THREE = THREE;
   const hemi = new THREE.HemisphereLight('#a9c4e6', '#2a2418', 1.05);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe8c4', 1.15);
@@ -723,7 +730,7 @@ function stepWeather(dt) {
   // A shadow is what tells the eye a thing has depth. Without it every shape
   // looks pasted onto the ground, however many triangles it has.
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(QUALITY.shadow, QUALITY.shadow);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 120;
   sun.shadow.camera.left = -40;
@@ -736,6 +743,14 @@ function stepWeather(dt) {
   // difference on a phone without a GPU - and on a software renderer it is the
   // difference between a still picture and a moving one.
   const lowfx = typeof location !== 'undefined' && /(?:^|[?&])lowfx=1/.test(location.search);
+  // a phone is not a desktop: the same scene at the same settings ran at 3 FPS on a
+  // real handset. These are the three costs that matter, so they scale with the device
+  const smallScreen = typeof window !== 'undefined' &&
+    (Math.min(window.innerWidth, window.innerHeight) < 500 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  QUALITY.grass = smallScreen ? 1500 : 5200;
+  QUALITY.shadow = smallScreen ? 512 : 1024;
+  QUALITY.pixelRatio = lowfx ? 0.7 : smallScreen ? 1.25 : Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(QUALITY.pixelRatio);
   renderer.shadowMap.enabled = !lowfx;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   if (lowfx) {
@@ -1099,6 +1114,17 @@ function stepWeather(dt) {
     // --- the gate, which opens when the hero is strong enough
     const gate = (world.decor || []).find((p) => p.type === 'gate');
     if (gate) {
+      // The gate is a 3.2 x 2.6 slab of dark bars. When it lands beside the camp it
+      // reads as a brown crate the hero is standing against - which is what it looked
+      // like on the phone. It is pushed out until it is a landmark, not furniture.
+      const away = Math.hypot(gate.x - campX, gate.y - campY);
+      if (away < 14 / U) {
+        const dx = (gate.x - campX) || 1;
+        const dy = (gate.y - campY) || 1;
+        const len = Math.hypot(dx, dy) || 1;
+        gate.x = campX + (dx / len) * (14 / U);
+        gate.y = campY + (dy / len) * (14 / U);
+      }
       const bars = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.4), material('#2a2f3a'));
       bars.position.set(gate.x * U, 1.3, gate.y * U);
       worldGroup.add(bars);
@@ -1123,6 +1149,8 @@ function stepWeather(dt) {
 
     // --- chests, one figure each, so an opened lid can show
     for (const chest of world.chests || []) {
+      // a chest inside the camp reads as a crate someone left in the fire
+      if (Math.hypot(chest.x - campX, chest.y - campY) < clearR) continue;
       const figure = new THREE.Group();
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.34, 0.44), material('#8a5a2a'));
       box.position.y = 0.17;
@@ -1135,25 +1163,17 @@ function stepWeather(dt) {
       actors.add(figure);
     }
 
-    // --- the camp: a tent and a fire the hero wakes up beside
+    // --- the camp. One model carries the tent, the fire ring, the chairs and the
+    // table. The cone below is a fallback that stays hidden unless that model fails
+    // to arrive - the separate tent.glb that used to stand here was a second tent
+    // beside the first, and read as a brown crate the hero was leaning on.
     campTent = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 5), material('#2f5f8a'));
-    // same spot as the model, so the two never stand beside each other
     campTent.position.set(state.campX * U, 0.7, (state.campY - 2.6 / U) * U);
+    campTent.visible = false;
     actors.add(campTent);
 
-    // the modelled tent and fire replace the cone the moment they arrive; the
-    // cone stays as the fallback so a slow connection still shows a camp
     (async () => {
       try {
-        const tent = await loadModel('tent');
-        if (!tent) return;
-        const node = tent.clone(true);
-        node.position.set(state.campX * U, 0, state.campY * U);
-        node.rotation.y = Math.PI / 2;
-        worldGroup.add(node);
-        campTent.visible = false;
-        // the camp is one model now: tent, fire ring, chairs, table and a bedroll
-        // placed around the fire, so the pieces line up by construction
         const camp = await loadModel('camp').catch(() => null);
         if (camp) {
           const node = camp.clone(true);
@@ -1166,8 +1186,9 @@ function stepWeather(dt) {
           buildCampFlame(node.position.x, node.position.z);
         }
 
+        else campTent.visible = true;   // no model: the cone is the camp
       } catch {
-        /* no models: the cone camp stands, which is what it always did */
+        campTent.visible = true;
       }
     })();
     campLight = new THREE.PointLight('#ffb066', 2.2, 12, 2);
