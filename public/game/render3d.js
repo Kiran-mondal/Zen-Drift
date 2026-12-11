@@ -1263,9 +1263,13 @@ function stepWeather(dt) {
     const player = state.player;
     if (!lobbyBuilt && inLobby) buildLobbyProps(worldGroup, player.x * U, player.y * U);
     place(hero, player.x, player.y);
-    // In a run the hero faces where he is walking. In the lobby he faces the
-    // camera, because a lobby is a portrait and the back of a head is not one.
-    hero.rotation.y = inLobby ? lobbyOrbit + Math.PI + heroSpin : Math.atan2(player.facing.x, player.facing.y);
+    // Two separate turns, which is what was asked for: dragging the world moves the
+    // camera around a hero who keeps facing the same way - walk round him and you see
+    // his back, because that is what walking round someone does. Tapping him turns
+    // him and nothing else.
+    hero.rotation.y = inLobby
+      ? Math.PI + heroSpin                       // his own facing, camera-independent
+      : Math.atan2(player.facing.x, player.facing.y);
 
     // the walk cycle: a small bob and a swing, both from the engine's own timers
     const walk = Math.sin(player.walkPhase || 0);

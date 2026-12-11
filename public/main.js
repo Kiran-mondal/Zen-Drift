@@ -2,7 +2,7 @@
 
 import { createGame, step, serialize, revive, equipItemById, chestInReach } from '/game/engine/game.js';
 import { ITEMS, STARTER, itemById, SLOT_LABEL, slotOf } from '/game/engine/items.js';
-import { ABILITIES, nightNow, recallToCamp, sleepTillDawn } from '/game/engine/game.js';
+import { ABILITIES, nightNow, stateNow, recallToCamp, sleepTillDawn } from '/game/engine/game.js';
 import { PETS } from '/game/engine/pet.js';
 import { RANKS, POINTS, pointsFor, rankFor } from '/game/rank.js';
 import { THEMES, activeTheme, daysLeftLabel, petSkin, themeSummary } from '/game/engine/events.js';
@@ -2994,7 +2994,7 @@ document.getElementById('btnSleep')?.addEventListener('click', () => {
 function refreshNight() {
   const btn = document.getElementById('btnSleep');
   if (!btn) return;
-  btn.classList.toggle('hidden', !nightNow() || !running);
+  btn.classList.toggle('hidden', !nightNow(stateNow(game)) || !running);
 }
 el.btnBagClose.addEventListener('click', closeBag);
 

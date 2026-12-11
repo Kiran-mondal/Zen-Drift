@@ -34,6 +34,12 @@ import {
 } from './world.js';
 
 /** True between 19:00 and 05:00 - the hours when the wilds bite harder. */
+/** The clock the world runs on: real time, plus however many nights were slept. */
+export function stateNow(state) {
+  const offset = (state && state.clockOffset) || 0;
+  return new Date(Date.now() + offset);
+}
+
 export function nightNow(date = new Date()) {
   const hour = date.getHours();
   return hour >= 19 || hour < 5;
@@ -379,7 +385,7 @@ function gainXp(state, amount) {
 }
 
 function damagePlayer(state, amount, fromX, fromY) {
-  if (nightNow() && !state.rested) amount *= 1.35;
+  if (nightNow(stateNow(state)) && !state.rested) amount *= 1.35;
   const p = state.player;
   if (!p.alive || p.invuln > 0 || p.dodgeTimer > 0) return;
   p.hp -= amount;
@@ -470,9 +476,16 @@ export function abilityReady(state, id) {
 /** Send the hero home to camp. Returns what happened, so the UI can say it. */
 /** Sleep through the night: monsters hit normally again until the next dusk. */
 export function sleepTillDawn(state) {
-  if (!nightNow()) return { ok: false, reason: 'It is not night yet' };
+  if (!nightNow(stateNow(state))) return { ok: false, reason: 'It is not night yet' };
   if (state.rested) return { ok: false, reason: 'Already rested tonight' };
   state.rested = true;
+  // the night is a clock, not a wall: sleeping moves the world's own clock to 06:00
+  // so the sun actually comes up, whatever the hour is outside
+  const now = stateNow(state);
+  const morning = new Date(now);
+  morning.setHours(6, 0, 0, 0);
+  if (morning <= now) morning.setDate(morning.getDate() + 1);
+  state.clockOffset = (state.clockOffset || 0) + (morning - now);
   const p = state.player;
   p.hp = p.maxHp;
   addEvent(state, 'sleep', 'You sleep until dawn. The wilds calm.');
@@ -762,7 +775,7 @@ const CAMP_LIGHT = 210;
 
 function pushedByFire(state, monster, dt) {
   if (!state.campX && !state.campY) return false;
-  if (!nightNow() || state.rested) return false;
+  if (!nightNow(stateNow(state)) || state.rested) return false;
   const d = Math.hypot(monster.x - state.campX, monster.y - state.campY);
   if (d > CAMP_LIGHT) return false;
 
@@ -1079,7 +1092,7 @@ export function step(state, dt, input = {}) {
   // Walking into the camp at night starts the sleep: a few seconds of loading,
   // then dawn. Stepping out cancels it, so it is never forced.
   const campDist = Math.hypot(p.x - state.campX, p.y - state.campY);
-  if (nightNow() && !state.rested && campDist < CAMP_LIGHT * 0.55) {
+  if (nightNow(stateNow(state)) && !state.rested && campDist < CAMP_LIGHT * 0.55) {
     state.sleeping = (state.sleeping || 0) + dt;
     if (state.sleeping >= 3) {
       state.sleeping = 0;
