@@ -1826,7 +1826,20 @@ function renderLobbyPanel(kind) {
     for (const [label, value] of rows) {
       const li = document.createElement('li');
       li.className = 'modal-row';
-      li.innerHTML = `<div class="grow"><b>${label}</b><span>${value}</span></div>`;
+      const grow = document.createElement('div');
+      grow.className = 'grow';
+      const b = document.createElement('b');
+      b.textContent = label;
+      const span = document.createElement('span');
+      if (label === 'Account') {
+        // Trusted markup created in this file for account badge/icon.
+        span.innerHTML = value;
+      } else {
+        // Untrusted/user-controlled values must be inserted as text.
+        span.textContent = value;
+      }
+      grow.append(b, span);
+      li.append(grow);
       ul.append(li);
     }
     body.append(ul);
