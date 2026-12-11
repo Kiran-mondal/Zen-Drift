@@ -48,8 +48,8 @@ const CAM_BACK = 11;                // and how far behind
 
 // The lobby is about the character, not the map: the camera comes in close and
 // looks at the chest rather than the ground, so the hero fills the frame.
-const LOBBY_CAM_UP = 2.6;
-const LOBBY_CAM_BACK = 5.2;
+const LOBBY_CAM_UP = 2.25;
+const LOBBY_CAM_BACK = 4.55;
 const LOBBY_LOOK_AT = 1.05;
 
 // Ground reads as ground when the low tiles sit lower than the walkable ones.
@@ -854,6 +854,22 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
       bars.position.set(gate.x * U, 1.3, gate.y * U);
       worldGroup.add(bars);
       worldGroup.userData.gate = bars;
+
+      // the modelled gate stands beside the bars rather than replacing them: the
+      // bars are what the engine hides when the gate opens, and a model has no
+      // idea what "open" means
+      (async () => {
+        try {
+          const model = await loadModel('gate');
+          if (!model || buildToken !== worldBuildToken) return;
+          const node = model.clone(true);
+          node.position.set(gate.x * U, 0, gate.y * U);
+          node.rotation.y = Math.PI / 2;
+          worldGroup.add(node);
+        } catch {
+          /* no model: the bars stand on their own, as before */
+        }
+      })();
     }
 
     // --- chests, one figure each, so an opened lid can show
