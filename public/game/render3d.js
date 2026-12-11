@@ -749,8 +749,8 @@ function stepWeather(dt) {
   // real handset. These are the three costs that matter, so they scale with the device
   const smallScreen = typeof window !== 'undefined' &&
     (Math.min(window.innerWidth, window.innerHeight) < 500 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
-  QUALITY.grass = smallScreen ? 1500 : 5200;
-  QUALITY.shadow = smallScreen ? 512 : 1024;
+  QUALITY.grass = smallScreen ? 2600 : 5200;
+  QUALITY.shadow = smallScreen ? 768 : 1024;
   QUALITY.pixelRatio = lowfx ? 0.7 : smallScreen ? 1.25 : Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(QUALITY.pixelRatio);
   renderer.shadowMap.enabled = !lowfx;
@@ -893,6 +893,32 @@ function stepWeather(dt) {
 
   let worldBuildToken = 0;
 
+  /* --------------------------------------------------------- adaptive sharpness ---
+     The phone budget was set for a worst case, and the handset measured 47 FPS - so
+     there is headroom the player never sees. The pixel ratio follows the measured
+     frame rate instead: raise it while frames come easily, drop it the moment they
+     do not. The scene stays the same; only the resolution it is drawn at moves. */
+  let perfFrames = 0;
+  let perfSince = 0;
+  let perfRatio = QUALITY.pixelRatio;
+
+  function adaptQuality(now) {
+    if (!perfSince) { perfSince = now; return; }
+    perfFrames += 1;
+    if (now - perfSince < 1500) return;
+    const fps = (perfFrames * 1000) / (now - perfSince);
+    perfFrames = 0;
+    perfSince = now;
+    const max = Math.min(window.devicePixelRatio || 1, 2);
+    if (fps > 54 && perfRatio < max) {
+      perfRatio = Math.min(max, perfRatio + 0.15);
+      renderer.setPixelRatio(perfRatio);
+    } else if (fps < 40 && perfRatio > 0.7) {
+      perfRatio = Math.max(0.7, perfRatio - 0.15);
+      renderer.setPixelRatio(perfRatio);
+    }
+  }
+
   /* ------------------------------------------------------------ the camp fire ---
      The fire in the model is geometry: it cannot burn. These are the flames that
      move, and the light they throw - which is what makes the ground around a camp
@@ -958,12 +984,12 @@ function stepWeather(dt) {
       // 10.5 million triangles a frame was the real reason for 3 FPS. A phone only
       // dresses what it can actually see: the props near the hero, not the whole map.
       if (QUALITY.grass < 5200) {
-        const limit = 22 / U;                      // metres, in world units
+        const limit = 32 / U;                      // metres, in world units
         const near = props.filter((p) => Math.hypot(p.x - (campX || 0), p.y - (campY || 0)) < limit);
         if (near.length) props = near;
         // a hard cap as well: 22 metres of forest is still a few hundred trunks, and
         // the phone does not need every one of them to feel like a forest
-        const cap = type === 'tree' ? 90 : 40;
+        const cap = type === 'tree' ? 140 : 60;
         if (props.length > cap) props = props.slice(0, cap);
       }
       let model;
@@ -1248,6 +1274,7 @@ function stepWeather(dt) {
   }
 
   function draw(state, cam, now, peerList = [], inLobby = false) {
+    adaptQuality(now || performance.now());
     if (!state || !state.world) return;
     // the hour can turn while the game is open, so the sky is read every frame
     applySky();
