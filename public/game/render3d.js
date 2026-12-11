@@ -713,6 +713,35 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     }
   }
 
+  /* The chest body is modelled; the lid stays the primitive, because the lid is
+     what the engine animates when a chest opens. */
+  async function dressChests(world, token) {
+    const list = world.chests || [];
+    if (!list.length) return;
+    let model;
+    try {
+      model = await loadModel('chest');
+    } catch {
+      return;
+    }
+    if (!model || token !== worldBuildToken) return;
+    for (const chest of list) {
+      const figure = chests.get(chest.id ?? `${chest.x},${chest.y}`);
+      if (!figure) continue;
+      const node = model.clone(true);
+      node.position.set(chest.x * U, 0, chest.y * U);
+      node.rotation.y = (((chest.x * 13 + chest.y * 7) % 360) * Math.PI) / 180;
+      worldGroup.add(node);
+      // the primitive box was the body; hide it and keep the swinging lid
+      const body = figure.children.find((c) => c.isMesh && c.userData.lid !== true);
+      if (body) body.visible = false;
+      figure.userData.lid.visible = false;
+    }
+    if (typeof window !== 'undefined') {
+      window.__worldModels = { ...(window.__worldModels || {}), chest: list.length };
+    }
+  }
+
   function buildWorld(state) {
     clearGroup(worldGroup);
     const world = state.world;
@@ -815,6 +844,8 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
       else dressProps(byType, propMeshes, buildToken);
     };
     buildProps();
+
+    dressChests(world, buildToken);
 
     // --- the gate, which opens when the hero is strong enough
     const gate = (world.decor || []).find((p) => p.type === 'gate');
