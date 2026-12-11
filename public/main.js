@@ -3446,6 +3446,14 @@ function frame(now) {
   }
 
   requestAnimationFrame(frame);
+
+/* The app shell is cached so a second visit opens instantly, and the phone can add
+   ZenDrift to its home screen and run it full screen like an installed app. */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* private mode, or no https */ });
+  });
+}
 }
 
 /* ---------------------------------------------------------------- buttons */
