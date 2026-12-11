@@ -597,7 +597,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b1220');
-  scene.fog = new THREE.Fog('#0b1220', 30, 78);
+  scene.fog = new THREE.Fog('#0b1220', 20, 62);
 
   const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 400);
   camera.position.set(0, CAM_UP, CAM_BACK);
@@ -773,6 +773,7 @@ function stepWeather(dt) {
      hero, and he turns with it so he always faces the player; a click on him or
      on the pet spins that one on its own axis. */
   let lobbyOrbit = 0;
+  let cameraMode = 'tp';   // 'tp' over the shoulder, 'fp' at the eye
   let heroSpin = 0;
   let heroSpinVel = 0;
   let dragging = false;
@@ -1303,6 +1304,8 @@ function stepWeather(dt) {
     hero.rotation.y = inLobby
       ? Math.PI + heroSpin                       // his own facing, camera-independent
       : Math.atan2(player.facing.x, player.facing.y);
+    // in first person the camera is inside his head, so he is not drawn at all
+    hero.visible = inLobby || cameraMode !== 'fp';
 
     // the walk cycle: a small bob and a swing, both from the engine's own timers
     const walk = Math.sin(player.walkPhase || 0);
@@ -1500,16 +1503,29 @@ function stepWeather(dt) {
     const targetZ = player.y * U;
     const ease = first ? 1 : 0.12;
     first = false;
-    const camUp = inLobby ? LOBBY_CAM_UP : CAM_UP;
-    const camBack = inLobby ? LOBBY_CAM_BACK : CAM_BACK;
-    const lookAt = inLobby ? LOBBY_LOOK_AT : 0.9;
+    // FP and TP: the two the player already knows from every shooting game. TP sits
+    // over the shoulder, FP sits at the eye. The hero is hidden in FP, because a
+    // camera inside a head sees the inside of a head.
+    const fp = !inLobby && cameraMode === 'fp';
+    const camUp = inLobby ? LOBBY_CAM_UP : fp ? 1.62 : 2.15;
+    const camBack = inLobby ? LOBBY_CAM_BACK : fp ? 0.12 : 3.4;
+    // In first person the camera sits at the eye and looks level down the facing, not
+    // down at the hero's feet - looking at his own boots is what made FP show grass.
+    const lookAt = inLobby ? LOBBY_LOOK_AT : fp ? camUp : 0.9;
     // in the lobby the view can be turned right round the hero
     const camX = inLobby ? targetX + Math.sin(lobbyOrbit) * camBack : targetX;
     const camZ = inLobby ? targetZ + Math.cos(lobbyOrbit) * camBack : targetZ + camBack;
     camera.position.x += (camX - camera.position.x) * ease;
     camera.position.z += (camZ - camera.position.z) * ease;
     camera.position.y += (camUp - camera.position.y) * ease;
-    camera.lookAt(targetX, lookAt, targetZ);
+    // in first person the eye looks forward along the facing, ten metres out
+    if (fp) {
+      const fx = Math.sin(Math.atan2(player.facing.x, player.facing.y));
+      const fz = Math.cos(Math.atan2(player.facing.x, player.facing.y));
+      camera.lookAt(targetX + fx * 10, lookAt, targetZ + fz * 10);
+    } else {
+      camera.lookAt(targetX, lookAt, targetZ);
+    }
 
     // the spin a tap starts, easing to a stop
     if (heroSpinVel !== 0) {
@@ -1537,6 +1553,8 @@ function stepWeather(dt) {
     resize,
     draw,
     setWeather,
+    setCameraMode(mode) { cameraMode = mode === 'fp' ? 'fp' : 'tp'; },
+    getCameraMode() { return cameraMode; },
     dispose() {
       renderer.dispose();
       clearGroup(worldGroup);

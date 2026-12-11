@@ -2953,6 +2953,25 @@ document.getElementById('btnFullscreenLobby')?.addEventListener('click', () => {
 });
 
 const btnFullscreen = document.getElementById('btnFullscreen');
+
+/* FP and TP. The choice is remembered, because a player picks one and keeps it. */
+const btnCamera = document.getElementById('btnCamera');
+function applyCameraMode(mode) {
+  renderer3d?.setCameraMode?.(mode);
+  if (btnCamera) {
+    btnCamera.title = mode === 'fp' ? 'Over the shoulder (C)' : 'First person (C)';
+    btnCamera.classList.toggle('on', mode === 'fp');
+  }
+}
+let cameraMode = 'tp';
+try { cameraMode = localStorage.getItem('zendrift.camera') || 'tp'; } catch { /* private mode */ }
+btnCamera?.addEventListener('click', () => {
+  cameraMode = cameraMode === 'fp' ? 'tp' : 'fp';
+  applyCameraMode(cameraMode);
+  try { localStorage.setItem('zendrift.camera', cameraMode); } catch { /* private mode */ }
+});
+// the choice a player made last time is applied before the first run, not after
+applyCameraMode(cameraMode);
 function refreshFullscreenLabel() {
   if (!btnFullscreen) return;
   const on = !!document.fullscreenElement;
