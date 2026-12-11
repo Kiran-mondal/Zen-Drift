@@ -77,6 +77,8 @@ const PROP_PARTS = {
   emberrock: [{ shape: 'dodeca', r: 0.45, y: 0.28, colour: '#7a3a2a', emissive: '#3a1208' }],
 };
 
+const MONSTER_MODEL = { slime: 'slime' };   // the only kind with a model so far
+
 const MONSTER_LOOK = {
   slime: { shape: 'blob', colour: '#5ecf8a' },
   wolf: { shape: 'beast', colour: '#8b8f98' },
@@ -973,6 +975,25 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         figure = monsterFigure(monster.type);
         monsters.set(monster.id, figure);
         actors.add(figure);
+
+        // Only the slime has a model on the shelf. The other five kinds - wolf,
+        // skeleton, golem, wraith, warden - are still built from primitives, and
+        // no amount of wiring changes that: they need modelling first.
+        const modelName = MONSTER_MODEL[monster.type];
+        if (modelName) {
+          const target = figure;
+          loadModel(modelName)
+            .then((model) => {
+              if (!model || target.userData.modelAdded) return;
+              const node = model.clone(true);
+              target.add(node);
+              for (const child of target.children) {
+                if (child !== node) child.visible = false;
+              }
+              target.userData.modelAdded = true;
+            })
+            .catch(() => { /* the primitive monster stands, as before */ });
+        }
       }
       figure.visible = !monster.dead;
       if (monster.dead) continue;
