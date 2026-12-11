@@ -38,7 +38,7 @@ const THREE = await (async () => {
   }
 })();
 
-import { TILE, T, MAP_W, MAP_H } from './engine/world.js';
+import { TILE, T, MAP_W, MAP_H, circleBlocked } from './engine/world.js';
 import { PALETTE } from './render.js';
 import { PETS } from './engine/pet.js';
 
@@ -894,6 +894,39 @@ function stepWeather(dt) {
 
   let worldBuildToken = 0;
 
+  /* ------------------------------------------------------------- (খ) FP hands ---
+     A first-person camera with no hands is a floating eye. This is the weapon the
+     hero is holding, drawn where a hand would be: bottom right, tilted, catching the
+     light. It belongs to the camera, so it never lags behind the view. */
+  let fpArms = null;
+
+  function buildFpArms() {
+    const group = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({ color: '#cfd8e6', metalness: 0.75, roughness: 0.35 });
+    const grip = new THREE.MeshStandardMaterial({ color: '#5b3a22', roughness: 0.9 });
+
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.72, 0.012), steel);
+    blade.position.set(0, 0.36, 0);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.022, 0.026), steel);
+    const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.035), grip);
+    hilt.position.set(0, -0.09, 0);
+    const hand = new THREE.Mesh(
+      new THREE.BoxGeometry(0.075, 0.11, 0.075),
+      new THREE.MeshStandardMaterial({ color: '#c99a72', roughness: 0.85 }),
+    );
+    hand.position.set(0, -0.18, 0.01);
+
+    group.add(blade, guard, hilt, hand);
+    group.position.set(0.34, -0.34, -0.58);   // bottom right of the view
+    group.rotation.set(-0.75, -0.3, 0.45);    // tilted, the way a hand holds a blade
+    group.scale.setScalar(0.55);              // a hand's length, not a billboard
+    group.visible = false;
+    camera.add(group);
+    scene.add(camera);                        // a camera's children need it in the graph
+    fpArms = group;
+    return group;
+  }
+
   /* --------------------------------------------------------- adaptive sharpness ---
      The phone budget was set for a worst case, and the handset measured 47 FPS - so
      there is headroom the player never sees. The pixel ratio follows the measured
@@ -1513,8 +1546,23 @@ function stepWeather(dt) {
     // down at the hero's feet - looking at his own boots is what made FP show grass.
     const lookAt = inLobby ? LOBBY_LOOK_AT : fp ? camUp : 0.9;
     // in the lobby the view can be turned right round the hero
+    // (ক) the camera pulls in when something is between it and the hero. Without
+    // this it sits inside a tree trunk, which is what the last screenshot showed.
+    let back = camBack;
+    if (!inLobby && !fp) {
+      const steps = 7;
+      for (let i = 1; i <= steps; i += 1) {
+        const d = (camBack * i) / steps;
+        const wx = targetX;
+        const wz = targetZ + d;
+        if (circleBlocked(state.world, wx / U, wz / U, 0.45)) {
+          back = Math.max(0.6, (camBack * (i - 1)) / steps);
+          break;
+        }
+      }
+    }
     const camX = inLobby ? targetX + Math.sin(lobbyOrbit) * camBack : targetX;
-    const camZ = inLobby ? targetZ + Math.cos(lobbyOrbit) * camBack : targetZ + camBack;
+    const camZ = inLobby ? targetZ + Math.cos(lobbyOrbit) * camBack : targetZ + back;
     camera.position.x += (camX - camera.position.x) * ease;
     camera.position.z += (camZ - camera.position.z) * ease;
     camera.position.y += (camUp - camera.position.y) * ease;
@@ -1553,7 +1601,11 @@ function stepWeather(dt) {
     resize,
     draw,
     setWeather,
-    setCameraMode(mode) { cameraMode = mode === 'fp' ? 'fp' : 'tp'; },
+    setCameraMode(mode) {
+      cameraMode = mode === 'fp' ? 'fp' : 'tp';
+      if (!fpArms) buildFpArms();
+      if (fpArms) fpArms.visible = cameraMode === 'fp';
+    },
     getCameraMode() { return cameraMode; },
     dispose() {
       renderer.dispose();
