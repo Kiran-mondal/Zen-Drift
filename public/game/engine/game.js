@@ -30,6 +30,7 @@ import {
   findOpenSpot,
   regionAt,
   TILE,
+  T,
 } from './world.js';
 
 /** True between 19:00 and 05:00 - the hours when the wilds bite harder. */
@@ -131,6 +132,26 @@ export function createGame({ seed = 1, save = null, gender = 'm', petId = 'fox' 
   state.campX = spawnPoint.x;
   state.campY = spawnPoint.y;
 
+  /* The camp is a clearing in the grassland. Filtering spawn candidates for pure
+     grass found nowhere on this map - every seed fell back to the default start,
+     which sits where the desert, the lake and the plains meet. So the clearing is
+     painted instead: everything within nine tiles of the camp becomes grass. A camp
+     with sand on one side and water on the other is not a camp, it is a border. */
+  {
+    const ctx = Math.floor(spawnPoint.x / TILE);
+    const cty = Math.floor(spawnPoint.y / TILE);
+    const R = 9;
+    for (let oy = -R; oy <= R; oy += 1) {
+      for (let ox = -R; ox <= R; ox += 1) {
+        if (ox * ox + oy * oy > R * R) continue;          // a disc, not a square
+        const tx = ctx + ox;
+        const ty = cty + oy;
+        if (tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1) continue;
+        world.tiles[ty * MAP_W + tx] = T.GRASS;
+      }
+    }
+  }
+
   state.wildlife = (world.wildlife || []).map((w) => ({
     ...w,
     r: 8,
@@ -211,6 +232,7 @@ function pickSpawn(world, seed = 1) {
     if (Math.hypot(x - arena.cx, y - arena.cy) < arena.r + 8) continue;
     const spot = findOpenSpot(world, x * TILE, y * TILE, 14);
     if (!spot || !spot.x || !spot.y) continue;
+
 
     // a spawn with room around it: the hero must be able to walk out of it, and
     // an arrow from a few tiles away must have a clear line to arrive
