@@ -1365,10 +1365,11 @@ function renderLobbyPanel(kind) {
       head.textContent = title;
       body.append(head);
       const ul = document.createElement('ul');
+      ul.className = 'shelf';
       const ids = data.inventory.filter((id) => itemById(id) && itemById(id).slot === slotOf(slot));
       if (!ids.length) {
         const li = document.createElement('li');
-        li.className = 'modal-row';
+        li.className = 'modal-row empty';
         li.innerHTML = '<span>Nothing yet — chests and the store fill this.</span>';
         ul.append(li);
       }

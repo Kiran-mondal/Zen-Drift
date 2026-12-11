@@ -373,9 +373,43 @@ body {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
+  /* a shelf, not a receipt: the picture is the thing you pick */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 8px;
+}
+
+.bag-list li {
   flex-direction: column;
-  gap: 6px;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 5px;
+  padding: 9px 5px 7px;
+  min-height: 104px;
+}
+
+.bag-list .bag-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* the description is not needed in a tile; the name is enough to tell two apart */
+.bag-list .who span,
+.bag-list .bag-meta span {
+  display: none;
+}
+
+.bag-list .who b,
+.bag-list .bag-meta b {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.bag-list button {
+  margin-top: auto;
+  width: 100%;
+  padding: 3px 4px;
+  font-size: 10px;
 }
 
 .bag-list li {
@@ -1357,6 +1391,11 @@ kbd {
   border-color: var(--accent, #ff9a5c);
   background: rgba(20, 26, 36, 0.86);
   transform: translateX(2px);
+  /* the glow sits behind the button, thrown to the left where the rail meets the
+     street, so it reads as light coming from behind rather than a border */
+  box-shadow:
+    -14px 0 28px -10px var(--accent, #ff9a5c),
+    0 0 18px -6px var(--accent, #ff9a5c);
 }
 
 .rail-icon {
@@ -1832,6 +1871,64 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* The lobby's loadout is a shelf of pictures, not a list of rows: the tile is the
+   thing you press, and the picture tells you what it is faster than the name. */
+.modal-body ul.shelf {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+}
+
+.modal-body ul.shelf .modal-row {
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 4px;
+  min-height: 108px;
+  padding: 9px 5px 7px;
+}
+
+.modal-body ul.modal-body ul.shelf .modal-row .grow {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.modal-body ul.modal-body ul.shelf .modal-row .grow b {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.modal-body ul.modal-body ul.shelf .modal-row .grow span {
+  display: none;
+}
+
+.modal-body ul.modal-body ul.shelf .modal-row .bag-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.modal-body ul.modal-body ul.shelf .modal-row button {
+  margin-top: auto;
+  width: 100%;
+  padding: 3px 4px;
+  font-size: 10px;
+}
+
+/* an empty shelf says so in one quiet line across the whole width, not in a
+   narrow tile with the sentence wrapped four times */
+.modal-body ul.shelf .modal-row.empty {
+  grid-column: 1 / -1;
+  min-height: 0;
+  flex-direction: row;
+  justify-content: center;
+  padding: 14px 10px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .modal-row {
