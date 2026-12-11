@@ -29,6 +29,7 @@
   <a href="https://zendrift.quarry.dpdns.org/"><img alt="Play on the ZenDrift site" src="https://img.shields.io/badge/PLAY-ZENDRIFT%20SITE-ff9a5c?style=for-the-badge" /></a>
   <a href="https://t.me/ZenDrift_bot"><img alt="Play in Telegram" src="https://img.shields.io/badge/PLAY-TELEGRAM-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" /></a>
   <a href="https://noval-network.vercel.app/"><img alt="Play on Noval Network" src="https://img.shields.io/badge/PLAY-NOVAL%20NETWORK-6ee08a?style=for-the-badge" /></a>
+  <a href="https://discord.gg/5Gk6AjnQVw"><img alt="Join the ZenDrift Discord" src="https://img.shields.io/badge/JOIN-DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white" /></a>
 </p>
 
 <p align="center">
