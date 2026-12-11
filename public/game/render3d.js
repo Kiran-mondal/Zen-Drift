@@ -874,6 +874,27 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     campTent = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 5), material('#2f5f8a'));
     campTent.position.set(state.campX * U, 0.7, state.campY * U);
     actors.add(campTent);
+
+    // the modelled tent and fire replace the cone the moment they arrive; the
+    // cone stays as the fallback so a slow connection still shows a camp
+    (async () => {
+      try {
+        const tent = await loadModel('tent');
+        if (!tent) return;
+        const node = tent.clone(true);
+        node.position.set(state.campX * U, 0, state.campY * U);
+        node.rotation.y = Math.PI / 2;
+        worldGroup.add(node);
+        campTent.visible = false;
+        const fire = await loadModel('campfire');
+        if (!fire) return;
+        const flame = fire.clone(true);
+        flame.position.set(state.campX * U + 1.4, 0, state.campY * U + 0.6);
+        worldGroup.add(flame);
+      } catch {
+        /* no models: the cone camp stands, which is what it always did */
+      }
+    })();
     campLight = new THREE.PointLight('#ffb066', 2.2, 12, 2);
     campLight.position.set(state.campX * U, 0.8, state.campY * U);
     scene.add(campLight);
