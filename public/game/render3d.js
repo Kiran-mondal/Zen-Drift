@@ -77,7 +77,14 @@ const PROP_PARTS = {
   emberrock: [{ shape: 'dodeca', r: 0.45, y: 0.28, colour: '#7a3a2a', emissive: '#3a1208' }],
 };
 
-const MONSTER_MODEL = { slime: 'slime' };   // the only kind with a model so far
+const MONSTER_MODEL = {
+  slime: 'slime',
+  wolf: 'wolf',
+  skeleton: 'skeleton',
+  golem: 'golem',
+  wraith: 'wraith',
+  warden: 'warden',
+};
 
 const MONSTER_LOOK = {
   slime: { shape: 'blob', colour: '#5ecf8a' },
