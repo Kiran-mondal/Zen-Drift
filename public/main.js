@@ -3363,13 +3363,17 @@ function updateHealButton() {
   const order = ['bandage', 'potion', 'elixir'];
   const ready = order.find((id) => (bag[id] || 0) > 0 && (cds[id] || 0) <= 0);
   const hurt = p.hp < p.maxHp || (game.pet && game.pet.down <= 0 && game.pet.hp < game.pet.maxHp);
-  const label = el.btnHeal.querySelector('.label') || el.btnHeal;
+  // the button is an icon; the word lives in the title, the state on the key line
+  const label = el.btnHeal.querySelector('.key') || el.btnHeal;
+  let word;
   if (!ready) {
     const left = order.reduce((n, id) => n + (bag[id] || 0), 0);
-    label.textContent = left ? 'Wait' : 'None';
+    word = left ? 'Wait' : 'None';
   } else {
-    label.textContent = ready === 'bandage' ? 'Bandage' : ready === 'potion' ? 'Potion' : 'Elixir';
+    word = ready === 'bandage' ? 'Bandage' : ready === 'potion' ? 'Potion' : 'Elixir';
   }
+  label.textContent = word;
+  el.btnHeal.title = `Heal — ${word} (Q)`;
   el.btnHeal.classList.toggle('blocked', !hurt || !ready);
 }
 
@@ -3385,12 +3389,14 @@ function updateSkillButtons() {
     const locked = level < ability.unlock;
     node.classList.toggle('locked', locked);
     node.classList.toggle('cooling', !locked && left > 0);
-    const label = node.querySelector('.label') || node;
-    label.textContent = locked
+    const label = node.querySelector('.key') || node;
+    const state = locked
       ? `Lv${ability.unlock}`
       : left > 0
         ? `${Math.ceil(left)}s`
         : ability.name;
+    label.textContent = state;
+    node.title = `${ability.name} — ${state}`;
   }
 }
 

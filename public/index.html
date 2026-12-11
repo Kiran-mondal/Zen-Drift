@@ -119,6 +119,26 @@
 </script>
 </head>
   <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 15v5h-5"/><path d="M4 4l6 6"/><path d="M20 20l-6-6"/></symbol>
+    <symbol id="i-camp" viewBox="0 0 24 24"><path d="M12 4 4 20h16L12 4Z"/><path d="M12 12v8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14a8 8 0 1 1-9-11 6.5 6.5 0 0 0 9 11Z"/></symbol>
+    <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14 3h7v7L11 20l-3-3L18 7"/><path d="M5 19l3 3"/><path d="M3 17l4 4"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6"/><path d="M13 11V4a2 2 0 0 1 4 0v8"/><path d="M17 12a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-3a2 2 0 0 1 4 0"/></symbol>
+    <symbol id="i-dodge" viewBox="0 0 24 24"><path d="M4 12h9"/><path d="M10 6l6 6-6 6"/><path d="M19 5v14"/></symbol>
+    <symbol id="i-potion" viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v5L6 17a3 3 0 0 0 3 4h6a3 3 0 0 0 3-4l-4-9V3"/><path d="M7.5 14h9"/></symbol>
+    <symbol id="i-whirl" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7 5"/><path d="M4 4v5h5"/></symbol>
+    <symbol id="i-nova" viewBox="0 0 24 24"><path d="M12 3v4"/><path d="M12 17v4"/><path d="M3 12h4"/><path d="M17 12h4"/><path d="M6 6l3 3"/><path d="M15 15l3 3"/><path d="M18 6l-3 3"/><path d="M9 15l-3 3"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M3 12h18"/><path d="M9 6l3-3 3 3"/><path d="M9 18l3 3 3-3"/><path d="M6 9l-3 3 3 3"/><path d="M18 9l3 3-3 3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6"/><path d="M4 4v5h5"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="M14 6l4 4"/></symbol>
+  </defs>
+</svg>
+
     <canvas id="stage" aria-label="ZenDrift game world"></canvas>
 
     <!-- The 3D view gets its own canvas: a canvas keeps one context type for
@@ -133,10 +153,10 @@
           <span class="region" id="region">Greenreach</span>
           <span class="live" id="live" title="Realtime: connecting">live</span>
           <span class="fps" id="fps" title="Frames per second">— fps</span>
-          <button class="bag-btn" id="btnBag" type="button" title="Bag (I)">Bag</button>
-          <button class="bag-btn" id="btnFullscreen" type="button" title="Fullscreen">Full</button>
-          <button class="bag-btn" id="btnRecall" type="button" title="Back to camp (R)">Camp</button>
-          <button class="bag-btn hidden" id="btnSleep" type="button" title="Sleep until dawn">Sleep</button>
+          <button class="bag-btn" id="btnBag" type="button" title="Bag (I)" aria-label="Bag"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="#i-bag"/></svg></button>
+          <button class="bag-btn" id="btnFullscreen" type="button" title="Fullscreen" aria-label="Fullscreen"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="#i-expand"/></svg></button>
+          <button class="bag-btn" id="btnRecall" type="button" title="Back to camp (R)" aria-label="Back to camp"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="#i-camp"/></svg></button>
+          <button class="bag-btn hidden" id="btnSleep" type="button" title="Sleep until dawn" aria-label="Sleep until dawn"><svg class="ico" width="24" height="24" aria-hidden="true"><use href="#i-moon"/></svg></button>
         </div>
         <div class="bar hp"><i id="hpFill"></i><span id="hpText">100 / 100</span></div>
         <div class="bar xp"><i id="xpFill"></i></div>
@@ -168,16 +188,16 @@
 
     <div class="touch hidden" id="touch">
       <div class="stick" id="stick" data-control="stick"><i class="knob" id="knob"></i><span class="key">WASD</span></div>
-      <button class="rbtn attack" id="btnAttack" data-control="attack" type="button"><span class="label">Attack</span><span class="key">J</span></button>
-      <button class="rbtn open hidden" id="btnInteract" type="button"><span class="label">Open</span><span class="key">E</span></button>
-      <button class="rbtn dodge" id="btnDodge" data-control="dodge" type="button"><span class="label">Dodge</span><span class="key">Shift</span></button>
-      <button class="rbtn potion heal" id="btnHeal" data-control="heal" type="button"><span class="label">Heal</span><span class="key">Q</span></button>
-      <button class="rbtn skill" id="btnSkill1" data-control="skill1" type="button"><span class="label">Whirl</span><span class="key">1</span></button>
-      <button class="rbtn skill" id="btnSkill2" data-control="skill2" type="button"><span class="label">Nova</span><span class="key">2</span></button>
-      <button class="layout-btn" id="btnLayout" type="button">Move buttons</button>
-      <button class="layout-btn done hidden" id="btnLayoutDone" type="button">Done</button>
-      <button class="layout-btn reset hidden" id="btnLayoutReset" type="button">Reset</button>
-      <button class="layout-btn view3d" id="btnView3d" type="button">3D: off</button>
+      <button class="rbtn attack" id="btnAttack" data-control="attack" type="button"><svg class="ico" width="30" height="30" aria-hidden="true"><use href="#i-sword"/></svg><span class="key">J</span></button>
+      <button class="rbtn open hidden" id="btnInteract" type="button"><svg class="ico" width="30" height="30" aria-hidden="true"><use href="#i-hand"/></svg><span class="key">E</span></button>
+      <button class="rbtn dodge" id="btnDodge" data-control="dodge" type="button"><svg class="ico" width="30" height="30" aria-hidden="true"><use href="#i-dodge"/></svg><span class="key">Shift</span></button>
+      <button class="rbtn potion heal" id="btnHeal" data-control="heal" type="button"><svg class="ico" width="30" height="30" aria-hidden="true"><use href="#i-potion"/></svg><span class="key">Q</span></button>
+      <button class="rbtn skill" id="btnSkill1" data-control="skill1" type="button"><svg class="ico" width="30" height="30" aria-hidden="true"><use href="#i-whirl"/></svg><span class="key">1</span></button>
+      <button class="rbtn skill" id="btnSkill2" data-control="skill2" type="button"><svg class="ico" width="30" height="30" aria-hidden="true"><use href="#i-nova"/></svg><span class="key">2</span></button>
+      <button class="layout-btn" id="btnLayout" type="button" aria-label="Move buttons" title="Move buttons"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-move"/></svg></button>
+      <button class="layout-btn done hidden" id="btnLayoutDone" type="button" aria-label="Done" title="Done"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-check"/></svg></button>
+      <button class="layout-btn reset hidden" id="btnLayoutReset" type="button" aria-label="Reset" title="Reset"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-reset"/></svg></button>
+      <button class="layout-btn view3d" id="btnView3d" type="button" aria-label="3D view" title="3D view"><svg class="ico" width="22" height="22" aria-hidden="true"><use href="#i-cube"/></svg></button>
     </div>
 
     <!-- Compatibility shim: an older cached script looks for these two
@@ -334,13 +354,13 @@
               <b id="lobbyName">Wanderer</b>
               <span id="lobbyDetail">level 1 · 0 gold</span>
             </div>
-            <button class="ghost small" id="btnRename" type="button">Rename</button>
+            <button class="ghost small" id="btnRename" type="button" aria-label="Rename" title="Rename"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="#i-pencil"/></svg></button>
           </div>
           <div class="lobby-purse">
             <div class="purse-chip" id="purseGold">🪙 0</div>
             <div class="purse-chip" id="purseLevel">LV 1</div>
-            <button class="ghost small" id="btnView3dLobby" type="button" title="3D view">3D</button>
-            <button class="ghost small" id="btnFullscreenLobby" type="button" title="Fullscreen">⛶</button>
+            <button class="ghost small" id="btnView3dLobby" type="button" title="3D view" aria-label="3D view"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="#i-cube"/></svg></button>
+            <button class="ghost small" id="btnFullscreenLobby" type="button" title="Fullscreen" aria-label="Fullscreen"><svg class="ico" width="16" height="16" aria-hidden="true"><use href="#i-expand"/></svg></button>
           </div>
         </header>
 

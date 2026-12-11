@@ -2524,3 +2524,54 @@ body.beta .beta-door { display: none; }
 }
 .about-q { margin: 10px 0 2px; font-weight: 600; color: #dfe8f4; }
 .about-a { margin: 0 0 8px; }
+
+/* ------------------------------------------------------------------ icons ---
+   Every button on the game screen is a picture now, not a word. The word is still
+   there for a screen reader, in aria-label, and the key hint still prints under the
+   fight buttons - a player learns "J" long before they learn a shape. */
+.ico {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+  pointer-events: none;
+}
+
+.bag-btn {
+  width: 32px;
+  height: 32px;
+  /* the row is a flex container, so the square has to refuse to shrink or it
+     ends up 19px wide with the icon hanging out of it */
+  flex: 0 0 auto;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.bag-btn svg { width: 17px; height: 17px; }
+
+.rbtn svg { opacity: 0.95; }
+
+.rbtn .key {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+  margin-top: 1px;
+}
+
+.layout-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.layout-btn svg { width: 20px; height: 20px; }
+
+button > svg { pointer-events: none; }
+
+.ghost.small svg, .login-full svg { width: 16px; height: 16px; }
