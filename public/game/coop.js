@@ -167,11 +167,13 @@ export function createCoop(options = {}) {
       if (stopped) return;
       attempts += 1;
       if (attempts > 4) {
-        // this host has no socket: stay solo, silently
+        // this host has no socket: stay solo, and say so once. A panel that
+        // waits forever looks like a room that is about to appear.
         stopped = true;
         code = '';
         peers.clear();
         setPeers();
+        onNotice('No co-op host answered — the game plays the same alone');
         return;
       }
       setTimeout(open, Math.min(8000, 500 * 2 ** attempts));

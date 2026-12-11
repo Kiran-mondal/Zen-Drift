@@ -1738,13 +1738,14 @@ function renderLobbyPanel(kind) {
     });
     body.append(open);
 
-    if (coopNotice) {
-      const status = document.createElement('p');
-      status.className = 'modal-note';
-      status.id = 'coopStatus';
-      status.textContent = coopNotice;
-      body.append(status);
-    }
+    // The status line is always here, so a notice that arrives later has
+    // somewhere to land: a socket that never answers reports back after its
+    // last retry, which can be a few seconds after this panel was drawn.
+    const status = document.createElement('p');
+    status.className = 'modal-note';
+    status.id = 'coopStatus';
+    status.textContent = coopNotice || 'Waiting for a room…';
+    body.append(status);
     return;
   }
 }
