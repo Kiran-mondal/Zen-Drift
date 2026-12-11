@@ -724,6 +724,7 @@ function stepWeather(dt) {
   window.__scene = scene;   // debug hook: lets a probe name what is in the scene
   window.__THREE = THREE;
   window.__renderer = renderer;   // debug hook: draw calls and triangles
+  window.__camera = camera;       // debug hook: where the view is pointing
   const hemi = new THREE.HemisphereLight('#a9c4e6', '#2a2418', 1.05);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe8c4', 1.15);
@@ -800,9 +801,14 @@ function stepWeather(dt) {
 
   let petFigureObj = null;
 
+  /* Only real controls block a drag. It used to block anything inside .panel or
+     .card, and the lobby's own containers are those - so a drag across the empty
+     part of the screen was thrown away and every press read as a tap, which spun
+     the hero a little instead of turning the world. */
   function onUiTarget(target) {
-  return !!(target && target.closest && target.closest('button, a, input, textarea, select, .tab, .panel, .card, #screenTitle .lobby-tab'));
-}
+    if (!target || !target.closest) return false;
+    return !!target.closest('button, a, input, textarea, select, [role="button"], .rail-btn, .dock-btn, .rank-next, .start');
+  }
 
   document.addEventListener('pointerdown', (event) => {
     if (!inLobbyNow() || onUiTarget(event.target)) return;
