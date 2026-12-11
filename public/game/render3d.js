@@ -678,6 +678,41 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
   let worldBuildToken = 0;
 
+  /* ----------------------------------------------------- the world's models ---
+     The run used to be primitives from edge to edge: cone trees, dodecahedron
+     rocks. Now the props that have a model get one, and the primitive for that
+     type is hidden rather than removed, so the world never has a hole in it while
+     the models are still arriving over the wire. */
+  const PROP_MODEL = { tree: 'tree', rock: 'rock', cactus: 'cactus' };
+
+  async function dressProps(byType, propMeshes, token) {
+    for (const [type, modelName] of Object.entries(PROP_MODEL)) {
+      const props = byType.get(type);
+      if (!props || !props.length) continue;
+      let model;
+      try {
+        model = await loadModel(modelName);
+      } catch {
+        continue;                     // no model: the primitive stays, which is fine
+      }
+      if (!model || token !== worldBuildToken) return;   // the world changed under us
+      for (const prop of props) {
+        const node = model.clone(true);
+        const s = prop.size || 1;
+        node.scale.multiplyScalar(s);
+        node.position.x += prop.x * U;
+        node.position.z += prop.y * U;
+        // a deterministic turn per prop, so a row of trees is not a row of copies
+        node.rotation.y = (((prop.x * 31 + prop.y * 17) % 360) * Math.PI) / 180;
+        worldGroup.add(node);
+      }
+      for (const mesh of propMeshes.get(type) || []) mesh.visible = false;
+      if (typeof window !== 'undefined') {
+        window.__worldModels = { ...(window.__worldModels || {}), [type]: props.length };
+      }
+    }
+  }
+
   function buildWorld(state) {
     clearGroup(worldGroup);
     const world = state.world;
@@ -751,14 +786,15 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
     // a single pass over every tree, pillar and crystal is a visible stop.
     const propJobs = [];
     for (const [type, props] of byType) {
-      for (const part of PROP_PARTS[type]) propJobs.push({ part, props });
+      for (const part of PROP_PARTS[type]) propJobs.push({ part, props, type });
     }
+    const propMeshes = new Map();   // type -> the primitive meshes standing in for it
     let job = 0;
     const buildProps = () => {
       if (buildToken !== worldBuildToken) return;
       const sliceEnd = Math.min(propJobs.length, job + 4);
       for (; job < sliceEnd; job++) {
-        const { part, props } = propJobs[job];
+        const { part, props, type } = propJobs[job];
         const mesh = new THREE.InstancedMesh(
           partGeometry(part),
           material(part.colour, part.emissive ? { emissive: part.emissive } : {}),
@@ -772,8 +808,11 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         });
         mesh.instanceMatrix.needsUpdate = true;
         worldGroup.add(mesh);
+        if (!propMeshes.has(type)) propMeshes.set(type, []);
+        propMeshes.get(type).push(mesh);
       }
       if (job < propJobs.length) requestAnimationFrame(buildProps);
+      else dressProps(byType, propMeshes, buildToken);
     };
     buildProps();
 
