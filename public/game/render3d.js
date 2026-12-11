@@ -334,6 +334,18 @@ const MODEL_FILES = {
   campfire: '/models/campfire.glb',
   fence: '/models/fence.glb',
   gate: '/models/gate.glb',
+  // These names were wired into the world and into the monsters before the files
+  // were listed here. loadModel returns null for a name it cannot find, every
+  // caller catches that, and the swap silently never happened.
+  slime: '/models/slime.glb',
+  wolf: '/models/wolf.glb',
+  skeleton: '/models/skeleton.glb',
+  golem: '/models/golem.glb',
+  wraith: '/models/wraith.glb',
+  warden: '/models/warden.glb',
+  bush: '/models/bush.glb',
+  ruin: '/models/ruin.glb',
+  cactus: '/models/cactus.glb',
 };
 
 
@@ -983,9 +995,6 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         monsters.set(monster.id, figure);
         actors.add(figure);
 
-        // Only the slime has a model on the shelf. The other five kinds - wolf,
-        // skeleton, golem, wraith, warden - are still built from primitives, and
-        // no amount of wiring changes that: they need modelling first.
         const modelName = MONSTER_MODEL[monster.type];
         if (modelName) {
           const target = figure;
