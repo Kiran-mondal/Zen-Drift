@@ -683,7 +683,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
      rocks. Now the props that have a model get one, and the primitive for that
      type is hidden rather than removed, so the world never has a hole in it while
      the models are still arriving over the wire. */
-  const PROP_MODEL = { tree: 'tree', rock: 'rock', cactus: 'cactus' };
+  const PROP_MODEL = { tree: 'tree', rock: 'rock', cactus: 'cactus', bush: 'bush', pillar: 'ruin' };
 
   async function dressProps(byType, propMeshes, token) {
     for (const [type, modelName] of Object.entries(PROP_MODEL)) {
