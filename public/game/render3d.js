@@ -43,8 +43,8 @@ import { PALETTE } from './render.js';
 import { PETS } from './engine/pet.js';
 
 const U = 1 / TILE;                 // world pixels -> scene units: one tile is one unit
-const CAM_UP = 18;                  // how high the camera sits above the hero
-const CAM_BACK = 11;                // and how far behind
+const CAM_UP = 4.0;                 // how high the camera sits above the hero
+const CAM_BACK = 8.0;               // and how far behind
 
 // The lobby is about the character, not the map: the camera comes in close and
 // looks at the chest rather than the ground, so the hero fills the frame.
@@ -346,6 +346,11 @@ const MODEL_FILES = {
   bush: '/models/bush.glb',
   ruin: '/models/ruin.glb',
   cactus: '/models/cactus.glb',
+  // the camp's furniture: the same trap as the monsters - a name the registry does
+  // not hold loads as null, and the caller quietly falls back to nothing at all
+  chair: '/models/chair.glb',
+  table: '/models/table.glb',
+  camp: '/models/camp.glb',
 };
 
 
@@ -366,6 +371,7 @@ const MODEL_HEIGHT = {
   mango: 8.5, cherry: 8.0, apple: 5.5, spruce: 18.0,
   rock: 0.9, barrel: 0.9, cart: 1.3, well: 2.4,
   lantern: 2.2, tent: 1.4, campfire: 0.5, fence: 0.95, gate: 2.3,
+  camp: 1.93,          // its true height: a grown hero cannot stand under it
 };
 
 async function loadModel(name) {
@@ -408,7 +414,7 @@ async function loadModel(name) {
 function buildLobbyGround(group) {
   const paving = new THREE.Mesh(
     new THREE.PlaneGeometry(120, 120),
-    new THREE.MeshStandardMaterial({ color: '#3c4351', roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: '#3f6b32', roughness: 1 }),
   );
   paving.rotation.x = -Math.PI / 2;
   paving.receiveShadow = true;
@@ -421,6 +427,43 @@ function buildLobbyGround(group) {
   road.position.set(0, 0.02, 0);
   road.receiveShadow = true;
   group.add(road);
+
+  /* Grass, laid like a carpet: a scatter of small blades over the paving, thick
+     enough that the ground reads as ground rather than as a grey floor. One
+     instanced mesh, so a few thousand blades cost one draw call. */
+  const blades = 5200;
+  const grass = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(0.055, 0.30, 4),
+    new THREE.MeshStandardMaterial({ color: '#4f7a3a', roughness: 1 }),
+    blades,
+  );
+  const gm = new THREE.Matrix4();
+  const gq = new THREE.Quaternion();
+  const gs = new THREE.Vector3();
+  const gp = new THREE.Vector3();
+  let planted = 0;
+  let guard = 0;
+  while (planted < blades && guard < blades * 6) {
+    guard++;
+    // two thirds of the blades go where the camera actually looks, so the lawn
+    // is thick under the hero and thins out toward the edge of the street
+    const near = Math.random() < 0.66;
+    const spread = near ? 16 : 46;
+    const x = (Math.random() - 0.5) * spread;
+    const z = (Math.random() - 0.5) * spread;
+    if (Math.abs(x) < 2.2) continue;            // keep the road clear
+    const scale = 0.7 + Math.random() * 0.9;
+    gp.set(x, 0.15 * scale, z);
+    gs.set(scale, scale, scale);
+    gq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI);
+    gm.compose(gp, gq, gs);
+    grass.setMatrixAt(planted, gm);
+    planted++;
+  }
+  grass.count = planted;
+  grass.instanceMatrix.needsUpdate = true;
+  grass.receiveShadow = true;
+  group.add(grass);
 
   // a kerb either side of the road, so it reads as a street and not a stripe
   for (const side of [-1, 1]) {
@@ -439,7 +482,10 @@ function buildLobbyGround(group) {
    real houses, trees, lanterns and a market around the hero, laid out once at
    the spot the hero is standing on and then left alone. */
 const LOBBY_PROPS = [
-  ['house', -7, -6, 0.0], ['house', 7, -7, 3.14], ['house', -8, 5, 1.57], ['hut', 8, 6, -1.57],
+  // The four buildings stood behind the hero as big flat slabs - at this camera
+  // distance an untextured box reads as a blue rectangle, not as a house. A hedge
+  // and a line of trees do the same job of closing the street without that.
+  ['bush', -7, -6, 0.0], ['bush', 7, -7, 3.14], ['bush', -8, 5, 1.57], ['bush', 8, 6, -1.57],
   ['cherry', -4.5, -3.5, 0.4], ['mango', 5.0, -4.0, 1.2], ['apple', -5.0, 4.0, 2.0],
   ['spruce', 9.5, 2.0, 0.8], ['tree', -10, 0.5, 1.6], ['cherry', 4.0, 5.5, 2.7],
   ['lantern', -2.6, -1.2, 0], ['lantern', 2.6, -1.2, 0], ['lantern', -2.6, 2.6, 0], ['lantern', 2.6, 2.6, 0],
@@ -554,6 +600,122 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   camera.position.set(0, CAM_UP, CAM_BACK);
   camera.lookAt(0, 0.8, 0);
 
+
+/* ------------------------------------------------------------------- the sky ---
+   The world had a light but nothing to look at: no sun, no moon, and the same flat
+   navy whatever the hour. These two are the cheapest objects in the scene - a
+   sphere each - and they are what makes a day look like a day. */
+const skyBodies = { sun: null, moon: null };
+
+function buildSky() {
+  const sun = new THREE.Mesh(
+    new THREE.SphereGeometry(7, 20, 20),
+    new THREE.MeshBasicMaterial({ color: '#ffe6a8', fog: false }),
+  );
+  sun.position.set(70, 78, -95);
+  sun.renderOrder = -1;
+  scene.add(sun);
+
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(5.2, 20, 20),
+    new THREE.MeshBasicMaterial({ color: '#e8eefc', fog: false }),
+  );
+  moon.position.set(-64, 74, -92);
+  moon.renderOrder = -1;
+  scene.add(moon);
+
+  skyBodies.sun = sun;
+  skyBodies.moon = moon;
+}
+
+function isNightHour(date = new Date()) {
+  const hour = date.getHours();
+  return hour >= 19 || hour < 5;
+}
+
+function applySky() {
+  const night = isNightHour();
+  if (skyBodies.sun) skyBodies.sun.visible = !night;
+  if (skyBodies.moon) skyBodies.moon.visible = night;
+  const sky = night ? '#0b1220' : '#8fb6dd';
+  const ground = night ? '#2a2418' : '#5b5136';
+  scene.background.set(sky);
+  scene.fog.color.set(sky);
+  hemi.color.set(night ? '#7d90b8' : '#cfe2f7');
+  hemi.groundColor.set(ground);
+  hemi.intensity = night ? 0.75 : 1.15;
+  sun.intensity = night ? 0.35 : 1.25;
+  sun.color.set(night ? '#9fb6e0' : '#ffe8c4');
+  sun.position.set(night ? -50 : 24, night ? 60 : 42, night ? -70 : 16);
+}
+
+
+/* ------------------------------------------------------------------ weather ---
+   The snow, petals, embers and leaves used to fall on a 2D canvas laid over the
+   scene. That canvas is gone: the same particles are points inside the world now,
+   so they sit behind a tree when they should and in front when they should not. */
+const WEATHER_LOOK = {
+  snow: { colour: '#eef4ff', size: 0.09, fall: 1.1, sway: 0.5 },
+  petal: { colour: '#ffc0d8', size: 0.10, fall: 0.7, sway: 1.1 },
+  ember: { colour: '#ff9a5c', size: 0.07, fall: -0.5, sway: 0.8 },
+  leaf: { colour: '#d98b3f', size: 0.11, fall: 0.8, sway: 1.4 },
+};
+
+let weather = null;
+
+function setWeather(kind) {
+  if (weather) {
+    scene.remove(weather.points);
+    weather.points.geometry.dispose();
+    weather.points.material.dispose();
+    weather = null;
+  }
+  const look = WEATHER_LOOK[kind];
+  if (!look) return;
+
+  const count = 900;
+  const positions = new Float32Array(count * 3);
+  const drift = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 44;
+    positions[i * 3 + 1] = Math.random() * 18;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    drift[i] = Math.random() * Math.PI * 2;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+  const material = new THREE.PointsMaterial({
+    color: look.colour,
+    size: look.size,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    sizeAttenuation: true,
+    fog: false,
+  });
+
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  scene.add(points);
+  weather = { points, look, positions, drift, count, kind };
+}
+
+function stepWeather(dt) {
+  if (!weather) return;
+  const { positions, drift, count, look } = weather;
+  for (let i = 0; i < count; i++) {
+    const y = i * 3 + 1;
+    positions[y] -= look.fall * dt;
+    // every flake drifts on its own phase, which is what stops a snowstorm looking
+    // like a grid of dots moving down
+    positions[i * 3] += Math.sin(drift[i] + y * 0.6) * look.sway * dt * 0.35;
+    if (positions[y] < -1) positions[y] = 18;
+    if (positions[y] > 19) positions[y] = -1;
+  }
+  weather.points.geometry.attributes.position.needsUpdate = true;
+}
+
   const hemi = new THREE.HemisphereLight('#a9c4e6', '#2a2418', 1.05);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe8c4', 1.15);
@@ -570,8 +732,18 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   sun.shadow.camera.bottom = -40;
   sun.shadow.bias = -0.0015;
   scene.add(sun);
-  renderer.shadowMap.enabled = true;
+  // `?lowfx=1` halves the pixels and drops the shadow map. That is what makes the
+  // difference on a phone without a GPU - and on a software renderer it is the
+  // difference between a still picture and a moving one.
+  const lowfx = typeof location !== 'undefined' && /(?:^|[?&])lowfx=1/.test(location.search);
+  renderer.shadowMap.enabled = !lowfx;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (lowfx) {
+    renderer.setPixelRatio(0.7);
+    sun.castShadow = false;
+  }
+  buildSky();
+  applySky();
 
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
@@ -698,6 +870,56 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   }
 
   let worldBuildToken = 0;
+
+  /* ------------------------------------------------------------ the camp fire ---
+     The fire in the model is geometry: it cannot burn. These are the flames that
+     move, and the light they throw - which is what makes the ground around a camp
+     change colour as it burns, and what a still picture can never show. */
+  let campFlame = null;
+
+  function buildCampFlame(x, z) {
+    const group = new THREE.Group();
+    const tongue = (h, r, colour, y) => {
+      const mesh = new THREE.Mesh(
+        new THREE.ConeGeometry(r, h, 6),
+        new THREE.MeshBasicMaterial({
+          color: colour, transparent: true, opacity: 0.85,
+          blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+        }),
+      );
+      mesh.position.y = y;
+      group.add(mesh);
+      return mesh;
+    };
+    const outer = tongue(0.75, 0.28, '#ff7a2a', 0.38);
+    const inner = tongue(0.5, 0.16, '#ffc45c', 0.28);
+    const core = tongue(0.3, 0.09, '#fff2c0', 0.2);
+
+    const light = new THREE.PointLight('#ff9a4c', 2.4, 11, 2);
+    light.position.set(0, 0.7, 0);
+    group.add(light);
+
+    group.position.set(x, 0.06, z);
+    worldGroup.add(group);
+    campFlame = { group, outer, inner, core, light, t: 0 };
+    return group;
+  }
+
+  function stepCampFlame(dt) {
+    if (!campFlame) return;
+    const f = campFlame;
+    f.t += dt;
+    // three speeds that never line up, so the fire never repeats on a beat
+    const a = Math.sin(f.t * 11) * 0.5 + Math.sin(f.t * 7.3) * 0.3;
+    const b = Math.sin(f.t * 13.7 + 1.1) * 0.5 + Math.sin(f.t * 5.1) * 0.3;
+    f.outer.scale.set(1 + a * 0.16, 1 + b * 0.22, 1 + a * 0.16);
+    f.inner.scale.set(1 + b * 0.2, 1 + a * 0.26, 1 + b * 0.2);
+    f.core.scale.set(1 + a * 0.24, 1 + b * 0.3, 1 + a * 0.24);
+    f.outer.rotation.y += dt * 1.6;
+    f.inner.rotation.y -= dt * 2.2;
+    f.light.intensity = 2.1 + a * 0.5 + b * 0.35;
+    f.light.distance = 10.5 + b * 1.2;
+  }
 
   /* ----------------------------------------------------- the world's models ---
      The run used to be primitives from edge to edge: cone trees, dodecahedron
@@ -826,8 +1048,14 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
     // --- props, one instanced mesh per primitive of each type
     const byType = new Map();
+    const campX = state.campX || 0;
+    const campY = state.campY || 0;
+    const clearR = 7.5 / U;        // metres to world units; the camp is 5.5 wide
     for (const prop of world.decor || []) {
       if (prop.type === 'chest' || prop.type === 'gate') continue;
+      // nothing grows in the clearing: a tree through the tent is the first thing
+      // a player would notice and the last thing they would forgive
+      if (Math.hypot(prop.x - campX, prop.y - campY) < clearR) continue;
       if (!PROP_PARTS[prop.type]) continue;
       if (!byType.has(prop.type)) byType.set(prop.type, []);
       byType.get(prop.type).push(prop);
@@ -909,7 +1137,8 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
     // --- the camp: a tent and a fire the hero wakes up beside
     campTent = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 5), material('#2f5f8a'));
-    campTent.position.set(state.campX * U, 0.7, state.campY * U);
+    // same spot as the model, so the two never stand beside each other
+    campTent.position.set(state.campX * U, 0.7, (state.campY - 2.6 / U) * U);
     actors.add(campTent);
 
     // the modelled tent and fire replace the cone the moment they arrive; the
@@ -923,11 +1152,20 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
         node.rotation.y = Math.PI / 2;
         worldGroup.add(node);
         campTent.visible = false;
-        const fire = await loadModel('campfire');
-        if (!fire) return;
-        const flame = fire.clone(true);
-        flame.position.set(state.campX * U + 1.4, 0, state.campY * U + 0.6);
-        worldGroup.add(flame);
+        // the camp is one model now: tent, fire ring, chairs, table and a bedroll
+        // placed around the fire, so the pieces line up by construction
+        const camp = await loadModel('camp').catch(() => null);
+        if (camp) {
+          const node = camp.clone(true);
+          node.position.set(state.campX * U, 0, (state.campY - 2.6 / U) * U);
+          // the door faces the camera, the bedroll falls to the left and the table
+          // to the right - the same arrangement as the picture of the model
+          node.rotation.y = 0;
+          worldGroup.add(node);
+          // the model's fire sits at the node's own origin, so the flame goes there
+          buildCampFlame(node.position.x, node.position.z);
+        }
+
       } catch {
         /* no models: the cone camp stands, which is what it always did */
       }
@@ -955,6 +1193,10 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
   function draw(state, cam, now, peerList = [], inLobby = false) {
     if (!state || !state.world) return;
+    // the hour can turn while the game is open, so the sky is read every frame
+    applySky();
+    stepWeather(1 / 60);
+    stepCampFlame(1 / 60);
     // The lobby and the game are two different places. The lobby used to be the
     // game's field with the props swapped, which is why it looked like the
     // wilds - so the mode now decides what the world group holds.
@@ -1207,6 +1449,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
   return {
     resize,
     draw,
+    setWeather,
     dispose() {
       renderer.dispose();
       clearGroup(worldGroup);

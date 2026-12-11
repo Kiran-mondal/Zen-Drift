@@ -4,8 +4,8 @@ import { createGame, step, serialize, revive, equipItemById, chestInReach } from
 import { ITEMS, STARTER, itemById, SLOT_LABEL, slotOf } from '/game/engine/items.js';
 import { ABILITIES, nightNow, recallToCamp, sleepTillDawn } from '/game/engine/game.js';
 import { PETS } from '/game/engine/pet.js';
+import { RANKS, POINTS, pointsFor, rankFor } from '/game/rank.js';
 import { THEMES, activeTheme, daysLeftLabel, petSkin, themeSummary } from '/game/engine/events.js';
-import { createRenderer } from '/game/render.js';
 import { telegram } from '/shared/telegram.js';
 import { createLive } from '/game/live.js';
 import { createCoop, peerPosition } from '/game/coop.js';
@@ -23,20 +23,23 @@ const GENDER_KEY = 'zendrift_gender';
 const PET_KEY = 'zendrift_pet';
 const OLD_NAME_KEY = 'emberfall_hero';
 
-const canvas = document.getElementById('stage');
-const renderer = createRenderer(canvas);
-
-// A canvas keeps one context type for its life, so the 3D view gets its own
-// element and only the chosen renderer draws.
-const VIEW3D_KEY = 'zendrift_view3d';
+// There is one canvas now. The 2D world renderer was removed with it: keeping a
+// second way to draw the same game meant every feature had to be built twice, and
+// the two drifted apart until the 3D view looked like a different game.
 const canvas3d = document.getElementById('stage3d');
+const canvas = canvas3d;
 let renderer3d = null;
-let view3d = false;
-try {
-  view3d = localStorage.getItem(VIEW3D_KEY) === '1';
-} catch {
-  /* private mode: stay in 2D */
-}
+const view3d = true;
+
+/* The camera maths still asks for a viewport size and a resize call. The 3D
+   renderer resizes itself, so this is the smallest stand-in that keeps the camera
+   code working without dragging the old 2D renderer back in. */
+const renderer = {
+  get size() {
+    return { W: window.innerWidth, H: window.innerHeight };
+  },
+  resize() { /* the 3D renderer listens for the window resize itself */ },
+};
 
 const el = {
   hud: document.getElementById('hud'),
@@ -62,7 +65,6 @@ const el = {
   btnLayout: document.getElementById('btnLayout'),
   btnLayoutDone: document.getElementById('btnLayoutDone'),
   btnLayoutReset: document.getElementById('btnLayoutReset'),
-  btnView3d: document.getElementById('btnView3d'),
   heroName: document.getElementById('heroName'),
   build: document.getElementById('build'),
   createName: document.getElementById('createName'),
@@ -220,13 +222,25 @@ function defaultLayout() {
   const p = sizeOf('heal');
   const gap = 10;
   const k = sizeOf('skill1');
+  // The thumb sits on attack at the bottom-right, so the two abilities are laid on
+  // an arc around it - the shape a hand already makes - rather than in a row beside
+  // it. Heal and dodge move to the bottom centre, where the other thumb reaches.
+  const ax = W - m - a;
+  const ay = H - m - a;
+  const cx = ax + a / 2;
+  const cy = ay + a / 2;
+  const radius = a / 2 + k / 2 + 12;
+  const onArc = (deg) => ({
+    x: Math.round(cx + Math.cos((deg * Math.PI) / 180) * radius - k / 2),
+    y: Math.round(cy - Math.sin((deg * Math.PI) / 180) * radius - k / 2),
+  });
   return {
     stick: { x: m + 4, y: H - m - s },
-    attack: { x: W - m - a, y: H - m - a },
-    dodge: { x: W - m - a - gap - d, y: H - m - d },
-    heal: { x: W - m - p, y: H - m - a - gap - p },
-    skill1: { x: W - m - a - gap - k, y: H - m - a - gap - k },
-    skill2: { x: W - m - a - gap - 2 * k - gap, y: H - m - a - gap - k },
+    attack: { x: ax, y: ay },
+    skill1: onArc(152),          // up and to the left of the sword
+    skill2: onArc(196),          // further round, on the same arc
+    dodge: { x: Math.round(W / 2 - d - 8), y: H - m - d },
+    heal: { x: Math.round(W / 2 + 8), y: H - m - p },
   };
 }
 
@@ -277,7 +291,6 @@ function setEditing(on) {
   el.btnLayout.classList.toggle('hidden', on);
   el.btnLayoutDone.classList.toggle('hidden', !on);
   el.btnLayoutReset.classList.toggle('hidden', !on);
-  el.btnView3d?.classList.toggle('hidden', on);
   selectControl(selectedControl);
   if (on) {
     clampLayout();
@@ -409,74 +422,55 @@ function initLayout() {
 /* --------------------------------------------------------------- 3D view */
 
 function applyView3d() {
-  canvas.classList.toggle('hidden', view3d);
-  canvas3d.classList.toggle('hidden', !view3d);
-  // The lobby hero and pet are painted on their own 2D canvas. Leaving it up in
-  // 3D put a picture of the hero in front of the actual 3D hero - which is why
-  // swapping the 3D actor to a model changed nothing on screen.
-  const figure = document.getElementById('lobbyFigure');
-  if (figure) figure.classList.toggle('hidden', view3d);
-  // the 2D street gradient would sit on top of the 3D scene
-  document.querySelector('.lobby')?.classList.toggle('street-off', view3d);
-  document.getElementById('screenTitle')?.classList.toggle('street-off', view3d);
-  if (el.btnView3d) el.btnView3d.textContent = view3d ? '3D: on' : '3D: off';
-  const lobby3d = document.getElementById('btnView3dLobby');
-  if (lobby3d) {
-    lobby3d.textContent = view3d ? '3D on' : '3D';
-    lobby3d.classList.toggle('on', view3d);
-  }
+  canvas3d.classList.remove('hidden');
+  // the street gradient and the title wash were painted over the 2D canvas; with
+  // the 3D scene behind them they would hide it
+  document.querySelector('.lobby')?.classList.add('street-off');
+  document.getElementById('screenTitle')?.classList.add('street-off');
 }
 
 let renderer3dModule = null;
 
-async function setView3d(on) {
-  if (on && !renderer3d) {
-    try {
-      // three.js is 654 KB. Nobody pays for it unless they ask for the 3D view,
-      // so it is fetched here rather than on boot with the rest of the game.
-      if (!renderer3dModule) {
-        renderer3dModule = await import('/game/render3d.js');
-      }
-      renderer3d = renderer3dModule.createRenderer3D(canvas3d, {
-        // A phone that went to sleep can come back without a GL context. Fall
-        // back to 2D and say so, rather than showing a black rectangle.
-        onContextLost: () => {
-          renderer3d = null;
-          view3d = false;
-          applyView3d();
-          toast('3D stopped on this device — back to 2D');
-        },
-      });
-    } catch {
-      // No WebGL, or a driver that refuses one: stay in 2D rather than
-      // leaving a blank stage.
-      renderer3d = null;
-      view3d = false;
-      applyView3d();
-      toast('This device cannot show the 3D view');
-      return;
-    }
-  }
-  view3d = !!on && !!renderer3d;
+/* There is nothing to choose any more: the 3D view is the game. It is built once,
+   at boot, and the only thing that can go wrong is a device with no WebGL - which
+   gets a card that says so instead of a black rectangle. */
+async function bootRenderer3d() {
   try {
-    localStorage.setItem(VIEW3D_KEY, view3d ? '1' : '0');
+    if (!renderer3dModule) renderer3dModule = await import('/game/render3d.js');
+    renderer3d = renderer3dModule.createRenderer3D(canvas3d, {
+      onContextLost: () => {
+        // A phone that slept can come back without a GL context. There is no 2D
+        // to fall back to now, so the honest thing is to offer a reload.
+        renderer3d = null;
+        showNoWebgl('The graphics stopped on this device.');
+      },
+    });
+    applyView3d();
   } catch {
-    /* private mode: the choice lasts this session only */
+    renderer3d = null;
+    showNoWebgl('This device cannot show ZenDrift.');
   }
-  applyView3d();
 }
 
-/* The lobby's own 3D switch. The old one sat behind the header and could never be
-   tapped, which is why the 3D view looked missing rather than broken. */
-document.getElementById('btnView3dLobby')?.addEventListener('click', () => {
-  const button = document.getElementById('btnView3d');
-  if (button) button.click();
-});
-
-el.btnView3d?.addEventListener('click', () => {
-  setView3d(!view3d);
-  toast(view3d ? '3D view' : '2D view');
-});
+function showNoWebgl(message) {
+  let card = document.getElementById('noWebgl');
+  if (!card) {
+    card = document.createElement('div');
+    card.id = 'noWebgl';
+    card.className = 'no-webgl';
+    card.innerHTML = `
+      <div class="no-webgl-card">
+        <h2>ZenDrift needs WebGL</h2>
+        <p id="noWebglWhy"></p>
+        <p class="tag">A recent Chrome, Safari or Firefox on a phone or a laptop will run it.
+          If the game was open for a long time, the graphics can be handed back by reloading.</p>
+        <button class="primary" type="button" onclick="location.reload()">Reload</button>
+      </div>`;
+    document.body.append(card);
+  }
+  const why = document.getElementById('noWebglWhy');
+  if (why) why.textContent = message;
+}
 
 el.btnLayout.addEventListener('click', () => setEditing(true));
 el.btnLayoutDone.addEventListener('click', () => setEditing(false));
@@ -663,7 +657,6 @@ function showScreen(name) {
   if (name === 'title') offerSeasonEvent();      // the lobby is up: offer the season once
   // Moving buttons is a lobby job: a fight needs the thumbs, not a menu.
   el.btnLayout?.classList.toggle('hidden', name !== 'title');
-  el.btnView3d?.classList.toggle('hidden', name !== 'title');
   for (const [key, node] of Object.entries(el.screens)) {
     node.classList.toggle('hidden', key !== name);
   }
@@ -999,91 +992,18 @@ function applyLobbyMood() {
   startLobbyWeather(theme.particle);
 }
 
-/* ---- the weather itself: every flake is its own, so the fall looks uneven -- */
-let weatherFrame = 0;
-let flakes = [];
-let weatherKind = null;
-
+/* ---- the weather itself ------------------------------------------------------
+   Snow, petals, embers and leaves are particles inside the 3D scene now. The 2D
+   canvas that used to carry them has been removed, so this only has to pass the
+   kind along. */
 function startLobbyWeather(kind) {
-  const canvas = document.getElementById('lobbyWeather');
-  if (!canvas) return;
-  if (weatherKind === kind && weatherFrame) return;
-  weatherKind = kind;
-  cancelAnimationFrame(weatherFrame);
-
-  const ctx = canvas.getContext('2d');
-  const fit = () => {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  };
-  fit();
-
-  const count = kind === 'snow' ? 110 : 70;
-  flakes = Array.from({ length: count }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: 0.8 + Math.random() * 2.2,
-    vy: 12 + Math.random() * 26,
-    vx: -10 + Math.random() * 20,
-    wob: Math.random() * Math.PI * 2,
-    wobSpeed: 0.4 + Math.random() * 1.2,
-    alpha: 0.25 + Math.random() * 0.55,
-  }));
-
-  let last = performance.now();
-  const step = (now) => {
-    if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
-      fit();
-    }
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    for (const f of flakes) {
-      f.wob += f.wobSpeed * dt;
-      f.x += (f.vx + Math.sin(f.wob) * 12) * dt;
-      f.y += f.vy * dt;
-
-      if (f.y > canvas.height + 6) {
-        f.y = -6;
-        f.x = Math.random() * canvas.width;
-      }
-      if (f.x < -6) f.x = canvas.width + 6;
-      if (f.x > canvas.width + 6) f.x = -6;
-
-      ctx.globalAlpha = f.alpha;
-      if (kind === 'snow') {
-        ctx.fillStyle = '#eaf4ff';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (kind === 'petal') {
-        ctx.fillStyle = '#f7c8dc';
-        ctx.beginPath();
-        ctx.ellipse(f.x, f.y, f.r * 1.6, f.r * 0.9, f.wob, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (kind === 'leaf') {
-        ctx.fillStyle = '#e08a4a';
-        ctx.beginPath();
-        ctx.ellipse(f.x, f.y, f.r * 1.8, f.r, f.wob, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#ffc46b';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r * 0.9, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-    weatherFrame = requestAnimationFrame(step);
-  };
-  weatherFrame = requestAnimationFrame(step);
+  renderer3d?.setWeather?.(kind);
 }
 
+/* Leaving the lobby stops the fall: the particles belong to the street, not to the
+   wilds. This was deleted with the 2D canvas and left a ReferenceError behind. */
 function stopLobbyWeather() {
-  cancelAnimationFrame(weatherFrame);
-  weatherFrame = 0;
-  weatherKind = null;
+  renderer3d?.setWeather?.(null);
 }
 
 /* ------------------------------------------- turning the phone fills the screen --- */
@@ -1397,6 +1317,44 @@ function renderLobbyPanel(kind) {
     purse.textContent = `Gold: ${data.gold} · Level ${data.level}`;
     body.append(purse);
     return;
+  }
+
+  if (kind === 'rank') {
+    const standing = rankFor(pointsFor(data));
+    const head = document.createElement('h3');
+    head.textContent = `${standing.rank.name} · ${standing.points} points`;
+    body.append(head);
+
+    const bar = document.createElement('div');
+    bar.className = 'rank-bar';
+    bar.innerHTML = `<i style="width:${Math.round(standing.progress * 100)}%"></i>`;
+    body.append(bar);
+
+    const line = document.createElement('p');
+    line.className = 'tag';
+    line.textContent = standing.next
+      ? `${standing.remaining} more points to ${standing.next.name}.`
+      : 'This is the top of the ladder.';
+    body.append(line);
+
+    const ul = document.createElement('ul');
+    ul.className = 'rank-ladder';
+    for (const rung of RANKS) {
+      const reached = standing.points >= rung.min;
+      const li = document.createElement('li');
+      li.className = `rank-rung${reached ? ' reached' : ''}${rung.name === standing.rank.name ? ' current' : ''}`;
+      li.innerHTML = `
+        <span class="rank-dot" style="background:${rung.colour}"></span>
+        <div class="grow"><b>${rung.name}</b><span>${rung.blurb}</span></div>
+        <small>${rung.min}</small>`;
+      ul.append(li);
+    }
+    body.append(ul);
+
+    const how = document.createElement('p');
+    how.className = 'tag';
+    how.textContent = `A kill is ${POINTS.kill}, a chest is ${POINTS.chest}, a level is ${POINTS.level}. Points are never spent, so a rank cannot fall.`;
+    body.append(how);
   }
 
   if (kind === 'missions') {
@@ -2074,179 +2032,10 @@ document.getElementById('lobbyModal')?.addEventListener('click', (e) => {
 /* ------------------------------------------------------- lobby figure --- */
 
 /**
- * The hero and the companion, standing on the lobby street. Both are drawn in
- * one canvas from a single ground line, so their feet always meet the road.
+ * The lobby hero and pet are 3D actors now. This painted them onto a 2D canvas that
+ * has been removed, so it stays as an empty call to keep its callers honest.
  */
-function drawLobbyFigure() {
-  const canvas = document.getElementById('lobbyFigure');
-  if (!canvas) return;
-  const g = canvas.getContext('2d');
-  const female = heroGender() === 'f';
-  g.clearRect(0, 0, canvas.width, canvas.height);
-
-  const hx = 150, hy = 250;
-
-  // What is in each slot, straight from the save: the figure wears the loadout.
-  const save = readSave();
-  const gear = (save && save.player && save.player.equipped) || {};
-  const weapon = itemById(gear.weapon) || null;
-  const bagItem = itemById(gear.bag) || null;
-  const shirt = itemById(gear.shirt || gear.outfit) || null;
-  const pants = itemById(gear.pants) || null;
-
-  const shirtColour = (shirt && shirt.colour) || (female ? '#e8dcc8' : '#3c5b8c');
-  const shirtTrim = female ? '#b3243f' : '#527bb8';
-  const pantsColour = (pants && pants.colour) || '#2c3f5e';
-  const cape = female ? '#e2557f' : '#3c5b8c';
-
-  // shadow
-  g.fillStyle = 'rgba(0,0,0,0.35)';
-  g.beginPath(); g.ellipse(hx, hy + 4, 34, 9, 0, 0, Math.PI * 2); g.fill();
-
-  // the bag weapon rides on the back, behind the cape
-  if (bagItem) {
-    g.save();
-    g.translate(hx, hy - 74);
-    if (bagItem.shape === 'twin') {
-      g.strokeStyle = bagItem.colour;
-      g.lineWidth = 5;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(-30, -22); g.lineTo(24, 14);
-      g.moveTo(30, -22); g.lineTo(-24, 14);
-      g.stroke();
-    } else if (bagItem.shape === 'cleaver') {
-      g.fillStyle = bagItem.colour;
-      g.beginPath();
-      g.moveTo(-28, -20); g.lineTo(12, -30); g.lineTo(20, 2); g.lineTo(-18, 10);
-      g.closePath(); g.fill();
-      g.fillStyle = '#2c2118';
-      g.fillRect(-32, -20, 8, 20);
-    } else {
-      g.strokeStyle = bagItem.colour;
-      g.lineWidth = 5;
-      g.lineCap = 'round';
-      g.beginPath(); g.moveTo(-22, 6); g.lineTo(14, -14); g.stroke();
-      g.fillStyle = '#2c2118';
-      g.fillRect(-28, 4, 8, 8);
-    }
-    g.restore();
-  }
-
-  // cape
-  g.fillStyle = cape;
-  g.beginPath();
-  g.moveTo(hx - 22, hy - 92);
-  g.quadraticCurveTo(hx - 52, hy - 24, hx - 12, hy - 4);
-  g.lineTo(hx + 12, hy - 4);
-  g.quadraticCurveTo(hx + 36, hy - 26, hx + 22, hy - 92);
-  g.closePath(); g.fill();
-
-  // legs + boots — the pants have their own colour
-  g.fillStyle = pantsColour;
-  g.fillRect(hx - 16, hy - 46, 12, 42);
-  g.fillRect(hx + 4, hy - 46, 12, 42);
-  g.fillStyle = '#20263a';
-  g.fillRect(hx - 19, hy - 12, 16, 12);
-  g.fillRect(hx + 2, hy - 12, 16, 12);
-
-  // body: the shirt
-  g.fillStyle = shirtColour;
-  g.beginPath(); g.ellipse(hx, hy - 78, 26, 36, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = shirtTrim;
-  g.beginPath(); g.ellipse(hx - 6, hy - 92, 14, 18, 0, 0, Math.PI * 2); g.fill();
-
-  // arms + hands
-  g.fillStyle = shirtColour;
-  g.beginPath(); g.ellipse(hx - 28, hy - 78, 9, 20, 0.25, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.ellipse(hx + 28, hy - 82, 9, 20, -0.35, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#e7c9a2';
-  g.beginPath(); g.arc(hx - 33, hy - 56, 7, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(hx + 37, hy - 62, 7, 0, Math.PI * 2); g.fill();
-
-  // head + helmet
-  g.fillStyle = '#e7c9a2';
-  g.beginPath(); g.arc(hx, hy - 126, 16, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#c9d3e0';
-  g.beginPath(); g.arc(hx, hy - 130, 17, Math.PI, Math.PI * 2); g.fill();
-  g.fillRect(hx - 2.4, hy - 142, 4.8, 16);
-
-  // what the hero holds: a blade in one hand, a long gun in two
-  if (weapon && weapon.kind === 'gun') {
-    const twoHanded = weapon.shape !== 'pistol';
-    if (twoHanded) {
-      g.fillStyle = shirtColour;
-      g.beginPath(); g.ellipse(hx + 26, hy - 78, 9, 18, -0.5, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.ellipse(hx - 4, hy - 66, 8, 16, 0.9, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#e7c9a2';
-      g.beginPath(); g.arc(hx + 30, hy - 58, 6, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(hx + 6, hy - 56, 6, 0, Math.PI * 2); g.fill();
-    }
-    g.save();
-    g.translate(hx + 24, hy - 60);
-    g.rotate(-0.25);
-    const len = weapon.shape === 'rifle' ? 62 : weapon.shape === 'shotgun' ? 48 : 26;
-    g.fillStyle = '#2b3140';
-    g.fillRect(-6, -4, len, 8);                    // barrel
-    g.fillRect(-14, -2, 12, 7);                    // stock
-    g.fillRect(-2, 4, 7, 10);                      // grip
-    g.fillStyle = weapon.colour || '#8d99ad';
-    g.fillRect(-6, -4, len, 3);
-    g.restore();
-  } else {
-    const bladeColour = (weapon && weapon.colour) || '#dfe8f5';
-    g.strokeStyle = bladeColour;
-    g.lineWidth = 6.5;
-    g.lineCap = 'round';
-    g.beginPath(); g.moveTo(hx + 40, hy - 70); g.lineTo(hx + 62, hy - 132); g.stroke();
-    g.strokeStyle = '#a98b5e';
-    g.lineWidth = 8;
-    g.beginPath(); g.moveTo(hx + 36, hy - 60); g.lineTo(hx + 46, hy - 82); g.stroke();
-  }
-
-  // the companion, in the event's coat
-  const fx = 300, fy = 250;
-  const pet = PETS[petChoice] || PETS.fox;
-  const skin = petSkin(theme, petChoice, { body: pet.colour, trim: pet.trim });
-  const fur = skin.body;
-  const dark = skin.trim;
-
-  g.fillStyle = 'rgba(0,0,0,0.32)';
-  g.beginPath(); g.ellipse(fx, fy + 4, 30, 8, 0, 0, Math.PI * 2); g.fill();
-
-  // a bushy tail that tapers, with a pale tip - a stroke looked like a hook
-  g.fillStyle = fur;
-  g.beginPath();
-  g.moveTo(fx - 20, fy - 30);
-  g.quadraticCurveTo(fx - 62, fy - 40, fx - 54, fy - 82);
-  g.quadraticCurveTo(fx - 40, fy - 96, fx - 30, fy - 78);
-  g.quadraticCurveTo(fx - 34, fy - 52, fx - 12, fy - 44);
-  g.closePath();
-  g.fill();
-  g.fillStyle = '#f6d3a8';
-  g.beginPath();
-  g.ellipse(fx - 50, fy - 82, 9, 7, -0.6, 0, Math.PI * 2);
-  g.fill();
-
-  g.fillStyle = dark;
-  g.fillRect(fx - 14, fy - 26, 7, 26);
-  g.fillRect(fx + 8, fy - 26, 7, 26);
-
-  g.fillStyle = fur;
-  g.beginPath(); g.ellipse(fx, fy - 44, 26, 22, 0, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(fx + 24, fy - 74, 16, 0, Math.PI * 2); g.fill();
-  g.beginPath();
-  g.moveTo(fx + 12, fy - 86); g.lineTo(fx + 8, fy - 108); g.lineTo(fx + 24, fy - 92);
-  g.closePath(); g.fill();
-  g.beginPath();
-  g.moveTo(fx + 36, fy - 86); g.lineTo(fx + 40, fy - 108); g.lineTo(fx + 24, fy - 92);
-  g.closePath(); g.fill();
-
-  g.fillStyle = dark;
-  g.beginPath(); g.ellipse(fx + 36, fy - 70, 9, 7, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#2a1a12';
-  g.beginPath(); g.arc(fx + 27, fy - 78, 2.6, 0, Math.PI * 2); g.fill();
-}
+function drawLobbyFigure() { /* drawn by render3d in the lobby */ }
 
 /* ------------------------------------------------------- account, lobby ---
    One character per account. The hero is fixed at creation; the name can
@@ -2351,6 +2140,35 @@ function paintLobby() {
   const levelChip = document.getElementById('purseLevel');
   if (goldChip) goldChip.textContent = `🪙 ${gold}`;
   if (levelChip) levelChip.textContent = `LV ${level}`;
+  // the ladder decides the rank name, not the level: two players on level 8 can be
+  // a Wayfarer and a Scout depending on what they actually did
+  const standing = rankFor(pointsFor(save));
+  const rankLevel = document.getElementById('rankLevel');
+  if (rankLevel) rankLevel.textContent = String(level);
+  const rankBadge = document.getElementById('rankBadge');
+  const rankName = document.getElementById('rankName');
+  if (rankName) {
+    rankName.textContent = standing.rank.name;
+    if (rankBadge) rankBadge.title = `${standing.rank.name} — ${standing.points} points`;
+  }
+  const railRank = document.getElementById('railRankName');
+  if (railRank) railRank.textContent = standing.rank.name;
+  const nextName = document.getElementById('rankNextName');
+  const nextLeft = document.getElementById('rankNextLeft');
+  const nextFill = document.getElementById('rankNextFill');
+  const nextChip = document.getElementById('rankNext');
+  if (nextName) nextName.textContent = standing.next ? standing.next.name : 'Top rank';
+  if (nextLeft) nextLeft.textContent = standing.next ? `${standing.remaining} left` : `${standing.points} pts`;
+  if (nextFill) nextFill.style.width = `${Math.round(standing.progress * 100)}%`;
+  if (nextChip) nextChip.style.setProperty('--rank-colour', standing.rank.colour);
+  // the bar under the name: how far into the current level the hero is. The game
+  // has no experience total yet, so it reads from kills, which it does track.
+  const xpFill = document.getElementById('heroXpFill');
+  if (xpFill) {
+    const kills = (save && save.kills) || 0;
+    const need = 10;
+    xpFill.style.width = `${Math.min(100, Math.round(((kills % need) / need) * 100))}%`;
+  }
   applyTheme();
   coop.setName(heroName());
   paintGearRail();
@@ -3111,6 +2929,10 @@ for (const [control, id] of [['skill1', 'whirl'], ['skill2', 'nova']]) {
   });
 }
 
+document.getElementById('btnDockPlay')?.addEventListener('click', () => {
+  document.getElementById('btnNew')?.click();
+});
+
 document.querySelectorAll('[data-lobby-tab]').forEach((tab) => {
   tab.addEventListener('click', () => {
     const which = tab.dataset.lobbyTab;
@@ -3614,8 +3436,6 @@ function frame(now) {
       // the lobby is a place of its own: the 3D view builds the street there
       const inLobby = !document.getElementById('screenTitle')?.classList.contains('hidden');
       renderer3d.draw(game, camera, now, friends, inLobby);
-    } else {
-      renderer.draw(game, camera, now);
     }
     drawPeers(now);
     if (running) {
@@ -3794,7 +3614,7 @@ setTimeout(refreshLayout, 1200);
 
 renderer.resize();
 initLayout();
-setView3d(view3d);
+bootRenderer3d();
 attachPinch();
 stampBuild();
 startLive();
@@ -3911,62 +3731,12 @@ function updateCoopHud() {
   }
 }
 
-/** Other heroes, drawn over the world at their interpolated spot. */
-function drawPeers(now) {
-  if (!game || !coop || !coop.code) return;
-  const peers = coop.peers();
-  if (!peers.length) return;
-  const ctx = canvas.getContext('2d');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  for (const peer of peers) {
-    const pos = peerPosition(peer, now);
-    const x = pos.x - camera.x;
-    const y = pos.y - camera.y;
-    if (x < -60 || y < -60 || x > window.innerWidth + 60 || y > window.innerHeight + 60) continue;
-
-    const bob = peer.anim === 'walk' ? Math.sin(now / 90) * 1.6 : 0;
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.beginPath();
-    ctx.ellipse(x, y + 10, 11, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // cape, shirt, head — a friend reads as a hero, not a monster
-    ctx.fillStyle = '#2f7a6a';
-    ctx.beginPath();
-    ctx.moveTo(x - 8, y - 6 + bob);
-    ctx.quadraticCurveTo(x - 15, y + 6 + bob, x - 4, y + 10 + bob);
-    ctx.lineTo(x + 4, y + 10 + bob);
-    ctx.quadraticCurveTo(x + 9, y + 2 + bob, x + 8, y - 6 + bob);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#4fb39a';
-    ctx.beginPath();
-    ctx.ellipse(x, y + bob, 8.5, 10.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e7c9a2';
-    ctx.beginPath();
-    ctx.arc(x, y - 12 + bob, 6.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#c9d3e0';
-    ctx.beginPath();
-    ctx.arc(x, y - 14 + bob, 6.8, Math.PI, Math.PI * 2);
-    ctx.fill();
-
-    // the name, with a dark plate so it stays readable on any tile
-    const label = String(peer.name || 'Wanderer').slice(0, 16);
-    ctx.font = '600 11px system-ui, sans-serif';
-    const width = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(6, 10, 16, 0.72)';
-    ctx.fillRect(x - width / 2 - 5, y - 38 + bob, width + 10, 15);
-    ctx.fillStyle = '#c8f7e2';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x, y - 30 + bob);
-  }
-  ctx.restore();
-}
+/**
+ * Friends are drawn by the 3D renderer now: it is handed the peer list and places a
+ * figure and a name sprite for each. This used to paint them onto the 2D canvas,
+ * which no longer exists - getContext('2d') on the WebGL canvas returns null.
+ */
+function drawPeers() { /* handled inside render3d.draw(..., peerList) */ }
 
 // If this page is an older build than the one the server is serving, say so
 // instead of letting the player wonder why nothing matches.
