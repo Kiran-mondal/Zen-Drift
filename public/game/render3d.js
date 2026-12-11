@@ -1550,13 +1550,14 @@ function stepWeather(dt) {
     // this it sits inside a tree trunk, which is what the last screenshot showed.
     let back = camBack;
     if (!inLobby && !fp) {
+      // the first metre belongs to the hero: sampling from zero made the camera sit
+      // on his shoulders, because the tile he stands on counts as blocked space
       const steps = 7;
       for (let i = 1; i <= steps; i += 1) {
         const d = (camBack * i) / steps;
-        const wx = targetX;
-        const wz = targetZ + d;
-        if (circleBlocked(state.world, wx / U, wz / U, 0.45)) {
-          back = Math.max(0.6, (camBack * (i - 1)) / steps);
+        if (d < 1.4) continue;
+        if (circleBlocked(state.world, targetX / U, (targetZ + d) / U, 0.3)) {
+          back = Math.max(1.4, (camBack * (i - 1)) / steps);
           break;
         }
       }

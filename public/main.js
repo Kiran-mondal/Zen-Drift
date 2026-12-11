@@ -3365,6 +3365,60 @@ let fpsSince = 0;
   }
 })();
 
+
+/* ------------------------------------------------------------------ minimap ---
+   Forty metres of world in a hundred-pixel circle. The hero is the centre, hostile
+   monsters are red, the camp is gold. Anything beyond the rim is simply not drawn -
+   a map that shows everything is a map nobody reads. */
+const MM_RANGE = 40;          // metres to the rim
+const mmBox = document.getElementById('minimap');
+const mmCamp = document.getElementById('mmCamp');
+const mmFoes = new Map();
+
+function updateMinimap(state, running) {
+  if (!mmBox) return;
+  const show = !!(running && state && state.player);
+  mmBox.classList.toggle('hidden', !show);
+  if (!show) return;
+  const p = state.player;
+  const R = 54;               // px radius of the drawn area
+  const scale = R / MM_RANGE;
+  const place = (el, x, y) => {
+    const dx = (x - p.x) * scale;
+    const dy = (y - p.y) * scale;
+    const d = Math.hypot(dx, dy);
+    const k = d > R ? R / d : 1;      // clamp to the rim rather than vanish
+    el.style.left = `${50 + (dx * k) / R * 50}%`;
+    el.style.top = `${50 + (dy * k) / R * 50}%`;
+    el.style.opacity = d > R ? '0.35' : '1';
+  };
+
+  if (mmCamp) {
+    const hasCamp = typeof state.campX === 'number' && typeof state.campY === 'number';
+    mmCamp.style.display = hasCamp ? 'block' : 'none';
+    if (hasCamp) place(mmCamp, state.campX, state.campY);
+  }
+
+  const seen = new Set();
+  for (const m of state.monsters || []) {
+    if (!m || m.dead) continue;
+    const dist = Math.hypot(m.x - p.x, m.y - p.y);
+    if (dist > MM_RANGE) continue;
+    seen.add(m.id);
+    let dot = mmFoes.get(m.id);
+    if (!dot) {
+      dot = document.createElement('i');
+      dot.className = 'mm-dot mm-foe';
+      mmBox.append(dot);
+      mmFoes.set(m.id, dot);
+    }
+    place(dot, m.x, m.y);
+  }
+  for (const [id, dot] of mmFoes) {
+    if (!seen.has(id)) { dot.remove(); mmFoes.delete(id); }
+  }
+}
+
 function frame(now) {
   // frames per second, measured - not a guess from the target rate
   fpsFrames += 1;
@@ -3415,6 +3469,7 @@ function frame(now) {
     const openBtn = document.getElementById('btnInteract');
     if (openBtn) openBtn.classList.toggle('hidden', !chestInReach(game));
 
+    updateMinimap(game, running);
     drainEvents();
     handlePhase();
 

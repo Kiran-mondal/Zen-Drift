@@ -242,6 +242,13 @@
     <canvas id="stage3d" class="hidden" aria-hidden="true"></canvas>
 
     <!-- ------------------------------------------------------------- HUD -->
+    <!-- A map small enough to read at a glance: the hero in the middle, hostile
+         monsters as red marks, the camp as a gold one. DOM dots rather than a canvas,
+         because this is interface, not the game. -->
+    <div class="minimap hidden" id="minimap" aria-label="Nearby threats">
+      <i class="mm-dot mm-hero"></i>
+      <i class="mm-dot mm-camp" id="mmCamp"></i>
+    </div>
     <div class="hud hidden" id="hud">
       <div class="panel">
         <div class="toprow">

@@ -3072,3 +3072,68 @@ button > svg { pointer-events: none; }
   #hud .bar.hp { bottom: 96px; width: 132px; }
   #hud .bar.hp span { bottom: 84px; }
 }
+
+/* The fullscreen button belongs under the right thumb: rotating the screen with the
+   left hand means letting go of the joystick, which is the one thing the left hand
+   must never do. It moves to the right edge, above the attack cluster. */
+#hud #btnFullscreen {
+  position: fixed;
+  right: 14px;
+  top: 14px;
+  width: 40px;
+  height: 40px;
+  z-index: 10;
+}
+
+#hud #btnCamera {
+  position: fixed;
+  right: 62px;
+  top: 14px;
+  width: 40px;
+  height: 40px;
+  z-index: 10;
+}
+
+/* ------------------------------------------------------------------ minimap ---
+   A compass with teeth: the hero at the centre, hostiles as red marks that only
+   appear when they are close enough to matter, the camp as a gold one. */
+.minimap {
+  position: fixed;
+  right: 14px;
+  top: 66px;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(18, 26, 36, 0.82), rgba(8, 11, 17, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.minimap.hidden { display: none; }
+
+.mm-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.mm-hero {
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: #8fe3ff;
+  box-shadow: 0 0 8px rgba(143, 227, 255, 0.8);
+}
+
+.mm-camp { background: #ffcf5c; box-shadow: 0 0 6px rgba(255, 207, 92, 0.7); }
+
+.mm-foe {
+  background: #ff5c5c;
+  box-shadow: 0 0 7px rgba(255, 92, 92, 0.85);
+}
