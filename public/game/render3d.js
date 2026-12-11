@@ -723,6 +723,7 @@ function stepWeather(dt) {
 
   window.__scene = scene;   // debug hook: lets a probe name what is in the scene
   window.__THREE = THREE;
+  window.__renderer = renderer;   // debug hook: draw calls and triangles
   const hemi = new THREE.HemisphereLight('#a9c4e6', '#2a2418', 1.05);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe8c4', 1.15);
@@ -943,10 +944,22 @@ function stepWeather(dt) {
      the models are still arriving over the wire. */
   const PROP_MODEL = { tree: 'tree', rock: 'rock', cactus: 'cactus', bush: 'bush', pillar: 'ruin' };
 
-  async function dressProps(byType, propMeshes, token) {
+  async function dressProps(byType, propMeshes, token, campX, campY) {
     for (const [type, modelName] of Object.entries(PROP_MODEL)) {
-      const props = byType.get(type);
+      let props = byType.get(type);
       if (!props || !props.length) continue;
+
+      // 10.5 million triangles a frame was the real reason for 3 FPS. A phone only
+      // dresses what it can actually see: the props near the hero, not the whole map.
+      if (QUALITY.grass < 5200) {
+        const limit = 22 / U;                      // metres, in world units
+        const near = props.filter((p) => Math.hypot(p.x - (campX || 0), p.y - (campY || 0)) < limit);
+        if (near.length) props = near;
+        // a hard cap as well: 22 metres of forest is still a few hundred trunks, and
+        // the phone does not need every one of them to feel like a forest
+        const cap = type === 'tree' ? 90 : 40;
+        if (props.length > cap) props = props.slice(0, cap);
+      }
       let model;
       try {
         model = await loadModel(modelName);
@@ -954,15 +967,31 @@ function stepWeather(dt) {
         continue;                     // no model: the primitive stays, which is fine
       }
       if (!model || token !== worldBuildToken) return;   // the world changed under us
-      for (const prop of props) {
-        const node = model.clone(true);
-        const s = prop.size || 1;
-        node.scale.multiplyScalar(s);
-        node.position.x += prop.x * U;
-        node.position.z += prop.y * U;
-        // a deterministic turn per prop, so a row of trees is not a row of copies
-        node.rotation.y = (((prop.x * 31 + prop.y * 17) % 360) * Math.PI) / 180;
-        worldGroup.add(node);
+
+      // 400 trees used to be 400 separate meshes: 400 draw calls every frame, which
+      // is most of why a phone sat at 3 FPS. One InstancedMesh per part of the model
+      // turns the whole forest into one call.
+      const parts = [];
+      model.updateMatrixWorld(true);
+      model.traverse((n) => { if (n.isMesh) parts.push(n); });
+      const base = new THREE.Matrix4();
+      for (const part of parts) {
+        const inst = new THREE.InstancedMesh(part.geometry, part.material, props.length);
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        const local = part.matrixWorld.clone();
+        props.forEach((prop, i) => {
+          const s = prop.size || 1;
+          const turn = (((prop.x * 31 + prop.y * 17) % 360) * Math.PI) / 180;
+          const m = new THREE.Matrix4()
+            .makeTranslation(prop.x * U, 0, prop.y * U)
+            .multiply(new THREE.Matrix4().makeRotationY(turn))
+            .multiply(new THREE.Matrix4().makeScale(s, s, s))
+            .multiply(local);
+          inst.setMatrixAt(i, m);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(inst);
       }
       for (const mesh of propMeshes.get(type) || []) mesh.visible = false;
       if (typeof window !== 'undefined') {
@@ -1105,7 +1134,7 @@ function stepWeather(dt) {
         propMeshes.get(type).push(mesh);
       }
       if (job < propJobs.length) requestAnimationFrame(buildProps);
-      else dressProps(byType, propMeshes, buildToken);
+      else dressProps(byType, propMeshes, buildToken, campX, campY);
     };
     buildProps();
 
