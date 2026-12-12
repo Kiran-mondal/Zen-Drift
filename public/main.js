@@ -3430,7 +3430,9 @@ function frame(now) {
     fpsSince = now;
   }
 
-  const dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
+  // a slow frame must not slow the hero: 100 ms is still small enough that a step
+  // cannot jump a wall, and large enough that a 10 FPS phone walks at full pace
+  const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
   last = now;
   if (!firstFrameSent) {
     firstFrameSent = true;
@@ -3439,7 +3441,7 @@ function frame(now) {
 
   if (game && running && !paused) {
     const kb = keyboardVector();
-    const mx = stick.active && Math.hypot(stick.x, stick.y) > 0.15 ? stick.x : kb.x;
+    const mx = stick.active && Math.hypot(stick.x, stick.y) > 0.06 ? stick.x : kb.x;
     const my = stick.active && Math.hypot(stick.x, stick.y) > 0.15 ? stick.y : kb.y;
 
     if (pressed.skill) telegram.haptic('medium');

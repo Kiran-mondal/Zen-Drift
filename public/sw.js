@@ -1,6 +1,10 @@
-/* A tiny service worker: it keeps the shell so a second visit opens without waiting
-   for the network, and it never caches the API - a save must always be live. */
-const SHELL = 'zendrift-shell-v1';
+/* A small service worker: it keeps the shell so a second visit opens without waiting
+   for the network, and it never caches the API - a save must always be live.
+
+   The shell is network-first. It used to be cache-first, which meant a new build sat
+   behind the old one until the cache happened to change - a fix could ship and never
+   reach the player who reported the bug. */
+const SHELL = 'zendrift-shell-v2';
 const SHELL_FILES = ['/', '/index.html', '/shared/style.css', '/main.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -21,6 +25,12 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/models/') ||
       url.pathname.startsWith('/vendor/') || event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((hit) => hit || fetch(event.request).catch(() => hit)),
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(SHELL).then((c) => c.put(event.request, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() => caches.match(event.request)),
   );
 });

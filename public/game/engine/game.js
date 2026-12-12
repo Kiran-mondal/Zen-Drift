@@ -1130,7 +1130,7 @@ export function step(state, dt, input = {}) {
     mx /= len;
     my /= len;
   }
-  if (len > 0.15) {
+  if (len > 0.06) {
     p.facing = { x: mx / (len > 1 ? len : 1), y: my / (len > 1 ? len : 1) };
     const flen = Math.hypot(p.facing.x, p.facing.y) || 1;
     p.facing.x /= flen;
@@ -1147,7 +1147,7 @@ export function step(state, dt, input = {}) {
   if (p.dodgeTimer > 0) {
     p.dodgeTimer = Math.max(0, p.dodgeTimer - dt);
     moveCircle(world, p, p.dodgeDir.x * PLAYER.dodgeSpeed * dt, p.dodgeDir.y * PLAYER.dodgeSpeed * dt);
-  } else if (len > 0.15) {
+  } else if (len > 0.06) {
     moveCircle(world, p, mx * PLAYER.speed * dt, my * PLAYER.speed * dt);
   }
 
