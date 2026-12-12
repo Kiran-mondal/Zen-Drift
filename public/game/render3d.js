@@ -779,6 +779,7 @@ function stepWeather(dt) {
      hero, and he turns with it so he always faces the player; a click on him or
      on the pet spins that one on its own axis. */
   let lobbyOrbit = 0;
+  let lastWalkPhase = 0;
   let cameraMode = 'tp';   // 'tp' over the shoulder, 'fp' at the eye
   let heroSpin = 0;
   let heroSpinVel = 0;
@@ -865,6 +866,15 @@ function stepWeather(dt) {
       if (!model) return;
       const fresh = model.clone(true);
       fresh.add(contactShadow(0.55));
+      // the limbs are separate nodes with their pivots at the joints, so turning one
+      // swings the limb from the shoulder or the hip rather than around the world
+      fresh.userData.joints = {
+        head: fresh.getObjectByName('head'),
+        armL: fresh.getObjectByName('arm_l'),
+        armR: fresh.getObjectByName('arm_r'),
+        legL: fresh.getObjectByName('leg_l'),
+        legR: fresh.getObjectByName('leg_r'),
+      };
       actors.remove(hero);
       actors.add(fresh);
       hero = fresh;
@@ -1348,9 +1358,28 @@ function stepWeather(dt) {
     // in first person the camera is inside his head, so he is not drawn at all
     hero.visible = inLobby || cameraMode !== 'fp';
 
-    // the walk cycle: a small bob and a swing, both from the engine's own timers
+    // the walk cycle. The legs are the walk: one forward as the other goes back, with
+    // the arms opposite them, which is what stops a figure sliding across the ground.
     const walk = Math.sin(player.walkPhase || 0);
-    hero.position.y = Math.abs(walk) * 0.05;
+    hero.position.y = Math.abs(walk) * 0.045;
+    const j = hero.userData?.joints;
+    if (j) {
+      // the engine advances walkPhase only while the hero is moving, so a change
+      // in it is the walk signal - there is no `anim` field on the player
+      const phase = player.walkPhase || 0;
+      const moving = Math.abs(phase - lastWalkPhase) > 1e-4 ? 1 : 0;
+      lastWalkPhase = phase;
+      const swing = walk * 0.55 * moving;
+      if (j.legL) j.legL.rotation.x = swing;
+      if (j.legR) j.legR.rotation.x = -swing;
+      if (j.armL) j.armL.rotation.x = -swing * 0.8;
+      if (j.armR) j.armR.rotation.x = swing * 0.8;
+      // an attack throws the right arm up and forward, then lets it fall back
+      const hit = player.atkTimer > 0 ? Math.sin((1 - player.atkTimer / 0.26) * Math.PI) : 0;
+      if (j.armR) j.armR.rotation.x = swing * 0.8 - hit * 1.7;
+      if (j.head) j.head.rotation.x = -hit * 0.15;
+    }
+    // the primitive fallback still has its own arm
     const arm = hero.userData?.arm;
     if (arm) {
       const swing = player.atkTimer > 0 ? Math.sin((1 - player.atkTimer / 0.26) * Math.PI) : 0;
