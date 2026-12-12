@@ -598,7 +598,7 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b1220');
-  scene.fog = new THREE.Fog('#0b1220', 20, 62);
+  scene.fog = new THREE.Fog('#0b1220', 14, 26);
 
   const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 400);
   camera.position.set(0, CAM_UP, CAM_BACK);
@@ -1023,13 +1023,13 @@ function stepWeather(dt) {
 
       // 10.5 million triangles a frame was the real reason for 3 FPS. A phone only
       // dresses what it can actually see: the props near the hero, not the whole map.
-      if (QUALITY.grass < 5200) {
-        const limit = 32 / U;                      // metres, in world units
+      if (QUALITY.grass < 5200) {   // phones dress less; desktops keep their radius
+        const limit = 20 / U;                      // metres, in world units - the fog hides the edge
         const near = props.filter((p) => Math.hypot(p.x - (campX || 0), p.y - (campY || 0)) < limit);
         if (near.length) props = near;
         // a hard cap as well: 22 metres of forest is still a few hundred trunks, and
         // the phone does not need every one of them to feel like a forest
-        const cap = type === 'tree' ? 140 : 60;
+        const cap = type === 'tree' ? 80 : 35;
         if (props.length > cap) props = props.slice(0, cap);
       }
       let model;
