@@ -1325,6 +1325,15 @@ function stepWeather(dt) {
           worldGroup.add(node);
           // the model's fire sits at the node's own origin, so the flame goes there
           buildCampFlame(node.position.x, node.position.z);
+
+          // a house built in Sculta, a short walk from the fire: door facing the camp
+          loadModel('house').then((h) => {
+            if (!h) return;
+            const home = h.clone(true);
+            home.position.set(node.position.x - 9, 0, node.position.z - 4);
+            home.rotation.y = 0.5;
+            worldGroup.add(home);
+          }).catch(() => {});
         }
 
         else campTent.visible = true;   // no model: the cone is the camp
