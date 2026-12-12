@@ -30,3 +30,23 @@ test('nothing is waiting within reach when the run begins', () => {
     }
   }
 });
+
+test('co-op friends do not wake on the same tile', () => {
+  // The room's seed is shared, so the spawn would be shared too. Two different
+  // shifts must land in two different places, both on open ground.
+  const a = createGame({ seed: 4242, spawnShift: { x: 44, y: 0 } });
+  const b = createGame({ seed: 4242, spawnShift: { x: -44, y: 0 } });
+  const apart = Math.hypot(a.player.x - b.player.x, a.player.y - b.player.y);
+  assert.ok(apart > 40, `two co-op heroes started ${Math.round(apart)}px apart`);
+  for (const s of [a, b]) {
+    const tile = Math.floor(s.player.x / 32) + Math.floor(s.player.y / 32) * 96;
+    assert.equal(s.world.solid[tile], 0, 'a shifted spawn landed inside a wall');
+  }
+});
+
+test('a solo run is unchanged by the co-op spawn rule', () => {
+  const plain = createGame({ seed: 777 });
+  const zero = createGame({ seed: 777, spawnShift: null });
+  assert.equal(plain.player.x, zero.player.x);
+  assert.equal(plain.player.y, zero.player.y);
+});

@@ -33,6 +33,11 @@ no advertising identifier.
   created with: no token is 401, somebody else's token is 403. The same check guards profiles
   and saves. Passwords are hashed with PBKDF2-SHA256 and a per-account salt; the token is 32
   random bytes, stored only as its SHA-256 digest, and expires.
+- **Saves are sealed at rest.** A saved run is written as AES-GCM, not readable JSON, with
+  the key from `SAVE_KEY_SECRET` (stretched with SHA-256). Without that variable the key is
+  derived from `DATABASE_URL` instead, which still seals the row but ties every save to one
+  connection string: changing the database URL would make every existing save unreadable.
+  Set `SAVE_KEY_SECRET` to a long random string and keep it.
 - **Telegram identity is verified.** Inside Telegram every save request carries the
   signed `initData`; the server checks the HMAC-SHA256 signature with the bot token, reads
   the user id from *that* payload, and refuses a save that belongs to anyone else (401/403).

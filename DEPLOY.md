@@ -119,6 +119,7 @@ the backend. Telegram Mini Apps require HTTPS.
 | Name | Service | Default | Meaning |
 |---|---|---|---|
 | `DATABASE_URL` | both | — | Postgres. `sslmode` defaults to `require`; a local server needs `?sslmode=disable`. |
+| `SAVE_KEY_SECRET` | backend | — | Seals every saved run with AES-GCM. Any long random string (64 hex characters is ideal). Without it the key is derived from `DATABASE_URL`, which still seals the rows but makes every save unreadable the day that connection string changes — set it once and keep it. |
 | `PORT` | each | 8000 / 8080 | HTTP port. A host injects its own. |
 | `WS_PUBLIC_URL` | backend | empty | Socket URL handed to the client. Empty = same origin `/ws`. |
 | `CACHE_SECONDS` | backend | `2` | Leaderboard read cache. `0` disables. |

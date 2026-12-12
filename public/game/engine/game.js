@@ -100,9 +100,27 @@ export function xpForLevel(level) {
 
 /* --------------------------------------------------------------- creation */
 
-export function createGame({ seed = 1, save = null, gender = 'm', petId = 'fox' } = {}) {
+export function createGame({
+  seed = 1,
+  save = null,
+  gender = 'm',
+  petId = 'fox',
+  spawnShift = null,
+} = {}) {
   const world = generateWorld(seed);
-  const spawnPoint = pickSpawn(world, seed);
+  let spawnPoint = pickSpawn(world, seed);
+  // Co-op hands everybody the same world from the room's seed, which also means
+  // the same spawn. A small shift, still on open ground, keeps two friends from
+  // standing inside one another on the first frame.
+  if (spawnShift) {
+    const nudged = findOpenSpot(
+      world,
+      spawnPoint.x + (spawnShift.x || 0),
+      spawnPoint.y + (spawnShift.y || 0),
+      14,
+    );
+    if (nudged) spawnPoint = nudged;
+  }
   const state = {
     seed,
     world,

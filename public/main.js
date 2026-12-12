@@ -1571,6 +1571,13 @@ function renderLobbyPanel(kind) {
     }
     body.append(ul);
 
+    const usage = document.createElement('button');
+    usage.type = 'button';
+    usage.className = 'ghost wide';
+    usage.textContent = 'Usage this week';
+    usage.addEventListener('click', () => renderLobbyPanel('usage'));
+    body.append(usage);
+
     const signOut = document.createElement('button');
     signOut.type = 'button';
     signOut.className = 'ghost wide';
@@ -1580,6 +1587,56 @@ function renderLobbyPanel(kind) {
       else openDoor();
     });
     body.append(signOut);
+    return;
+  }
+
+  if (kind === 'usage') {
+    // The read view for the counts in SECURITY.md: totals only, no people in
+    // them. It is the same numbers the API hands out, shown small.
+    const head = document.createElement('h3');
+    head.textContent = 'Usage this week';
+    body.append(head);
+
+    const note = document.createElement('p');
+    note.className = 'modal-note';
+    note.textContent = 'Counts, not people: no cookie, no id, nothing tied to you.';
+    body.append(note);
+
+    const list = document.createElement('ul');
+    list.id = 'usageList';
+    const waiting = document.createElement('li');
+    waiting.className = 'modal-row';
+    waiting.textContent = 'Reading…';
+    list.append(waiting);
+    body.append(list);
+
+    fetch('/api/telemetry/summary?days=7', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        list.textContent = '';
+        const totals = (data && data.totals) || {};
+        const names = Object.keys(totals).sort((a, b) => totals[b] - totals[a]).slice(0, 12);
+        if (!names.length) {
+          const li = document.createElement('li');
+          li.className = 'modal-row';
+          li.textContent = 'Nothing counted yet this week.';
+          list.append(li);
+          return;
+        }
+        for (const name of names) {
+          const li = document.createElement('li');
+          li.className = 'modal-row';
+          li.innerHTML = `<div class="grow"><b>${name.replace(/_/g, ' ')}</b></div><span>${totals[name]}</span>`;
+          list.append(li);
+        }
+      })
+      .catch(() => {
+        list.textContent = '';
+        const li = document.createElement('li');
+        li.className = 'modal-row';
+        li.textContent = 'Usage is not readable right now.';
+        list.append(li);
+      });
     return;
   }
 
@@ -2587,6 +2644,17 @@ el.btnRename.addEventListener('click', () => {
 });
 el.btnRenameSave.addEventListener('click', saveRename);
 
+/* A stable little step off the shared spawn, one per player. Two friends in a
+   room walk the same world, so without this they would open on the same tile. */
+function coopSpawnShift() {
+  const who = playerId() || heroName() || 'wanderer';
+  let h = 0;
+  for (let i = 0; i < who.length; i += 1) h = (h * 31 + who.charCodeAt(i)) % 100000;
+  const angle = (h % 360) * (Math.PI / 180);
+  const reach = 44 + (h % 3) * 16;
+  return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
+}
+
 function startGame(save = null) {
   // In a room everybody generates the same world from the room's seed: the
   // save still brings the hero, the gold and the gear, but not its own map.
@@ -2596,7 +2664,13 @@ function startGame(save = null) {
   // the pet standing in the lobby is the pet that walks into the run
   const chosenPet = (save && save.petId) || petChoice;
   if (save && !save.petId) { save.petId = chosenPet; writeSave(); }
-  game = createGame({ seed, save, gender: savedGender || heroGender(), petId: chosenPet });
+  game = createGame({
+    seed,
+    save,
+    gender: savedGender || heroGender(),
+    petId: chosenPet,
+    spawnShift: roomSeed ? coopSpawnShift() : null,
+  });
   demoWorld = false;
   gameOwnsSave = true;
   running = true;
