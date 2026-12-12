@@ -763,6 +763,9 @@ function stepWeather(dt) {
   applySky();
 
   const worldGroup = new THREE.Group();
+  // the lobby is its own place, not the run world from another angle
+  const lobbyGroup = new THREE.Group();
+  scene.add(lobbyGroup);
   scene.add(worldGroup);
 
   const actors = new THREE.Group();
@@ -1317,18 +1320,20 @@ function stepWeather(dt) {
     // The lobby and the game are two different places. The lobby used to be the
     // game's field with the props swapped, which is why it looked like the
     // wilds - so the mode now decides what the world group holds.
+    lobbyGroup.visible = inLobby;
+    worldGroup.visible = !inLobby;
     if (inLobby !== lobbyMode) {
       lobbyMode = inLobby;
       clearGroup(worldGroup);
       builtWorld = null;
       lobbyBuilt = false;
-      if (inLobby) buildLobbyGround(worldGroup);
+      if (inLobby) buildLobbyGround(lobbyGroup);
     }
     if (!inLobby && builtWorld !== state.world) buildWorld(state);
     resizeIfNeeded();
 
     const player = state.player;
-    if (!lobbyBuilt && inLobby) buildLobbyProps(worldGroup, player.x * U, player.y * U);
+    if (!lobbyBuilt && inLobby) buildLobbyProps(lobbyGroup, player.x * U, player.y * U);
     place(hero, player.x, player.y);
     // Two separate turns, which is what was asked for: dragging the world moves the
     // camera around a hero who keeps facing the same way - walk round him and you see
