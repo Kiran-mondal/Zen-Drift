@@ -3458,7 +3458,9 @@ function frame(now) {
     // the sleep screen: shown while the camp is counting down to morning
     const sleepBox = document.getElementById('sleepScreen');
     if (sleepBox) {
-      const asleep = !!(game && game.sleeping > 0);
+      // only while a run is actually playing: a stale sleeping value left the card
+      // over the screen with the hero awake underneath it
+      const asleep = !!(game && game.sleeping > 0 && running && game.phase === 'playing');
       sleepBox.classList.toggle('hidden', !asleep);
       const bar = document.getElementById('sleepBar');
       if (asleep && bar) bar.style.width = `${Math.min(100, (game.sleeping / 3) * 100)}%`;

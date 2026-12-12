@@ -3137,3 +3137,16 @@ button > svg { pointer-events: none; }
   background: #ff5c5c;
   box-shadow: 0 0 7px rgba(255, 92, 92, 0.85);
 }
+
+
+/* The sleep card is information, not a door. It covered the whole screen with
+   pointer-events: auto, so a sleep that did not finish left every touch landing on it
+   - the joystick dead, the hero frozen, and nothing on screen to explain why. */
+.sleep-screen { pointer-events: none; }
+.sleep-screen .sleep-card { pointer-events: none; }
+
+/* The sleep card is information, not a door. It covered the whole screen with
+   pointer-events: auto, so a sleep that did not finish left every touch landing on it
+   - the joystick dead, the hero frozen, and nothing on screen to explain why. */
+.sleep-screen { pointer-events: none; }
+.sleep-screen .sleep-card { pointer-events: none; }
