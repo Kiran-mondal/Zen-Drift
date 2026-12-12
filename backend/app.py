@@ -468,9 +468,9 @@ def create_app(
             "default-src 'self'; "
             "script-src 'self' https://telegram.org 'unsafe-inline'; "
             "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; "
+            "img-src 'self' data: blob:; "
             "font-src 'self' data:; "
-            "connect-src 'self' ws: wss:; "
+            "connect-src 'self' ws: wss: blob:; "
             "frame-ancestors 'self' https://noval-network.vercel.app https://web.telegram.org https://*.telegram.org; "
             "base-uri 'none'; form-action 'none'; object-src 'none'",
         )
