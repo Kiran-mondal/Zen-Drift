@@ -48,6 +48,7 @@ const CAM_BACK = 8.0;               // and how far behind
 
 // The lobby is about the character, not the map: the camera comes in close and
 // looks at the chest rather than the ground, so the hero fills the frame.
+const LOBBY_HOUR = 11;   // the lobby's light: late morning, always
 const LOBBY_CAM_UP = 2.25;
 const LOBBY_CAM_BACK = 4.55;
 const LOBBY_LOOK_AT = 1.05;
@@ -638,8 +639,10 @@ function isNightHour(date = new Date()) {
   return hour >= 19 || hour < 5;
 }
 
-function applySky() {
-  const night = isNightHour();
+function applySky(fixedHour = null) {
+  // the lobby is a place out of time: one hour, always, so the light never changes
+  // under a player who is reading a menu
+  const night = fixedHour === null ? isNightHour() : (fixedHour >= 19 || fixedHour < 5);
   if (skyBodies.sun) skyBodies.sun.visible = !night;
   if (skyBodies.moon) skyBodies.moon.visible = night;
   const sky = night ? '#0b1220' : '#8fb6dd';
@@ -1314,7 +1317,7 @@ function stepWeather(dt) {
     adaptQuality(now || performance.now());
     if (!state || !state.world) return;
     // the hour can turn while the game is open, so the sky is read every frame
-    applySky();
+    applySky(inLobby ? LOBBY_HOUR : null);
     stepWeather(1 / 60);
     stepCampFlame(1 / 60);
     // The lobby and the game are two different places. The lobby used to be the
