@@ -1151,6 +1151,21 @@ export function step(state, dt, input = {}) {
     moveCircle(world, p, mx * PLAYER.speed * dt, my * PLAYER.speed * dt);
   }
 
+  // The pet walks with the hero. It only ever moved when a skill threw it, so in a
+  // run it stood at the camp while the player walked away from it.
+  if (state.pet) {
+    const pet = state.pet;
+    const behind = 34;                       // px behind the hero
+    const tx = p.x - (p.facing?.x || 0) * behind - 18;
+    const ty = p.y - (p.facing?.y || 0) * behind + 12;
+    const d = Math.hypot(tx - pet.x, ty - pet.y);
+    if (d > 6) {
+      const k = Math.min(1, (2.4 * dt * 60) / Math.max(d, 1));
+      pet.x += (tx - pet.x) * Math.min(0.18, k);
+      pet.y += (ty - pet.y) * Math.min(0.18, k);
+    }
+  }
+
   // Region label + interaction hint.
   const region = regionAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
   state.regionName = region.name;

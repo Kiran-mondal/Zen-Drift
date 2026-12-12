@@ -320,6 +320,10 @@ const QUALITY = { grass: 5200, shadow: 1024, pixelRatio: 1 };
 const MODEL_FILES = {
   hero: '/models/hero.glb',
   companion: '/models/companion-bird.glb',
+  bird: '/models/bird.glb',
+  hero_red: '/models/hero_red.glb',
+  hero_green: '/models/hero_green.glb',
+  hero_gold: '/models/hero_gold.glb',
   fox: '/models/fox.glb',
   house: '/models/house.glb',
   hut: '/models/hut.glb',
@@ -370,7 +374,8 @@ let gltfModule = null;
    scale would be a giant or a toy next to the hero, so every one is measured
    and scaled to the size the object actually is. */
 const MODEL_HEIGHT = {
-  hero: 1.78, companion: 0.55, fox: 0.55,
+  hero: 1.78, companion: 0.55, fox: 0.55, bird: 0.34,
+  hero_red: 1.81, hero_green: 1.81, hero_gold: 1.81,
   house: 4.5, hut: 2.8, chest: 0.62, tree: 8.0,
   mango: 8.5, cherry: 8.0, apple: 5.5, spruce: 18.0,
   rock: 0.9, barrel: 0.9, cart: 1.3, well: 2.4,
@@ -485,6 +490,14 @@ function buildLobbyGround(group) {
    The lobby is a place, not a backdrop. Once the models are in, the street gets
    real houses, trees, lanterns and a market around the hero, laid out once at
    the spot the hero is standing on and then left alone. */
+const LOBBY_NPCS = [
+  // three other travellers in the lobby. They are heroes, not props: the same model
+  // as the player's, in other colours, so the street has people in it.
+  ['hero_red', -2.4, 2.2, 2.6],
+  ['hero_green', 2.6, 2.6, -2.5],
+  ['hero_gold', -4.2, -0.6, 1.4],
+];
+
 const LOBBY_PROPS = [
   // The four buildings stood behind the hero as big flat slabs - at this camera
   // distance an untextured box reads as a blue rectangle, not as a house. A hedge
@@ -499,6 +512,20 @@ const LOBBY_PROPS = [
 
 let lobbyBuilt = false;
 let lobbyMode = null;
+
+async function buildLobbyNpcs(group, cx, cz) {
+  for (const [name, dx, dz, ry] of LOBBY_NPCS) {
+    try {
+      const model = await loadModel(name);
+      if (!model) continue;
+      const node = model.clone(true);
+      node.position.set(cx + dx, 0, cz + dz);
+      node.rotation.y = ry;
+      node.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      group.add(node);
+    } catch { /* no model: the lobby simply has one fewer traveller */ }
+  }
+}
 
 async function buildLobbyProps(group, cx, cz) {
   if (lobbyBuilt) return;
@@ -885,6 +912,9 @@ function stepWeather(dt) {
     });
 
   const peers = new Map();     // peer name -> { group, sprite }
+  let birdModel = null;
+  loadModel('bird').then((m) => { birdModel = m || null; }).catch(() => { /* primitive stays */ });
+
   const pets = new Map();      // petId -> figure
   const monsters = new Map();  // monster id -> figure
   const wildlife = new Map();  // index -> figure
@@ -1346,7 +1376,7 @@ function stepWeather(dt) {
     resizeIfNeeded();
 
     const player = state.player;
-    if (!lobbyBuilt && inLobby) buildLobbyProps(lobbyGroup, player.x * U, player.y * U);
+    if (!lobbyBuilt && inLobby) { buildLobbyProps(lobbyGroup, player.x * U, player.y * U); buildLobbyNpcs(lobbyGroup, player.x * U, player.y * U); }
     place(hero, player.x, player.y);
     // Two separate turns, which is what was asked for: dragging the world moves the
     // camera around a hero who keeps facing the same way - walk round him and you see
@@ -1437,7 +1467,14 @@ function stepWeather(dt) {
       seenWild.add(index);
       let figure = wildlife.get(index);
       if (!figure) {
-        figure = wildlifeFigure(animal.type);
+        // birds use the bird model when it has arrived; the primitive is the
+        // fallback, and a 14 cm sphere is what made them invisible before
+        if (animal.type === 'bird' && birdModel) {
+          figure = birdModel.clone(true);
+          figure.scale.setScalar(0.9);
+        } else {
+          figure = wildlifeFigure(animal.type);
+        }
         wildlife.set(index, figure);
         actors.add(figure);
       }
