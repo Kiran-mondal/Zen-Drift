@@ -3377,7 +3377,10 @@ const mmFoes = new Map();
 
 function updateMinimap(state, running) {
   if (!mmBox) return;
-  const show = !!(running && state && state.player);
+  // the map belongs to the wilds, not to the lobby: a lobby is a place you stand in,
+  // and a compass there marks nothing
+  const inLobby = !document.getElementById('screenTitle')?.classList.contains('hidden');
+  const show = !!(running && state && state.player && !inLobby);
   mmBox.classList.toggle('hidden', !show);
   if (!show) return;
   const p = state.player;
