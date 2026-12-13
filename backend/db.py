@@ -438,12 +438,28 @@ class PostgresStore:
         return row is not None
 
     def account_by_identifier(self, identifier: str) -> dict | None:
+        """The login lookup, as a server-side prepared statement.
+
+        `prepare=True` makes PostgreSQL parse, plan and cache this query once, with
+        the identifier bound as a parameter - the value can never be read as SQL, so
+        `' OR '1'='1` stays a strange email address and nothing more.
+
+        A connection pooler in transaction mode (pgbouncer, and some managed
+        Postgres proxies) cannot keep a prepared statement across transactions and
+        raises instead. The parameterised call is exactly as safe, so it is used as
+        the fallback rather than failing the login.
+        """
         self._ensure_schema()
-        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-            row = conn.execute(
-                "SELECT id, kind, identifier, password_hash, player_id FROM accounts WHERE identifier = %s",
-                (identifier,),
-            ).fetchone()
+        sql = ("SELECT id, kind, identifier, password_hash, player_id "
+               "FROM accounts WHERE identifier = %s")
+        try:
+            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+                row = conn.execute(sql, (identifier,), prepare=True).fetchone()
+        except psycopg.Error:
+            # a failed statement poisons that transaction, so the retry gets a fresh
+            # connection rather than reusing the one that just errored
+            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+                row = conn.execute(sql, (identifier,)).fetchone()
         if not row:
             return None
         return {"id": row[0], "kind": row[1], "identifier": row[2],
