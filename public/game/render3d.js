@@ -1499,6 +1499,14 @@ function stepWeather(dt) {
               for (const child of target.children) {
                 if (child !== node) child.visible = false;
               }
+              // the four monsters that were rebuilt with joints get their legs back
+              target.userData.joints = {
+                head: node.getObjectByName('head'),
+                fl: node.getObjectByName('leg_fl'),
+                fr: node.getObjectByName('leg_fr'),
+                bl: node.getObjectByName('leg_bl'),
+                br: node.getObjectByName('leg_br'),
+              };
               target.userData.modelAdded = true;
             })
             .catch(() => { /* the primitive monster stands, as before */ });
@@ -1519,6 +1527,16 @@ function stepWeather(dt) {
       const stride = (figure.userData.stride = (figure.userData.stride || Math.random() * 6) + moved * 0.05);
       figure.position.y = Math.abs(Math.sin(stride)) * 0.06;
       figure.rotation.z = Math.sin(stride) * 0.05;
+      const legs = figure.userData.joints;
+      if (legs && legs.fl) {
+        // diagonal pairs move together: front-left with back-right
+        const swing = Math.sin(stride) * 0.5;
+        legs.fl.rotation.x = swing;
+        legs.br.rotation.x = swing;
+        legs.fr.rotation.x = -swing;
+        legs.bl.rotation.x = -swing;
+        if (legs.head) legs.head.rotation.x = Math.sin(stride * 2) * 0.05;
+      }
       const hurt = monster.hp / monster.maxHp;
       figure.scale.setScalar(0.82 + 0.18 * Math.max(0, hurt));
       if (monster.type === 'slime') figure.position.y = 0.06 + Math.sin(now * 0.004 + monster.id) * 0.05;
