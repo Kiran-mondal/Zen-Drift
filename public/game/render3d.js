@@ -318,6 +318,36 @@ function peerTint(name) {
 const QUALITY = { grass: 5200, shadow: 1024, pixelRatio: 1 };
 
 const MODEL_FILES = {
+  arch: '/models/arch.glb',
+  armour: '/models/armour.glb',
+  bed: '/models/bed.glb',
+  bones: '/models/bones.glb',
+  bridge: '/models/bridge.glb',
+  cat: '/models/cat.glb',
+  child: '/models/child.glb',
+  crops: '/models/crops.glb',
+  deadwood: '/models/deadwood.glb',
+  dog: '/models/dog.glb',
+  door: '/models/door.glb',
+  dune: '/models/dune.glb',
+  hearth: '/models/hearth.glb',
+  hedge: '/models/hedge.glb',
+  helmet: '/models/helmet.glb',
+  horse: '/models/horse.glb',
+  palm: '/models/palm.glb',
+  smith: '/models/smith.glb',
+  stairs: '/models/stairs.glb',
+  stall: '/models/stall.glb',
+  sword: '/models/sword.glb',
+  torch: '/models/torch.glb',
+  villager_f: '/models/villager_f.glb',
+  villager_m: '/models/villager_m.glb',
+  wall: '/models/wall.glb',
+  wheel: '/models/wheel.glb',
+  barrel: '/models/barrel.glb',
+  chest_old: '/models/chest.glb',
+  tree_simple: '/models/tree.glb',
+
   hero: '/models/hero.glb',
   companion: '/models/companion-bird.glb',
   bird: '/models/bird.glb',
@@ -375,6 +405,12 @@ let gltfModule = null;
    and scaled to the size the object actually is. */
 const MODEL_HEIGHT = {
   hero: 1.78, companion: 0.55, fox: 0.55, bird: 0.34,
+  arch: 3.4, bed: 0.6, bridge: 1.2, cat: 0.3, child: 1.2, crops: 0.6,
+  deadwood: 1.4, dog: 0.6, door: 2.1, dune: 1.6, hearth: 1.2, hedge: 1.0,
+  horse: 1.6, palm: 7.0, smith: 1.8, stairs: 1.2, stall: 2.2, torch: 1.6,
+  villager_f: 1.7, villager_m: 1.75, wall: 2.4, wheel: 0.8, armour: 0.6,
+  helmet: 0.3, sword: 0.9, bones: 0.4, barrel: 0.9, crops: 0.6,
+
   hero_red: 1.81, hero_green: 1.81, hero_gold: 1.81,
   house: 4.5, hut: 2.8, chest: 0.62, tree: 8.0,
   mango: 8.5, cherry: 8.0, apple: 5.5, spruce: 18.0,
@@ -491,11 +527,18 @@ function buildLobbyGround(group) {
    real houses, trees, lanterns and a market around the hero, laid out once at
    the spot the hero is standing on and then left alone. */
 const LOBBY_NPCS = [
-  // three other travellers in the lobby. They are heroes, not props: the same model
-  // as the player's, in other colours, so the street has people in it.
+  // travellers and townsfolk: the street has people in it, and each one is a model
+  // that was sitting in the folder unread
   ['hero_red', -2.4, 2.2, 2.6],
   ['hero_green', 2.6, 2.6, -2.5],
   ['hero_gold', -4.2, -0.6, 1.4],
+  ['villager_m', -1.2, -3.4, 0.4],
+  ['villager_f', 1.4, -3.6, -0.5],
+  ['smith', -3.0, 1.0, 1.9],
+  ['child', 0.8, 3.2, 2.9],
+  ['horse', 4.6, -2.2, 1.1],
+  ['dog', -1.8, 1.6, 0.9],
+  ['cat', 2.2, 1.2, 2.2],
 ];
 
 const LOBBY_PROPS = [
@@ -508,6 +551,12 @@ const LOBBY_PROPS = [
   ['lantern', -2.6, -1.2, 0], ['lantern', 2.6, -1.2, 0], ['lantern', -2.6, 2.6, 0], ['lantern', 2.6, 2.6, 0],
   ['well', 3.2, 1.0, 0], ['stall', -3.2, 1.4, 0.3], ['barrel', -2.0, 2.2, 0], ['barrel', 2.0, 2.2, 0],
   ['campfire', 0, 3.4, 0], ['cart', -4.6, 0.2, 1.1], ['fence', -1.5, -2.6, 0], ['fence', 1.5, -2.6, 0],
+  // the street's furniture: an arch to walk under, torches to see by, a hedge to
+  // close the edge, and a stall's stock on the ground beside it
+  ['arch', 0, -5.2, 0], ['torch', -3.4, -1.8, 0], ['torch', 3.4, -1.8, 0],
+  ['hedge', -6.5, 1.5, 1.57], ['hedge', 6.5, 1.5, 1.57], ['hedge', 0, -7.5, 0],
+  ['wheel', -5.4, 0.9, 0.4], ['crops', -4.2, 3.4, 0], ['crops', -3.0, 3.4, 0],
+  ['palm', 8.5, -3.0, 0.6], ['deadwood', -8.0, -4.0, 1.2], ['bones', 5.8, 4.2, 0.7],
 ];
 
 let lobbyBuilt = false;
@@ -990,11 +1039,14 @@ function stepWeather(dt) {
     perfFrames = 0;
     perfSince = now;
     const max = Math.min(window.devicePixelRatio || 1, 2);
-    if (fps > 54 && perfRatio < max) {
-      perfRatio = Math.min(max, perfRatio + 0.15);
+    // the target is sixty. Sharpness climbs while the frames are there and gives back
+    // the moment they are not, so a good phone stays at sixty and a weak one stays
+    // smooth rather than pretty.
+    if (fps > 58 && perfRatio < max) {
+      perfRatio = Math.min(max, perfRatio + 0.12);
       renderer.setPixelRatio(perfRatio);
-    } else if (fps < 40 && perfRatio > 0.7) {
-      perfRatio = Math.max(0.7, perfRatio - 0.15);
+    } else if (fps < 55 && perfRatio > 0.65) {
+      perfRatio = Math.max(0.65, perfRatio - 0.12);
       renderer.setPixelRatio(perfRatio);
     }
   }
@@ -1459,6 +1511,14 @@ function stepWeather(dt) {
         player.x - monster.x,
         player.y - monster.y,
       );
+      // a step bob and a lean, from the distance it has covered - no bones needed
+      const moved = Math.hypot(monster.x - (figure.userData.lastX ?? monster.x),
+                               monster.y - (figure.userData.lastY ?? monster.y));
+      figure.userData.lastX = monster.x;
+      figure.userData.lastY = monster.y;
+      const stride = (figure.userData.stride = (figure.userData.stride || Math.random() * 6) + moved * 0.05);
+      figure.position.y = Math.abs(Math.sin(stride)) * 0.06;
+      figure.rotation.z = Math.sin(stride) * 0.05;
       const hurt = monster.hp / monster.maxHp;
       figure.scale.setScalar(0.82 + 0.18 * Math.max(0, hurt));
       if (monster.type === 'slime') figure.position.y = 0.06 + Math.sin(now * 0.004 + monster.id) * 0.05;
