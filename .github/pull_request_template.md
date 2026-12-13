@@ -13,8 +13,6 @@
 
 ## How it was tested
 
-- [ ] `node --test test/` passes
-- [ ] `python3 -m pytest backend/tests -q` passes
 - [ ] `cd realtime && go test ./...` passes
 - [ ] walked it in a browser: which path?
 

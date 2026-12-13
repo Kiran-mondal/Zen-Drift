@@ -29,8 +29,6 @@ worth moving.
 3. Run the tests before you ask for review:
 
    ```bash
-   node --test test/
-   python3 -m pytest backend/tests -q
    cd realtime && go test ./...
    ```
 

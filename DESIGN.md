@@ -78,6 +78,4 @@ without a migration.
 
 | Suite | Command | Covers |
 |---|---|---|
-| Engine | `node --test test/` | combat, AI, levelling, boss, save/load, world generation |
-| API | `python -m pytest backend/tests -q` | routes, validation, rate limits, saves, failure modes |
 | Gateway | `go test ./realtime/...` | frame codec, handshake, broadcast, lazy store |
