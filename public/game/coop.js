@@ -14,6 +14,8 @@
 
 const MOVE_EVERY_MS = 100; // ~10 Hz, as the brief asks
 export const MAX_PEERS = 4;
+// 0.5+1+2+4+8x8s of backoff: long enough for a sleeping free host to wake.
+const MAX_ATTEMPTS = 12;
 
 export function createCoop(options = {}) {
   const {
@@ -166,9 +168,11 @@ export function createCoop(options = {}) {
       socket = null;
       if (stopped) return;
       attempts += 1;
-      if (attempts > 4) {
-        // this host has no socket: stay solo, and say so once. A panel that
-        // waits forever looks like a room that is about to appear.
+      // A free host sleeps when nobody is playing, and the first player wakes
+      // it: that takes 30-60 seconds, during which the socket is refused. Give
+      // up after about ninety seconds, not fifteen, or co-op looks broken to
+      // exactly the player who came back to use it.
+      if (attempts > MAX_ATTEMPTS) {
         stopped = true;
         code = '';
         peers.clear();
@@ -176,6 +180,7 @@ export function createCoop(options = {}) {
         onNotice('No co-op host answered — the game plays the same alone');
         return;
       }
+      if (attempts === 3) onNotice('Waking the co-op host — this can take a minute');
       setTimeout(open, Math.min(8000, 500 * 2 ** attempts));
     });
     socket.addEventListener('error', () => {});

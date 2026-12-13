@@ -63,6 +63,10 @@ socket for the Hall of Legends and one for the room, both to the same gateway.
 - A dropped socket removes the peer from the room and from the screen.
 - With no gateway configured (`/api/config` → `realtime: false`) every co-op
   call is a no-op: the game plays exactly as it does alone.
+- A free host that has been asleep refuses the socket until it wakes. The client
+  keeps retrying for about **ninety seconds** and says "Waking the co-op host"
+  while it waits, so the first player after a quiet spell still gets in instead
+  of being told co-op is broken.
 
 ### Deploy the gateway on Render's free tier
 
