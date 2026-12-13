@@ -1398,46 +1398,58 @@ function stepWeather(dt) {
           // the model's fire sits at the node's own origin, so the flame goes there
           buildCampFlame(node.position.x, node.position.z);
 
-          // a house built in Sculta, a short walk from the fire: door facing the camp
-          loadModel('house').then((h) => {
-            if (!h) return;
-            const hx = node.position.x - 9;
-            const hz = node.position.z - 4;
-            const turn = 0.5;
-            const home = h.clone(true);
-            home.position.set(hx, 0, hz);
-            home.rotation.y = turn;
-            worldGroup.add(home);
+          // A small village around the fire: four houses, each with an inside and
+          // walls you have to walk round. The door of each faces the camp, so the
+          // street between them is the way in.
+          const PX = 1 / U;                     // pixels per metre
+          const homes = [
+            [-9.0, -4.0, 0.50],
+            [8.5, -5.5, -0.62],
+            [-7.0, 7.5, 2.55],
+            [9.5, 6.0, 3.60],
+          ];
+          Promise.all([
+            loadModel('house').catch(() => null),
+            loadModel('interior').catch(() => null),
+          ]).then(([house, inside]) => {
+            if (!house) return;
+            for (const [ox, oz, turn] of homes) {
+              const hx = node.position.x + ox;
+              const hz = node.position.z + oz;
 
-            // the inside, so walking through the door leads somewhere
-            loadModel('interior').then((inside) => {
-              if (!inside) return;
-              const room = inside.clone(true);
-              room.position.set(hx, 0.02, hz);
-              room.rotation.y = turn;
-              worldGroup.add(room);
-            }).catch(() => {});
+              const home = house.clone(true);
+              home.position.set(hx, 0, hz);
+              home.rotation.y = turn;
+              worldGroup.add(home);
 
-            // and walls that stop the hero, with a gap where the door is. The engine
-            // owns collision, so these are pushed into its blocker list in pixels.
-            // A circle per step, because a blocker is a circle and a wall is a line.
-            const PX = 1 / U;                     // pixels per metre
-            const walls = [];
-            const halfW = 3.0, halfD = 2.5, step = 0.6;
-            for (let x = -halfW; x <= halfW; x += step) {
-              walls.push([x, -halfD, true]);      // front, with the door gap
-              walls.push([x, halfD, false]);      // back
-            }
-            for (let z = -halfD; z <= halfD; z += step) {
-              walls.push([-halfW, z, false]);     // left
-              walls.push([halfW, z, false]);      // right
-            }
-            const cos = Math.cos(turn), sin = Math.sin(turn);
-            for (const [lx, lz, isDoorWall] of walls) {
-              if (isDoorWall && Math.abs(lx) < 0.75) continue;   // the doorway
-              const wx = hx + lx * cos + lz * sin;
-              const wz = hz - lx * sin + lz * cos;
-              state.world.blockers.push({ x: wx * PX, y: wz * PX, r: 0.34 * PX });
+              // the inside, so walking through the door leads somewhere
+              if (inside) {
+                const room = inside.clone(true);
+                room.position.set(hx, 0.02, hz);
+                room.rotation.y = turn;
+                worldGroup.add(room);
+              }
+
+              // walls that stop the hero, with a gap where the door is. The engine
+              // owns collision, so these go into its blocker list in pixels - one
+              // circle per step, because a blocker is a circle and a wall is a line.
+              const cos = Math.cos(turn), sin = Math.sin(turn);
+              const halfW = 3.0, halfD = 2.5, step = 0.6;
+              const walls = [];
+              for (let x = -halfW; x <= halfW; x += step) {
+                walls.push([x, -halfD, true]);      // front, with the door gap
+                walls.push([x, halfD, false]);      // back
+              }
+              for (let z = -halfD; z <= halfD; z += step) {
+                walls.push([-halfW, z, false]);     // left
+                walls.push([halfW, z, false]);      // right
+              }
+              for (const [lx, lz, isDoorWall] of walls) {
+                if (isDoorWall && Math.abs(lx) < 0.75) continue;   // the doorway
+                const wx = hx + lx * cos + lz * sin;
+                const wz = hz - lx * sin + lz * cos;
+                state.world.blockers.push({ x: wx * PX, y: wz * PX, r: 0.34 * PX });
+              }
             }
           }).catch(() => {});
         }
