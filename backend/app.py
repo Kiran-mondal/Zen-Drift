@@ -466,11 +466,11 @@ def create_app(
         response.headers.setdefault(
             "content-security-policy",
             "default-src 'self'; "
-            "script-src 'self' https://telegram.org 'unsafe-inline'; "
+            "script-src 'self' https://telegram.org https://www.clarity.ms 'unsafe-inline'; "
             "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data: blob:; "
+            "img-src 'self' data: blob: https://www.clarity.ms https://c.clarity.ms; "
             "font-src 'self' data:; "
-            "connect-src 'self' ws: wss: blob:; "
+            "connect-src 'self' ws: wss: blob: https://www.clarity.ms https://c.clarity.ms; "
             "frame-ancestors 'self' https://noval-network.vercel.app https://web.telegram.org https://*.telegram.org; "
             "base-uri 'none'; form-action 'none'; object-src 'none'",
         )
