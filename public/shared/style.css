@@ -1182,7 +1182,7 @@ kbd {
    rail: they read fine upright, and a phone that opens the game in portrait
    should be able to sign in before it is asked to turn. `body.in-run` is set
    by showScreen() whenever the world is the thing on screen. */
-@media (orientation: portrait) and (max-width: 820px) {
+@media (orientation: portrait) {
   body.in-run .rotate-gate { display: flex; }
 }
 

@@ -815,7 +815,8 @@ window.addEventListener('error', () => {
 /* A run is landscape only: the door and the lobby read fine upright, but the
    world does not. Turn the phone upright mid-run and the run pauses, rather
    than carrying on behind a card the player cannot see. */
-const portraitQuery = window.matchMedia('(orientation: portrait) and (max-width: 820px)');
+// orientation only: the width cap let tablets load the game upright
+const portraitQuery = window.matchMedia('(orientation: portrait)');
 function orientationWatch() {
   const portrait = portraitQuery.matches;
   if (portrait && running && !paused) togglePause(true);
