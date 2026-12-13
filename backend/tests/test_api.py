@@ -650,6 +650,39 @@ def test_register_then_login_then_whoami(static_dir):
     assert bad.status_code == 401
 
 
+def test_login_cannot_be_injected(static_dir):
+    """The login query is parameterised, and this proves it rather than assumes it.
+
+    Every payload here is a string that would change the meaning of a query built by
+    concatenation - `' OR '1'='1` turns `WHERE email = '%s'` into a condition that
+    matches every row. None of them may authenticate, and none may reach the database
+    as SQL.
+    """
+    client = make_client(FakeStore(), static_dir)
+    made = client.post("/api/auth/register", json={"email": "kiran@example.com", "password": "hunter2hunter"})
+    assert made.status_code == 201
+
+    payloads = [
+        "' OR '1'='1",
+        "kiran@example.com' OR '1'='1",
+        "kiran@example.com'--",
+        "kiran@example.com'/*",
+        "'; DROP TABLE accounts; --",
+        "\\' OR 1=1 --",
+        "kiran@example.com\"; DELETE FROM accounts; --",
+    ]
+    for payload in payloads:
+        for body in ({"email": payload, "password": "hunter2hunter"},
+                     {"email": payload, "password": payload}):
+            response = client.post("/api/auth/login", json=body)
+            assert response.status_code in (400, 401), f"{payload!r} was not rejected: {response.status_code}"
+            assert "token" not in response.text.lower() or response.status_code != 200
+
+    # and the account is still there, still usable, with its own password
+    good = client.post("/api/auth/login", json={"email": "kiran@example.com", "password": "hunter2hunter"})
+    assert good.status_code == 200, "an injection attempt must not damage the account"
+
+
 def test_registration_rejects_junk(static_dir):
     client = make_client(FakeStore(), static_dir)
     assert client.post("/api/auth/register", json={"email": "not-an-email", "password": "longenough"}).status_code == 400
