@@ -320,6 +320,7 @@ const QUALITY = { grass: 5200, shadow: 1024, pixelRatio: 1 };
 const MODEL_FILES = {
   arch: '/models/arch.glb',
   interior: '/models/interior.glb',
+  'pet-cat': '/models/pet-cat.glb',
   armour: '/models/armour.glb',
   bed: '/models/bed.glb',
   bones: '/models/bones.glb',
@@ -406,7 +407,7 @@ let gltfModule = null;
    and scaled to the size the object actually is. */
 const MODEL_HEIGHT = {
   hero: 1.78, companion: 0.55, fox: 0.55, bird: 0.34,
-  interior: 1.1, arch: 3.4, bed: 0.6, bridge: 1.2, cat: 0.3, child: 1.2, crops: 0.6,
+  'pet-cat': 0.45, interior: 1.1, arch: 3.4, bed: 0.6, bridge: 1.2, cat: 0.3, child: 1.2, crops: 0.6,
   deadwood: 1.4, dog: 0.6, door: 2.1, dune: 1.6, hearth: 1.2, hedge: 1.0,
   horse: 1.6, palm: 7.0, smith: 1.8, stairs: 1.2, stall: 2.2, torch: 1.6,
   villager_f: 1.7, villager_m: 1.75, wall: 2.4, wheel: 0.8, armour: 0.6,
