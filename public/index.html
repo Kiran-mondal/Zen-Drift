@@ -66,7 +66,13 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Organization",
+      "@type": "WebSite",
+    "name": "ZenDrift",
+    "url": "https://zendrift.quarry.dpdns.org/",
+    "inLanguage": "en"
+  },
+  {
+    "@type": "Organization",
       "name": "Riftline Studios",
       "url": "https://zendrift.quarry.dpdns.org/",
       "logo": "https://zendrift.quarry.dpdns.org/og-image.png",
@@ -343,15 +349,15 @@
 
     <div class="splash" id="splash">
       <div class="splash-stage on" data-stage="1">
-        <img class="splash-mark" src="/brand-riftline.png" alt="" />
+        <img class="splash-mark" src="/brand-riftline.png" alt="Riftline Studios" width="120" height="120" />
         <div class="splash-name">Riftline Studios</div>
       </div>
       <div class="splash-stage" data-stage="2">
-        <img class="splash-mark" src="/logo.svg" alt="" />
+        <img class="splash-mark" src="/logo.svg" alt="ZenDrift" width="160" height="160" />
         <div class="splash-name big">ZenDrift</div>
       </div>
       <div class="splash-stage" data-stage="3">
-        <img class="splash-mark small" src="/brand-zencore.png" alt="" />
+        <img class="splash-mark small" src="/brand-zencore.png" alt="ZenCore engine" width="72" height="72" />
         <div class="splash-bar"><i id="splashBar"></i></div>
         <div class="splash-note" id="splashNote">Loading…</div>
         <button class="primary small hidden" id="btnSplashRetry" type="button">Refresh</button>
@@ -408,7 +414,7 @@
       <div class="card">
         <div class="steps" aria-hidden="true"><i class="on" id="stepDot1"></i><i id="stepDot2"></i></div>
         <div id="createStepName">
-          <h1>Your name</h1>
+          <h2>Your name</h2>
           <p class="tag">
             This is the name the Hall of Legends will show. It can change once a month.
           </p>
@@ -421,7 +427,7 @@
           </div>
         </div>
         <div id="createStepHero" class="hidden">
-          <h1>Your hero</h1>
+          <h2>Your hero</h2>
           <p class="tag">
             The hero is chosen once and cannot be changed later. Pick who walks the wilds.
           </p>
@@ -671,7 +677,8 @@
       by <span id="studioName">Riftline Studios</span> ·
       build <span id="buildId">dev</span> ·
       <a class="beta-door" id="betaDoor" href="?beta=1">beta version</a> ·
-      <a class="beta-door" id="discordDoor" href="https://discord.gg/5Gk6AjnQVw" target="_blank" rel="noopener">Discord</a>
+      <a class="beta-door" id="discordDoor" href="https://discord.gg/5Gk6AjnQVw" target="_blank" rel="noopener">Discord</a> ·
+      <a class="beta-door" href="/help">help</a>
     </footer>
 
     <script type="module" src="/main.js?v=3.0.0"></script>

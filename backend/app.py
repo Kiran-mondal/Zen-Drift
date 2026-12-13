@@ -547,6 +547,16 @@ def create_app(
             }
         )
 
+    @app.get("/help")
+    @app.get("/help/{slug}")
+    def help_page(request: Request, slug: str | None = None) -> Any:
+        """The help articles. Six plain pages, each one a question a player asked."""
+        root = Path(__file__).resolve().parent.parent / "public"
+        target = root / "help" / f"{slug}.html" if slug else root / "help.html"
+        if not target.is_file():
+            return json_error(404, "No such page")
+        return HTMLResponse(target.read_text(encoding="utf-8"))
+
     @app.get("/privacy")
     @app.get("/terms")
     def legal_page(request: Request) -> Any:

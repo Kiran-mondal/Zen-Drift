@@ -30,3 +30,12 @@ https://github.com/Kiran-mondal/Zen-Drift and the licence is Apache 2.0.
 ## Optional
 
 - [Sitemap](https://zendrift.quarry.dpdns.org/sitemap.xml)
+
+## Help
+- [Help index](https://zendrift.quarry.dpdns.org/help): six answers before the first run
+- [Is ZenDrift free?](https://zendrift.quarry.dpdns.org/help/free-to-play): no download, no payment
+- [Playing on a phone](https://zendrift.quarry.dpdns.org/help/play-on-a-phone): landscape, joystick, buttons
+- [No download](https://zendrift.quarry.dpdns.org/help/no-download): runs in the browser, installs to the home screen
+- [Saving progress](https://zendrift.quarry.dpdns.org/help/saving-progress): guest saves, Telegram and Google accounts
+- [Ranks](https://zendrift.quarry.dpdns.org/help/ranks): Drifter to Warden, points never spent
+- [Night](https://zendrift.quarry.dpdns.org/help/night): harder enemies, sleep at the camp to skip it
