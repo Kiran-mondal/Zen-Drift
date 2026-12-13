@@ -1723,13 +1723,13 @@ kbd {
   .gear-rail h2 { display: none; }
   .gear-slot {
     flex: 0 0 auto;
-    padding: 6px 8px;
+    padding: 5px 6px;
     border-radius: 10px;
-    gap: 6px;
+    gap: 5px;
   }
-  .gear-icon { width: 20px; height: 20px; font-size: 11px; }
+  .gear-icon { width: 19px; height: 19px; font-size: 11px; }
   .gear-text small { display: none; }
-  .gear-text b { font-size: 10px; max-width: 74px; }
+  .gear-text b { font-size: 9.5px; max-width: 54px; }
   .lobby-centre {
     left: 8px;
     right: 8px;
@@ -1746,6 +1746,17 @@ kbd {
   .coop-chip { padding: 8px 10px; font-size: 10px; }
   #lobbyFigure { width: 240px; height: 172px; }
   .event-copy span { display: none; }
+  /* The stamp shares the bottom with START on a phone: it moves up under the
+     account, keeps the build id, and drops the long byline. */
+  .stamp {
+    left: 10px;
+    right: auto;
+    top: auto;
+    bottom: 174px;      /* between the tagline and the loadout strip */
+    font-size: 8.5px;
+  }
+  .stamp .stamp-long { display: none; }
+  .stamp #betaDoor { display: none; }
 }
 
 /* The lobby sections open here, over the street, instead of navigating away. */
@@ -2194,6 +2205,22 @@ body.beta .beta-door { display: none; }
 
 /* A phone on its side is short: the same banner, squeezed into the middle
    column so it never touches the rail, the loadout or START. */
+/* A phone held upright: the season card takes the width instead of the 34px
+   column the wide-screen rails leave it, and keeps clear of the tab bar. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .lobby-event {
+    left: 8px;
+    right: 8px;
+    top: 118px;         /* clear of the account card, which wraps in portrait */
+    max-width: none;
+  }
+  .season-banner { padding: 8px 10px; gap: 10px; }
+  .season-art { width: 54px; }
+  .season-name { font-size: 14px; }
+  .season-sub { font-size: 10px; }
+  .season-next { display: none; }
+}
+
 @media (max-height: 480px) {
   .lobby-event { left: 86px; right: 214px; top: 58px; }
   .season-banner { padding: 8px 10px; gap: 10px; }
