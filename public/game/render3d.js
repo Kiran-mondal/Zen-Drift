@@ -564,18 +564,35 @@ let lobbyBuilt = false;
 let lobbyMode = null;
 
 async function buildLobbyNpcs(group, cx, cz) {
-  for (const [name, dx, dz, ry] of LOBBY_NPCS) {
+  // all at once, not one after another: ten models fetched in sequence meant the
+  // street filled in slowly enough to watch, and the last ones were still missing
+  // when the player had already started reading the menu
+  await Promise.all(LOBBY_NPCS.map(async ([name, dx, dz, ry]) => {
     try {
       const model = await loadModel(name);
-      if (!model) continue;
+      if (!model) return;
       const node = model.clone(true);
       node.position.set(cx + dx, 0, cz + dz);
       node.rotation.y = ry;
       node.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      // joints, if this model has them, plus a phase so neighbours do not breathe
+      // in time with each other
+      node.userData.joints = {
+        head: node.getObjectByName('head'),
+        legL: node.getObjectByName('leg_l'),
+        legR: node.getObjectByName('leg_r'),
+        fl: node.getObjectByName('leg_fl'),
+        fr: node.getObjectByName('leg_fr'),
+        bl: node.getObjectByName('leg_bl'),
+        br: node.getObjectByName('leg_br'),
+      };
+      node.userData.phase = Math.random() * 6.28;
+      lobbyFolk.push(node);
       group.add(node);
     } catch { /* no model: the lobby simply has one fewer traveller */ }
-  }
+  }));
 }
+
 
 async function buildLobbyProps(group, cx, cz) {
   if (lobbyBuilt) return;
@@ -962,6 +979,7 @@ function stepWeather(dt) {
     });
 
   const peers = new Map();     // peer name -> { group, sprite }
+  const lobbyFolk = [];
   let birdModel = null;
   loadModel('bird').then((m) => { birdModel = m || null; }).catch(() => { /* primitive stays */ });
 
@@ -1483,6 +1501,20 @@ function stepWeather(dt) {
       : Math.atan2(player.facing.x, player.facing.y);
     // in first person the camera is inside his head, so he is not drawn at all
     hero.visible = inLobby || cameraMode !== 'fp';
+
+    // the townsfolk breathe and shift their weight; a street of frozen figures reads
+    // as a screenshot rather than a place
+    for (const folk of lobbyFolk) {
+      const j = folk.userData.joints;
+      if (!j) continue;
+      const t = now * 0.0016 + (folk.userData.phase || 0);
+      if (j.head) j.head.rotation.x = Math.sin(t) * 0.04;
+      const shift = Math.sin(t * 0.7) * 0.06;
+      if (j.legL) j.legL.rotation.x = shift;
+      if (j.legR) j.legR.rotation.x = -shift;
+      if (j.fl) { j.fl.rotation.x = shift; j.br.rotation.x = shift; j.fr.rotation.x = -shift; j.bl.rotation.x = -shift; }
+      folk.position.y = Math.abs(Math.sin(t * 1.3)) * 0.012;
+    }
 
     // the walk cycle. The legs are the walk: one forward as the other goes back, with
     // the arms opposite them, which is what stops a figure sliding across the ground.
