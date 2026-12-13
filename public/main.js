@@ -1,7 +1,7 @@
 // Zen Drift — boot, input, camera, HUD and screen flow.
 
 import { createGame, step, serialize, revive, equipItemById, chestInReach } from '/game/engine/game.js';
-import { ITEMS, STARTER, itemById, fitsSlot, SLOT_LABEL, slotOf } from '/game/engine/items.js';
+import { ITEMS, STARTER, itemById, fitsSlot, grantItem, SLOT_LABEL, slotOf } from '/game/engine/items.js';
 import { ABILITIES, nightNow, recallToCamp, sleepTillDawn } from '/game/engine/game.js';
 import { PETS } from '/game/engine/pet.js';
 import { THEMES, activeTheme, daysLeftLabel, petSkin, themeSummary } from '/game/engine/events.js';
@@ -605,6 +605,9 @@ function showScreen(name) {
   }
   if (name) el.hud.classList.add('hidden');
   else el.hud.classList.remove('hidden');
+  // The rotate card belongs to the world, not to the door: an upright phone can
+  // sign in and walk the lobby, and is only asked to turn once a run starts.
+  document.body.classList.toggle('in-run', name === null && running && !paused);
 }
 
 let petChoice = 'fox';
@@ -809,8 +812,9 @@ window.addEventListener('error', () => {
   if (banner) banner.classList.remove('hidden');
 });
 
-/* The game is landscape only. If the phone is turned upright mid-run, the run
-   pauses rather than carrying on behind a screen the player cannot see. */
+/* A run is landscape only: the door and the lobby read fine upright, but the
+   world does not. Turn the phone upright mid-run and the run pauses, rather
+   than carrying on behind a card the player cannot see. */
 const portraitQuery = window.matchMedia('(orientation: portrait) and (max-width: 820px)');
 function orientationWatch() {
   const portrait = portraitQuery.matches;
@@ -1061,21 +1065,10 @@ function runSplash() {
     });
   };
 
-  // landscape first: in portrait the rotate card is the only thing on screen,
-  // and the intro waits until the phone is turned
-  if (portraitQuery.matches) {
-    el.style.display = 'none';
-    const waitForLandscape = () => {
-      if (portraitQuery.matches) return;
-      portraitQuery.removeEventListener('change', waitForLandscape);
-      el.style.display = '';
-      stage(1);
-      startSequence();
-    };
-    portraitQuery.addEventListener('change', waitForLandscape);
-    return;
-  }
-
+  // The intro runs in whatever way up the phone is. It used to wait for
+  // landscape, which left an upright phone on the title screen forever: the
+  // door it was waiting to show sat behind a splash that never finished.
+  // Only a run needs landscape, and that is the rotate card's job.
   stage(1);
   startSequence();
 }
@@ -2810,7 +2803,7 @@ function renderStore() {
       game.player.gold -= item.price;
       grantItem(game, item.id);
       toast(`${item.name} bought`, 'chest');
-      saveSoon();
+      writeSave();
       paintLobby();
       openBag();
     });
@@ -2846,7 +2839,7 @@ function renderMissions() {
       game.player.claimed = game.player.claimed || {};
       game.player.claimed[job.label] = true;
       toast(`+${job.pay} gold`, 'chest');
-      saveSoon();
+      writeSave();
       paintLobby();
       openBag();
     });
@@ -2862,6 +2855,10 @@ function openBag() {
   paused = true;
   writeSave();
   renderBag();
+  // The bag carries the store and the jobs as well as the loadout. Neither
+  // list was ever drawn here, so both sections sat empty for the whole run.
+  renderStore();
+  renderMissions();
   showScreen('bag');
 }
 

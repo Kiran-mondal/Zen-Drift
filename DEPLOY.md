@@ -131,6 +131,26 @@ the backend. Telegram Mini Apps require HTTPS.
 | `SCORES_PER_MINUTE` | gateway | `6` | Scores per socket per minute. |
 | `WS_HEALTH_URL` | GitHub secret | — | The gateway's `/livez`, pinged every ten minutes by the keep-alive workflow. |
 
+## Checking a deployment by hand
+
+`scripts/smoke.mjs` drives the real page in a headless Chromium at 1100x720 and
+at 390x844 — sign up, lobby, run, fight, both abilities, heal, the bag, equipping,
+the desert and the cave, save and reload — and fails on the first broken step or
+console error. It is the fastest answer to "a button does nothing":
+
+```bash
+npm run smoke                      # against http://127.0.0.1:8000
+node scripts/smoke.mjs https://your-domain.example
+```
+
+It needs `puppeteer-core` and a Chromium; point `PUPPETEER_EXECUTABLE_PATH` at
+one if the default is not there. The game itself has no dependency on it.
+
+When a player reports dead buttons, compare the build id first: the footer shows
+it, `/api/version` returns it as `build`, and both should match the commit on
+`main`. A page whose footer names an older build is being served a stale shell
+from a proxy, not running old code of yours.
+
 ## Notes
 
 - The `legends` and `telemetry_daily` tables are created on first use by the backend; there is no migration step.

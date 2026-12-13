@@ -21,12 +21,17 @@ export function deviceClass() {
 
 export function createTelemetry(options = {}) {
   const { endpoint = '/api/telemetry', version = '' } = options;
-  const started = performance.now();
   const features = Object.create(null);
   let firstFrameMs = 0;
   let loadFailures = 0;
   let networkErrors = 0;
-  let sent = false;
+  // The server adds every report into the day's totals, so each one carries
+  // only what happened since the last: a delta. Sending the whole sitting every
+  // minute would count the same minute again, and sending once would cap a long
+  // sitting at the first flush — which is exactly what the numbers showed.
+  let since = performance.now();
+  let lastSend = 0;
+  let deviceSent = false;   // one visit is one device, however long it lasts
 
   function bump(name, amount = 1) {
     if (!name) return;
@@ -35,23 +40,37 @@ export function createTelemetry(options = {}) {
     features[key] = Math.min(100000, (features[key] || 0) + Math.max(1, Math.round(amount)));
   }
 
+  /** What the next report will carry: this slice of the sitting, not all of it. */
   function payload() {
-    const sessionSeconds = Math.round((performance.now() - started) / 1000);
+    const now = performance.now();
+    const sessionSeconds = Math.round((now - since) / 1000);
     return {
       features: { ...features },
       sessionSeconds: Math.max(0, Math.min(86400, sessionSeconds)),
       ttffMs: Math.max(0, Math.min(120000, Math.round(firstFrameMs))),
       loadFailures: Math.min(1000, loadFailures),
       networkErrors: Math.min(1000, networkErrors),
-      deviceClass: deviceClass(),
+      deviceClass: deviceSent ? undefined : deviceClass(),
       version,
     };
   }
 
   function send() {
-    if (sent) return;
+    const now = performance.now();
+    // pagehide and a hidden tab often fire together: one report is enough.
+    if (now - lastSend < 10000) return;
     const body = JSON.stringify(payload());
-    sent = true;
+    const nothing = Object.keys(features).length === 0 && Math.round((now - since) / 1000) < 1
+      && !firstFrameMs && !loadFailures && !networkErrors;
+    if (nothing) return;
+    lastSend = now;
+    since = now;
+    deviceSent = true;
+    // A sent count must not be sent twice, so the slice is cleared here.
+    for (const key of Object.keys(features)) delete features[key];
+    firstFrameMs = 0;
+    loadFailures = 0;
+    networkErrors = 0;
     try {
       if (navigator.sendBeacon) {
         const blob = new Blob([body], { type: 'application/json' });

@@ -58,16 +58,18 @@ no advertising identifier.
 
 ## Usage counts (telemetry)
 
-The game counts how it is used, without counting people. One small POST per sitting
-(`/api/telemetry`) carries:
+The game counts how it is used, without counting people. A small POST
+(`/api/telemetry`) carries a **slice** of the sitting — everything since the last
+report, flushed about once a minute and once more when the tab closes — so a long
+session is not capped at its first minute and no minute is counted twice:
 
 | Field | Example | Notes |
 |---|---|---|
 | `features` | `{"run_start": 3, "lobby_store": 1}` | how often each named feature was used |
-| `sessionSeconds` | `412` | length of the sitting |
+| `sessionSeconds` | `61` | length of this slice, in seconds |
 | `ttffMs` | `380` | time to the first frame |
 | `loadFailures` / `networkErrors` | `0` / `2` | counts, not messages |
-| `deviceClass` | `phone` | coarse: phone, tablet, laptop, desktop, narrow |
+| `deviceClass` | `phone` | coarse: phone, tablet, laptop, desktop, narrow — sent once per visit |
 | `version` | `v3.0.0` | which build |
 
 The server adds each field into one row per day and metric (`telemetry_daily`). There is no

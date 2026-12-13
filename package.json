@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Browser action RPG. The game engine is JavaScript; the server is Go.",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "smoke": "node scripts/smoke.mjs"
   },
   "author": "Kiran Mondal",
   "license": "Apache-2.0",
