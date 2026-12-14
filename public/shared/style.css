@@ -1733,20 +1733,37 @@ kbd {
     top: auto;
     bottom: 138px;          /* a strip above the tab rail, not hidden */
     width: auto;
-    flex-direction: row;
-    overflow-x: auto;
+    /* Five columns, so all five slots are on screen at once: a rail that
+       scrolls sideways hides the pet behind the thumb. */
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
     gap: 5px;
   }
   .gear-rail h2 { display: none; }
   .gear-slot {
-    flex: 0 0 auto;
-    padding: 5px 6px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 6px 2px;
     border-radius: 10px;
-    gap: 5px;
+    gap: 3px;
   }
+  .gear-text { align-items: center; min-width: 0; width: 100%; }
   .gear-icon { width: 19px; height: 19px; font-size: 11px; }
   .gear-text small { display: none; }
-  .gear-text b { font-size: 9.5px; max-width: 54px; }
+  .gear-text b { font-size: 9.5px; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The tagline is flavour, and the season card already carries the words: on a
+     phone the stamp below it needs the line to itself. */
+  .lobby-tagline { display: none; }
+  /* The account card is one line of detail, not four: a wrapped "level · gold ·
+     guest" made the card taller than the purse beside it. */
+  .hero-card { padding: 8px 10px; gap: 8px; flex: 1 1 auto; min-width: 0; max-width: calc(100% - 152px); }
+  .lobby-top { gap: 6px; padding: 8px 10px; }
+  .purse-chip { padding: 5px 8px; font-size: 10px; }
+  .hero-meta span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero-avatar { width: 34px; height: 34px; }
   .lobby-centre {
     left: 8px;
     right: 8px;
@@ -1763,14 +1780,14 @@ kbd {
   .coop-chip { padding: 8px 10px; font-size: 10px; }
   #lobbyFigure { width: 240px; height: 172px; }
   .event-copy span { display: none; }
-  /* The stamp shares the bottom with START on a phone: it moves up under the
-     account, keeps the build id, and drops the long byline. */
+  /* The stamp shares the bottom with START on a phone: it sits in the gap
+     between the tab rail and the loadout strip, and drops the long byline. */
   .stamp {
     left: 10px;
     right: auto;
     top: auto;
-    bottom: 174px;      /* between the tagline and the loadout strip */
-    font-size: 8.5px;
+    bottom: 124px;      /* the 18px of clear air between the two strips */
+    font-size: 8px;
   }
   .stamp .stamp-long { display: none; }
   .stamp #betaDoor { display: none; }

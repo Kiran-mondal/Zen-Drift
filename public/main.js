@@ -2226,7 +2226,15 @@ function offerBeta() {
   try { if (localStorage.getItem(BETA_ASKED) === '1') return; } catch { /* private mode */ }
   const box = document.getElementById('betaInvite');
   if (!box) return;
-  setTimeout(() => box.classList.remove('hidden'), 700);
+  setTimeout(() => {
+    // The card belongs to the lobby. If the player started a run (or opened a
+    // panel) in the 700 ms it waited, it must not land on top of the game: a
+    // modal over the world is a screen you cannot play. Nothing is remembered,
+    // so the next visit to the lobby offers it again.
+    if (running || paused) return;
+    if (document.getElementById('screenTitle')?.classList.contains('hidden')) return;
+    box.classList.remove('hidden');
+  }, 700);
 }
 
 function closeBetaInvite(goBeta) {
@@ -2671,6 +2679,10 @@ function startGame(save = null) {
   paused = false;
   victorySent = false;
   saveTimer = 0;
+  // Lobby cards never belong over the world: a season banner or a beta invite
+  // left standing would cover the run with something nobody can close.
+  document.getElementById('betaInvite')?.classList.add('hidden');
+  document.getElementById('lobbyEventSlot')?.replaceChildren();
   keys.clear();
   Object.assign(pressed, { attack: false, dodge: false, interact: false, heal: false, skill: null });
   Object.assign(stick, { x: 0, y: 0, active: false });
