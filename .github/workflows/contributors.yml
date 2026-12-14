@@ -27,12 +27,12 @@ jobs:
 
       - name: Commit if it changed
         run: |
-          if git diff --quiet docs/contributors.svg; then
+          if git diff --quiet docs/assets/contributors.svg; then
             echo "No new names."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/contributors.svg
+          git add docs/assets/contributors.svg
           git commit -m "Redraw the contributors marquee"
           git push

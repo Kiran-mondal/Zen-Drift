@@ -1,7 +1,7 @@
 <p align="center"><sub>Owned and maintained by <b>Kiran Mondal</b> · <a href="OWNERSHIP.md">ownership</a> · <a href="CONTRIBUTING.md">contributing</a></sub></p>
 
 <p align="center">
-  <img src="docs/logo.png" width="64" alt="ZenDrift logo" />
+  <img src="docs/assets/logo.png" width="64" alt="ZenDrift logo" />
 </p>
 
 <h1 align="center">ZenDrift</h1>
@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="https://zendrift.quarry.dpdns.org/"><img src="docs/logo.png" width="30" alt="ZenDrift" /></a>
+  <a href="https://zendrift.quarry.dpdns.org/"><img src="docs/assets/logo.png" width="30" alt="ZenDrift" /></a>
   <a href="https://zendrift.quarry.dpdns.org/"><img alt="Play on the ZenDrift site" src="https://img.shields.io/badge/PLAY-ZENDRIFT%20SITE-ff9a5c?style=for-the-badge" /></a>
   <a href="https://t.me/ZenDrift_bot"><img alt="Play in Telegram" src="https://img.shields.io/badge/PLAY-TELEGRAM-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" /></a>
   <a href="https://noval-network.vercel.app/"><img alt="Play on Noval Network" src="https://img.shields.io/badge/PLAY-NOVAL%20NETWORK-6ee08a?style=for-the-badge" /></a>
@@ -33,21 +33,21 @@
 </p>
 
 <p align="center">
-  <a href="https://zendrift.quarry.dpdns.org/"><img src="docs/gameplay.gif" alt="ZenDrift gameplay: fighting in a run" width="720" /></a>
+  <a href="https://zendrift.quarry.dpdns.org/"><img src="docs/assets/gameplay.gif" alt="ZenDrift gameplay: fighting in a run" width="720" /></a>
 </p>
 
 <p align="center"><em>Three seconds of a run: the blade, the companion, and what the wilds send back.</em></p>
 
 <p align="center">
-  <img src="docs/startup.gif" alt="The ZenDrift startup screen: Riftline Studios, then ZenDrift, then loading" width="520" />
+  <img src="docs/assets/startup.gif" alt="The ZenDrift startup screen: Riftline Studios, then ZenDrift, then loading" width="520" />
 </p>
 
 <p align="center"><em>What the game shows while it opens: the studio, the game, then the loading bar.</em></p>
 
-<p align="center"><a href="docs/startup.mp4"><b>▶ Watch the startup as a video</b></a> (MP4, 5 s, 960×540)</p>
+<p align="center"><a href="docs/assets/startup.mp4"><b>▶ Watch the startup as a video</b></a> (MP4, 5 s, 960×540)</p>
 
 <p align="center">
-  <a href="https://zendrift.quarry.dpdns.org/"><img src="docs/india-patch.png" width="92" alt="Made in India — play ZenDrift" /></a>
+  <a href="https://zendrift.quarry.dpdns.org/"><img src="docs/assets/india-patch.png" width="92" alt="Made in India — play ZenDrift" /></a>
 </p>
 
 <p align="center"><a href="https://zendrift.quarry.dpdns.org/"><strong>▶ Play ZenDrift</strong></a></p>
@@ -80,9 +80,9 @@ device. Portrait and landscape both work.
 
 | | |
 |---|---|
-| ![Sign in](docs/screenshot-login.png) | ![Lobby](docs/screenshot-lobby.png) |
-| ![A run](docs/screenshot-game.png) | ![Boss fight](docs/screenshot-boss.png) |
-| ![Phone](docs/screenshot-mobile.png) | ![Landscape](docs/screenshot-landscape.png) |
+| ![Sign in](docs/assets/screenshot-login.png) | ![Lobby](docs/assets/screenshot-lobby.png) |
+| ![A run](docs/assets/screenshot-game.png) | ![Boss fight](docs/assets/screenshot-boss.png) |
+| ![Phone](docs/assets/screenshot-mobile.png) | ![Landscape](docs/assets/screenshot-landscape.png) |
 
 ## The seasons
 
@@ -104,7 +104,7 @@ exactly as hard in every one of them. The event tab counts the days left.
 ## Contributors
 
 <p align="center">
-  <img src="docs/contributors.svg" alt="ZenDrift contributors" width="100%" />
+  <img src="docs/assets/contributors.svg" alt="ZenDrift contributors" width="100%" />
 </p>
 
 <p align="center"><sub>Everyone with a commit is on this line — one line of code is enough. The strip is redrawn from GitHub automatically. <a href="CONTRIBUTING.md">CONTRIBUTING.md</a></sub></p>
