@@ -7,6 +7,7 @@ retried if the database was asleep (Neon suspends idle projects).
 from __future__ import annotations
 
 from .names import NameTaken, clean_name, name_key
+from .auth import hash_identity, is_hashed_identity
 
 import logging
 import threading
@@ -355,6 +356,26 @@ class PostgresStore:
                 conn.execute(BOT_CHATS_SCHEMA)
                 conn.execute(IDENTITIES_SCHEMA)
                 conn.execute(REPORTS_SCHEMA)
+                # email addresses were stored in the clear before this. Hash the
+                # ones that still are, so a copy of the database stops handing
+                # anyone a list of customers.
+                for row in conn.execute(
+                    "SELECT id, identifier FROM accounts WHERE identifier NOT LIKE 'h:%%'"
+                ).fetchall():
+                    conn.execute(
+                        "UPDATE accounts SET identifier = %s WHERE id = %s",
+                        (hash_identity(row[1]), row[0]),
+                    )
+                for row in conn.execute(
+                    "SELECT identity FROM identities WHERE identity LIKE 'email:%%' "
+                    "AND identity NOT LIKE 'email:h:%%'"
+                ).fetchall():
+                    plain = row[0][len("email:"):]
+                    conn.execute(
+                        "UPDATE identities SET identity = %s WHERE identity = %s",
+                        (f"email:{hash_identity(plain)}", row[0]),
+                    )
+
                 # older rows predate the key; fill them in, and settle any
                 # collision the old table allowed before the index can watch it
                 rows = conn.execute(

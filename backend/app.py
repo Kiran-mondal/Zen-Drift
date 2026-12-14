@@ -35,6 +35,7 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from .auth import (
     AuthError,
     check_password,
+    hash_identity,
     hash_password,
     new_player_id,
     new_token,
@@ -384,7 +385,7 @@ def resolve_player(current, identity: str, email: str | None = None) -> str | No
             # That is not a reason to fail the sign-in: the identity still works.
             address = None
         if address:
-            account = current.account_by_identifier(address)
+            account = current.account_by_identifier(hash_identity(address))
             if account:
                 current.link_identity(identity, account["player_id"])
                 return account["player_id"]
@@ -734,13 +735,14 @@ def create_app(
         player_id = new_player_id()
         try:
             made = current.create_account(
-                "email", email, hash_password(password), player_id, secrets.token_hex(12)
+                "email", hash_identity(email), hash_password(password), player_id,
+                secrets.token_hex(12)
             )
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")
         if not made:
             return json_error(409, "That email already has an account")
-        current.link_identity(f"email:{email}", player_id)
+        current.link_identity(f"email:{hash_identity(email)}", player_id)
         return issue_session(current, player_id, status=201)
 
     @app.post("/api/auth/login")
@@ -760,12 +762,12 @@ def create_app(
         except AuthError:
             return json_error(400, "Invalid authentication payload")
         try:
-            account = current.account_by_identifier(email)
+            account = current.account_by_identifier(hash_identity(email))
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")
         if not account or not account.get("password_hash") or not verify_password(password, account["password_hash"]):
             return json_error(401, "Wrong email or password")
-        current.link_identity(f"email:{email}", account["player_id"])
+        current.link_identity(f"email:{hash_identity(email)}", account["player_id"])
         return issue_session(current, account["player_id"])
 
     @app.post("/api/report")
@@ -810,25 +812,23 @@ def create_app(
         except DatabaseUnavailable:
             return json_error(503, "Reports are unreachable right now")
 
-        # forward to whoever has spoken to the bot; the report is already safe
+        # To the owner and nobody else. bot_chats() is every player who has ever
+        # messaged the bot, and sending there would have handed one player's report -
+        # with their id in it - to other players. A report is a private message to the
+        # team, so it goes to exactly one chat, named in the environment.
         bot = app.state.bot_token
+        owner_chat = (os.environ.get("REPORT_CHAT_ID") or os.environ.get("OWNER_CHAT_ID") or "").strip()
         sent = False
-        if bot:
+        if bot and owner_chat:
             text = (f"Report #{report_id} · {kind}\n"
                     f"{message}\n\n"
                     f"where: {where or '-'}\n"
                     f"player: {player_id or 'guest'}\n"
                     f"contact: {contact or '-'}")
             try:
-                chats = current.bot_chats()
-            except Exception:  # noqa: BLE001
-                chats = []
-            for chat_id in chats[:5]:
-                try:
-                    if bot_send(bot, chat_id, text):
-                        sent = True
-                except Exception:  # noqa: BLE001 - one chat failing is not a failure
-                    continue
+                sent = bool(bot_send(bot, int(owner_chat), text))
+            except Exception:  # noqa: BLE001 - the report is already stored
+                sent = False
         return JSONResponse({"ok": True, "id": report_id, "forwarded": sent}, status_code=201)
 
     @app.get("/api/report/recent")
