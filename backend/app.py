@@ -768,6 +768,83 @@ def create_app(
         current.link_identity(f"email:{email}", account["player_id"])
         return issue_session(current, account["player_id"])
 
+    @app.post("/api/report")
+    async def submit_report(request: Request) -> JSONResponse:
+        """A player tells the watcher what went wrong, and it reaches a person.
+
+        Stored first, forwarded second: a report that could not be sent is still in
+        the table, and /api/report/recent shows it. The reverse order loses reports
+        exactly when the network is the thing that is broken.
+        """
+        current = store_of()
+        if current is None:
+            return json_error(503, "Reports are not configured")
+        if not app.state.writes.allow(client_ip(request)):
+            return json_error(429, "Too many requests")
+        try:
+            body = json.loads(await request.body() or b"{}")
+        except Exception:  # noqa: BLE001
+            return json_error(400, "Invalid JSON body")
+        if not isinstance(body, dict):
+            return json_error(400, "Invalid JSON body")
+
+        kind = str(body.get("kind") or "").strip().lower()[:24]
+        message = str(body.get("message") or "").strip()
+        where = str(body.get("where") or "").strip()[:200] or None
+        contact = str(body.get("contact") or "").strip()[:120] or None
+        if kind not in {"bug", "stuck", "lost", "other"}:
+            return json_error(400, "Unknown report kind")
+        if len(message) < 10 or len(message) > 1200:
+            return json_error(400, "Say a little more: 10 to 1200 characters")
+
+        player_id = None
+        token = bearer_token(request)
+        if token:
+            try:
+                player_id = current.session_player(token_digest(token))
+            except Exception:  # noqa: BLE001 - a report is welcome without an account
+                player_id = None
+
+        try:
+            report_id = current.add_report(kind, message, where, player_id, contact)
+        except DatabaseUnavailable:
+            return json_error(503, "Reports are unreachable right now")
+
+        # forward to whoever has spoken to the bot; the report is already safe
+        bot = app.state.bot_token
+        sent = False
+        if bot:
+            text = (f"Report #{report_id} · {kind}\n"
+                    f"{message}\n\n"
+                    f"where: {where or '-'}\n"
+                    f"player: {player_id or 'guest'}\n"
+                    f"contact: {contact or '-'}")
+            try:
+                chats = current.bot_chats()
+            except Exception:  # noqa: BLE001
+                chats = []
+            for chat_id in chats[:5]:
+                try:
+                    if bot_send(bot, chat_id, text):
+                        sent = True
+                except Exception:  # noqa: BLE001 - one chat failing is not a failure
+                    continue
+        return JSONResponse({"ok": True, "id": report_id, "forwarded": sent}, status_code=201)
+
+    @app.get("/api/report/recent")
+    async def recent_reports(request: Request) -> JSONResponse:
+        """The watcher's ledger. Needs the owner key: reports can carry a player id."""
+        key = (os.environ.get("OWNER_KEY") or "").strip()
+        if not key:
+            return json_error(503, "No owner key is set")
+        given = request.headers.get("x-owner-key", "")
+        if not secrets.compare_digest(given, key):
+            return json_error(401, "Not the owner")
+        current = store_of()
+        if current is None:
+            return json_error(503, "Reports are not configured")
+        return JSONResponse({"reports": current.recent_reports(20)})
+
     @app.post("/telegram/webhook")
     @app.post("/api/telegram/webhook")
     async def telegram_webhook(request: Request) -> JSONResponse:

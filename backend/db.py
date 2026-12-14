@@ -95,6 +95,20 @@ CREATE TABLE IF NOT EXISTS bot_chats (
 );
 """
 
+REPORTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS reports (
+    id         BIGSERIAL PRIMARY KEY,
+    kind       TEXT NOT NULL,
+    message    TEXT NOT NULL,
+    where_at   TEXT,
+    player_id  TEXT,
+    contact    TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    sent       BOOLEAN NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS reports_recent ON reports (created_at DESC);
+"""
+
 TELEMETRY_SCHEMA = """
 CREATE TABLE IF NOT EXISTS telemetry_daily (
     day   DATE NOT NULL,
@@ -213,6 +227,13 @@ class LazyStore:
 
     def ping(self) -> None:
         self._call("ping")
+
+    def add_report(self, kind: str, message: str, where_at: str | None,
+                   player_id: str | None, contact: str | None) -> int:
+        return self._call("add_report", kind, message, where_at, player_id, contact, retry=False)
+
+    def recent_reports(self, limit: int = 20) -> list[dict]:
+        return self._call("recent_reports", limit)
 
     # ---- legends -------------------------------------------------------
     def top(self, limit: int = 10) -> list[Entry]:
@@ -333,6 +354,7 @@ class PostgresStore:
                 conn.execute(TELEMETRY_SCHEMA)
                 conn.execute(BOT_CHATS_SCHEMA)
                 conn.execute(IDENTITIES_SCHEMA)
+                conn.execute(REPORTS_SCHEMA)
                 # older rows predate the key; fill them in, and settle any
                 # collision the old table allowed before the index can watch it
                 rows = conn.execute(
@@ -395,6 +417,38 @@ class PostgresStore:
                 )
         except Exception:  # noqa: BLE001 - a missed link must not block a sign-in
             log.warning("could not link identity %s", identity)
+
+    def add_report(self, kind: str, message: str, where_at: str | None,
+                   player_id: str | None, contact: str | None) -> int:
+        """A player's problem, kept even when the network drops the notification."""
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            row = conn.execute(
+                """
+                INSERT INTO reports (kind, message, where_at, player_id, contact)
+                VALUES (%s, %s, %s, %s, %s) RETURNING id
+                """,
+                (kind, message, where_at, player_id, contact),
+            ).fetchone()
+        return int(row[0])
+
+    def recent_reports(self, limit: int = 20) -> list[dict]:
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            rows = conn.execute(
+                """
+                SELECT id, kind, message, where_at, player_id, contact, created_at, sent
+                FROM reports ORDER BY created_at DESC LIMIT %s
+                """,
+                (max(1, min(200, limit)),),
+            ).fetchall()
+        return [
+            {"id": r[0], "kind": r[1], "message": r[2], "where": r[3],
+             "playerId": r[4], "contact": r[5],
+             "createdAt": r[6].isoformat(timespec="seconds") if r[6] else None,
+             "sent": r[7]}
+            for r in rows
+        ]
 
     def remember_bot_chat(self, chat_id: int) -> None:
         self._ensure_schema()

@@ -3877,7 +3877,87 @@ window.__zendrift = {
   get paused() {
     return paused;
   },
+  // ---- the watcher's ear -------------------------------------------------
+  // A player who hits a wall can say so from the lobby, and it lands in a table a
+  // person can read. Deliberately small: one kind, one box, one button.
+  report: {
+    open() {
+      const veil = document.getElementById('reportVeil');
+      if (!veil) return;
+      veil.hidden = false;
+      document.getElementById('reportStatus').textContent = '';
+      document.getElementById('reportText').focus();
+    },
+    close() {
+      const veil = document.getElementById('reportVeil');
+      if (veil) veil.hidden = true;
+    },
+    async send() {
+      const kind = document.getElementById('reportKind').value;
+      const message = document.getElementById('reportText').value.trim();
+      const contact = document.getElementById('reportContact').value.trim();
+      const status = document.getElementById('reportStatus');
+      const button = document.getElementById('reportSend');
+      if (message.length < 10) {
+        status.style.color = '#f0a2a2';
+        status.textContent = 'A sentence or two, please — at least ten characters.';
+        return;
+      }
+      button.disabled = true;
+      status.style.color = '#8b9ab2';
+      status.textContent = 'Sending…';
+      try {
+        const response = await fetch('/api/report', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            kind,
+            message,
+            where: location.pathname + location.search,
+            contact: contact || undefined,
+          }),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+        status.style.color = '#7fd6a1';
+        status.textContent = `The watcher has it — report #${body.id}.`;
+        document.getElementById('reportText').value = '';
+        document.getElementById('reportContact').value = '';
+        setTimeout(() => { document.getElementById('reportVeil').hidden = true; }, 1800);
+      } catch (error) {
+        status.style.color = '#f0a2a2';
+        status.textContent = `Could not send: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    },
+  },
+
   start: startGame,
   revive: () => document.getElementById('btnRevive').click(),
   pause: togglePause,
 };
+
+// the report card's buttons, wired once
+{
+  const door = document.getElementById('reportDoor');
+  if (door) {
+    door.addEventListener('click', (event) => {
+      event.preventDefault();
+      window.__zendrift.report.open();
+    });
+  }
+  const cancel = document.getElementById('reportCancel');
+  if (cancel) cancel.addEventListener('click', () => window.__zendrift.report.close());
+  const send = document.getElementById('reportSend');
+  if (send) send.addEventListener('click', () => window.__zendrift.report.send());
+  const veil = document.getElementById('reportVeil');
+  if (veil) {
+    veil.addEventListener('click', (event) => {
+      if (event.target === veil) window.__zendrift.report.close();
+    });
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') window.__zendrift.report.close();
+  });
+}

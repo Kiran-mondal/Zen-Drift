@@ -320,6 +320,7 @@ const QUALITY = { grass: 5200, shadow: 1024, pixelRatio: 1 };
 const MODEL_FILES = {
   arch: '/models/arch.glb',
   interior: '/models/interior.glb',
+  watcher: '/models/watcher.glb',
   'pet-cat': '/models/pet-cat.glb',
   armour: '/models/armour.glb',
   bed: '/models/bed.glb',
@@ -407,7 +408,7 @@ let gltfModule = null;
    and scaled to the size the object actually is. */
 const MODEL_HEIGHT = {
   hero: 1.78, companion: 0.55, fox: 0.55, bird: 0.34,
-  'pet-cat': 0.45, interior: 1.1, arch: 3.4, bed: 0.6, bridge: 1.2, cat: 0.3, child: 1.2, crops: 0.6,
+  'pet-cat': 0.45, interior: 1.1, watcher: 2.44, arch: 3.4, bed: 0.6, bridge: 1.2, cat: 0.3, child: 1.2, crops: 0.6,
   deadwood: 1.4, dog: 0.6, door: 2.1, dune: 1.6, hearth: 1.2, hedge: 1.0,
   horse: 1.6, palm: 7.0, smith: 1.8, stairs: 1.2, stall: 2.2, torch: 1.6,
   villager_f: 1.7, villager_m: 1.75, wall: 2.4, wheel: 0.8, armour: 0.6,
@@ -541,6 +542,7 @@ const LOBBY_NPCS = [
   ['horse', 4.6, -2.2, 1.1],
   ['dog', -1.8, 1.6, 0.9],
   ['cat', 2.2, 1.2, 2.2],
+  ['watcher', 0, -6.2, 3.14],
 ];
 
 const LOBBY_PROPS = [
@@ -590,6 +592,10 @@ async function buildLobbyNpcs(group, cx, cz) {
       node.userData.phase = Math.random() * 6.28;
       lobbyFolk.push(node);
       group.add(node);
+      if (name === 'watcher') {
+        // the watcher faces the door, so whoever walks in is seen
+        node.rotation.y = Math.PI;
+      }
     } catch { /* no model: the lobby simply has one fewer traveller */ }
   }));
 }
@@ -981,6 +987,7 @@ function stepWeather(dt) {
 
   const peers = new Map();     // peer name -> { group, sprite }
   const lobbyFolk = [];
+  const watchers = [];   // the figures that walk the ring of houses
   let birdModel = null;
   loadModel('bird').then((m) => { birdModel = m || null; }).catch(() => { /* primitive stays */ });
 
@@ -1452,6 +1459,20 @@ function stepWeather(dt) {
               }
             }
           }).catch(() => {});
+
+          // the watcher: one figure that walks the ring of houses and never stops,
+          // so there is always someone looking at the walls
+          loadModel('watcher').then((w) => {
+            if (!w) return;
+            const guard = w.clone(true);
+            guard.scale.setScalar(1.0);
+            worldGroup.add(guard);
+            watchers.push({
+              node: guard,
+              cx: node.position.x, cz: node.position.z,
+              radius: 11.5, angle: 0, speed: 0.16,
+            });
+          }).catch(() => {});
         }
 
         else campTent.visible = true;   // no model: the cone is the camp
@@ -1514,6 +1535,17 @@ function stepWeather(dt) {
       : Math.atan2(player.facing.x, player.facing.y);
     // in first person the camera is inside his head, so he is not drawn at all
     hero.visible = inLobby || cameraMode !== 'fp';
+
+    // the watcher walks its ring, always turning to face the way it is going
+    for (const w of watchers) {
+      w.angle += w.speed * (now - (w.last || now)) * 0.001;
+      w.last = now;
+      const x = w.cx + Math.cos(w.angle) * w.radius;
+      const z = w.cz + Math.sin(w.angle) * w.radius;
+      w.node.position.set(x, 0, z);
+      w.node.rotation.y = -w.angle + Math.PI / 2;
+      w.node.position.y = Math.abs(Math.sin(w.angle * 6)) * 0.02;
+    }
 
     // the townsfolk breathe and shift their weight; a street of frozen figures reads
     // as a screenshot rather than a place
