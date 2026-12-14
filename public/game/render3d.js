@@ -1536,6 +1536,15 @@ function stepWeather(dt) {
     // in first person the camera is inside his head, so he is not drawn at all
     hero.visible = inLobby || cameraMode !== 'fp';
 
+    // the companion bird flaps: wings are nodes, so this is two rotations
+    for (const figure of pets.values()) {
+      const wings = figure.userData.wings;
+      if (!wings || !wings.l) continue;
+      const beat = Math.sin(now * 0.012) * 0.7;
+      wings.l.rotation.x = beat;
+      wings.r.rotation.x = -beat;
+    }
+
     // the watcher walks its ring, always turning to face the way it is going
     for (const w of watchers) {
       w.angle += w.speed * (now - (w.last || now)) * 0.001;
@@ -1698,6 +1707,10 @@ function stepWeather(dt) {
         if (companionModel) {
           figure = companionModel.clone(true);
           figure.add(contactShadow(0.3));
+          figure.userData.wings = {
+            l: figure.getObjectByName('wing_l'),
+            r: figure.getObjectByName('wing_r'),
+          };
         } else {
           figure = petFigure(state.pet.id);
         }
