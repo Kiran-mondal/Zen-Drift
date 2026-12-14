@@ -813,7 +813,10 @@ def create_app(
         player_id = new_player_id()
         try:
             made = current.create_account(
-                "email", email, hash_password(password), player_id, secrets.token_hex(12)
+                # Stored hashed, exactly as login looks it up: the accounts table
+                # holds no readable address (see _ensure_schema's backfill).
+                "email", hash_identity(email), hash_password(password), player_id,
+                secrets.token_hex(12),
             )
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")

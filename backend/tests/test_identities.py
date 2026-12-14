@@ -29,7 +29,13 @@ def test_a_known_identity_comes_back_as_the_same_player():
 
 
 def test_an_email_account_is_found_and_the_new_identity_is_linked():
-    store = FakeStore(accounts={"kiran@example.com": {"player_id": "acc:7"}})
+    # The accounts table stores identifiers hashed (db.py hashes on write and
+    # backfills old rows), so the lookup key here is hash_identity of the
+    # normalised address, not the address itself.
+    from backend.auth import hash_identity
+
+    key = hash_identity("kiran@example.com")
+    store = FakeStore(accounts={key: {"player_id": "acc:7"}})
     assert resolve_player(store, "google:999", "Kiran@Example.com") == "acc:7"
     assert store.linked == [("google:999", "acc:7")]
 

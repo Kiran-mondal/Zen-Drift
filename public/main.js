@@ -3766,6 +3766,19 @@ window.__zendrift = {
   get paused() {
     return paused;
   },
+  // The room this tab is in, if any: code, seed and the peers on screen. Read
+  // only — a check can see the room without being able to move anybody in it.
+  get coop() {
+    return {
+      get code() {
+        return coop.code;
+      },
+      get enabled() {
+        return coop.enabled;
+      },
+      peers: () => coop.peers(),
+    };
+  },
   start: startGame,
   revive: () => document.getElementById('btnRevive').click(),
   pause: togglePause,
