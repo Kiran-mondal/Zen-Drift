@@ -105,7 +105,11 @@ async function runSuite(viewport, label) {
     check(`${label}: Telegram door is wired`, await page.evaluate(() => !!document.getElementById('btnTelegramLogin')));
 
     // ---- create: name then gender then lobby -------------------------
-    await signUp(page, email, label === 'desktop' ? 'Smoketest' : 'Pocket');
+    // Hero names are unique (the Hall of Legends keys on them), so a fixed one
+    // works exactly once per database and the second run dies at the door with
+    // 409. The email is already unique; the name has to be too.
+    const heroName = (label === 'desktop' ? 'Smoke' : 'Pocket') + Date.now().toString(36).slice(-5);
+    await signUp(page, email, heroName);
     ok(`${label}: new account reaches the lobby`);
 
     // ---- lobby -------------------------------------------------------
