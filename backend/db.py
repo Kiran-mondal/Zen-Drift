@@ -7,6 +7,7 @@ retried if the database was asleep (Neon suspends idle projects).
 from __future__ import annotations
 
 from .names import NameTaken, clean_name, name_key
+from .auth import hash_identity, is_hashed_identity
 
 import logging
 import threading
@@ -41,6 +42,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     id            TEXT PRIMARY KEY,
     kind          TEXT NOT NULL,
     identifier    TEXT NOT NULL UNIQUE,
+    identifier_hash TEXT,
     password_hash TEXT,
     player_id     TEXT NOT NULL UNIQUE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -93,6 +95,20 @@ CREATE TABLE IF NOT EXISTS bot_chats (
     first_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_seen  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+"""
+
+REPORTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS reports (
+    id         BIGSERIAL PRIMARY KEY,
+    kind       TEXT NOT NULL,
+    message    TEXT NOT NULL,
+    where_at   TEXT,
+    player_id  TEXT,
+    contact    TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    sent       BOOLEAN NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS reports_recent ON reports (created_at DESC);
 """
 
 TELEMETRY_SCHEMA = """
@@ -214,6 +230,13 @@ class LazyStore:
     def ping(self) -> None:
         self._call("ping")
 
+    def add_report(self, kind: str, message: str, where_at: str | None,
+                   player_id: str | None, contact: str | None) -> int:
+        return self._call("add_report", kind, message, where_at, player_id, contact, retry=False)
+
+    def recent_reports(self, limit: int = 20) -> list[dict]:
+        return self._call("recent_reports", limit)
+
     # ---- legends -------------------------------------------------------
     def top(self, limit: int = 10) -> list[Entry]:
         return self._call("top", limit)
@@ -223,8 +246,10 @@ class LazyStore:
 
     # ---- accounts and sessions -----------------------------------------
     def create_account(self, kind: str, identifier: str, password_hash: str | None,
-                       player_id: str, account_id: str) -> bool:
-        return self._call("create_account", kind, identifier, password_hash, player_id, account_id)
+                       player_id: str, account_id: str,
+                       identifier_hash: str | None = None) -> bool:
+        return self._call("create_account", kind, identifier, password_hash, player_id,
+                          account_id, identifier_hash)
 
     def account_by_identifier(self, identifier: str) -> dict | None:
         return self._call("account_by_identifier", identifier)
@@ -330,9 +355,33 @@ class PostgresStore:
                 conn.execute(SAVES_SCHEMA)
                 conn.execute(PROFILES_SCHEMA)
                 conn.execute(ACCOUNTS_SCHEMA)
+                conn.execute(
+                    "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS identifier_hash TEXT"
+                )
                 conn.execute(TELEMETRY_SCHEMA)
                 conn.execute(BOT_CHATS_SCHEMA)
                 conn.execute(IDENTITIES_SCHEMA)
+                conn.execute(REPORTS_SCHEMA)
+                # email addresses were stored in the clear before this. Hash the
+                # ones that still are, so a copy of the database stops handing
+                # anyone a list of customers.
+                for row in conn.execute(
+                    "SELECT id, identifier FROM accounts WHERE identifier NOT LIKE 'h:%%'"
+                ).fetchall():
+                    conn.execute(
+                        "UPDATE accounts SET identifier = %s WHERE id = %s",
+                        (hash_identity(row[1]), row[0]),
+                    )
+                for row in conn.execute(
+                    "SELECT identity FROM identities WHERE identity LIKE 'email:%%' "
+                    "AND identity NOT LIKE 'email:h:%%'"
+                ).fetchall():
+                    plain = row[0][len("email:"):]
+                    conn.execute(
+                        "UPDATE identities SET identity = %s WHERE identity = %s",
+                        (f"email:{hash_identity(plain)}", row[0]),
+                    )
+
                 # older rows predate the key; fill them in, and settle any
                 # collision the old table allowed before the index can watch it
                 rows = conn.execute(
@@ -396,6 +445,38 @@ class PostgresStore:
         except Exception:  # noqa: BLE001 - a missed link must not block a sign-in
             log.warning("could not link identity %s", identity)
 
+    def add_report(self, kind: str, message: str, where_at: str | None,
+                   player_id: str | None, contact: str | None) -> int:
+        """A player's problem, kept even when the network drops the notification."""
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            row = conn.execute(
+                """
+                INSERT INTO reports (kind, message, where_at, player_id, contact)
+                VALUES (%s, %s, %s, %s, %s) RETURNING id
+                """,
+                (kind, message, where_at, player_id, contact),
+            ).fetchone()
+        return int(row[0])
+
+    def recent_reports(self, limit: int = 20) -> list[dict]:
+        self._ensure_schema()
+        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+            rows = conn.execute(
+                """
+                SELECT id, kind, message, where_at, player_id, contact, created_at, sent
+                FROM reports ORDER BY created_at DESC LIMIT %s
+                """,
+                (max(1, min(200, limit)),),
+            ).fetchall()
+        return [
+            {"id": r[0], "kind": r[1], "message": r[2], "where": r[3],
+             "playerId": r[4], "contact": r[5],
+             "createdAt": r[6].isoformat(timespec="seconds") if r[6] else None,
+             "sent": r[7]}
+            for r in rows
+        ]
+
     def remember_bot_chat(self, chat_id: int) -> None:
         self._ensure_schema()
         try:
@@ -423,31 +504,50 @@ class PostgresStore:
 
     # ---- accounts and sessions -----------------------------------------
     def create_account(self, kind: str, identifier: str, password_hash: str | None,
-                       player_id: str, account_id: str) -> bool:
+                       player_id: str, account_id: str,
+                       identifier_hash: str | None = None) -> bool:
         self._ensure_schema()
         with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
             row = conn.execute(
                 """
-                INSERT INTO accounts (id, kind, identifier, password_hash, player_id)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO accounts (id, kind, identifier, identifier_hash,
+                                      password_hash, player_id)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 ON CONFLICT (identifier) DO NOTHING
                 RETURNING id
                 """,
-                (account_id, kind, identifier, password_hash, player_id),
+                (account_id, kind, identifier, identifier_hash, password_hash, player_id),
             ).fetchone()
         return row is not None
 
     def account_by_identifier(self, identifier: str) -> dict | None:
+        """The login lookup, as a server-side prepared statement.
+
+        `prepare=True` makes PostgreSQL parse, plan and cache this query once, with
+        the identifier bound as a parameter - the value can never be read as SQL, so
+        `' OR '1'='1` stays a strange email address and nothing more.
+
+        A connection pooler in transaction mode (pgbouncer, and some managed
+        Postgres proxies) cannot keep a prepared statement across transactions and
+        raises instead. The parameterised call is exactly as safe, so it is used as
+        the fallback rather than failing the login.
+        """
         self._ensure_schema()
-        with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
-            row = conn.execute(
-                "SELECT id, kind, identifier, password_hash, player_id FROM accounts WHERE identifier = %s",
-                (identifier,),
-            ).fetchone()
+        sql = ("SELECT id, kind, identifier, password_hash, player_id, identifier_hash "
+               "FROM accounts WHERE identifier = %s")
+        try:
+            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+                row = conn.execute(sql, (identifier,), prepare=True).fetchone()
+        except psycopg.Error:
+            # a failed statement poisons that transaction, so the retry gets a fresh
+            # connection rather than reusing the one that just errored
+            with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
+                row = conn.execute(sql, (identifier,)).fetchone()
         if not row:
             return None
         return {"id": row[0], "kind": row[1], "identifier": row[2],
-                "password_hash": row[3], "player_id": row[4]}
+                "password_hash": row[3], "player_id": row[4],
+                "identifier_hash": row[5] if len(row) > 5 else None}
 
     def account_by_player(self, player_id: str) -> dict | None:
         self._ensure_schema()

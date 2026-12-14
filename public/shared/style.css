@@ -2492,3 +2492,45 @@ body.beta .beta-door { display: none; }
 }
 .about-q { margin: 10px 0 2px; font-weight: 600; color: #dfe8f4; }
 .about-a { margin: 0 0 8px; }
+
+/* ------------------------------------------------------- the report card */
+.report-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4, 7, 12, 0.72);
+  backdrop-filter: blur(3px);
+}
+.report-veil[hidden] { display: none; }
+.report-panel {
+  width: min(440px, 100%);
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid #253244;
+  background: linear-gradient(180deg, #131b28, #0c121c);
+  color: #e8eefc;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.report-panel h2 { margin: 0 0 4px; font-size: 19px; }
+.report-note { margin: 0 0 16px; font-size: 13px; color: #8b9ab2; }
+.report-panel label {
+  display: block; margin: 12px 0 5px; font-size: 12px;
+  letter-spacing: 0.04em; text-transform: uppercase; color: #8b9ab2;
+}
+.report-panel select, .report-panel textarea, .report-panel input {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid #2a3849; background: #0a1119; color: #e8eefc;
+  font: inherit; font-size: 14px;
+}
+.report-panel textarea { resize: vertical; min-height: 92px; }
+.report-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.report-actions button {
+  padding: 10px 16px; border-radius: 10px; border: 1px solid #2a3849;
+  background: #16202e; color: #cfdcef; font: inherit; cursor: pointer;
+}
+.report-actions button:last-child { border-color: #3d6ea8; background: #1d4a7a; color: #fff; }
+.report-actions button:disabled { opacity: 0.55; cursor: default; }
+.report-status { margin: 12px 0 0; font-size: 13px; color: #7fd6a1; min-height: 18px; }

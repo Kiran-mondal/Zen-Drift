@@ -105,3 +105,58 @@ class Session:
 
 def session_window() -> float:
     return time.time() + SESSION_DAYS * 86400
+
+# ---- identities at rest ------------------------------------------------------
+# An email address is personal data and does not need to be readable to be useful:
+# login only ever asks "is this address here", never "what is it". So what is stored
+# is an HMAC of the normalised address under a server secret, and the lookup hashes
+# the address the same way before asking. A copy of the database then holds no email
+# addresses at all.
+#
+# An HMAC rather than a plain SHA-256, because an unsalted hash of an email address is
+# reversible by trying the addresses you suspect.
+IDENTITY_PREFIX = "h:"
+
+
+def identity_secret() -> bytes:
+    """The key that makes stored identities unguessable."""
+    raw = (os.environ.get("IDENTITY_SECRET") or os.environ.get("SAVE_KEY_SECRET") or "").strip()
+    return raw.encode() if raw else b""
+
+
+def hash_identity(value: str) -> str:
+    """The stored form of an email address or any other lookup identifier.
+
+    With no secret configured this returns a readable marker rather than pretending:
+    an unkeyed hash of an email is not protection, and a false sense of one is worse
+    than none.
+    """
+    cleaned = (value or "").strip().lower()
+    secret = identity_secret()
+    if not secret:
+        return IDENTITY_PREFIX + "plain:" + cleaned
+    digest = hmac.new(secret, cleaned.encode(), hashlib.sha256).hexdigest()
+    return IDENTITY_PREFIX + digest
+
+
+def is_hashed_identity(value: str) -> bool:
+    return isinstance(value, str) and value.startswith(IDENTITY_PREFIX)
+
+def salted_identity(value: str) -> str:
+    """The at-rest form of an email address: scrypt, with its own random salt.
+
+    The salt is per row, so two people who use the same address - or one person who
+    registers twice - produce different stored values, and a precomputed table of
+    hashed addresses is useless against this database.
+
+    A salted hash cannot be looked up, so the login still needs the deterministic
+    HMAC key beside it. The key answers "is this address here"; this answers "and is
+    it really this address" without the address ever being stored.
+    """
+    cleaned = (value or "").strip().lower()
+    return hash_password(cleaned)
+
+
+def verify_salted_identity(value: str, stored: str) -> bool:
+    cleaned = (value or "").strip().lower()
+    return verify_password(cleaned, stored)

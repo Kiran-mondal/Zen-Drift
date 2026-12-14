@@ -513,9 +513,35 @@
       by <span id="studioName">Riftline Studios</span> ·</span>
       build <span id="buildId">dev</span> ·
       <a class="beta-door" id="betaDoor" href="?beta=1">beta version</a> ·
-      <a class="beta-door" id="discordDoor" href="https://discord.gg/5Gk6AjnQVw" target="_blank" rel="noopener">Discord</a>
+      <a class="beta-door" id="discordDoor" href="https://discord.gg/5Gk6AjnQVw" target="_blank" rel="noopener">Discord</a> ·
+      <a class="beta-door" id="reportDoor" href="#">report a problem</a>
     </footer>
 
     <script type="module" src="/main.js?v=3.0.0"></script>
-  </body>
+  
+  <!-- A player who has hit something can say so without leaving the game, and it
+       reaches the owner rather than a log file. -->
+  <div class="report-veil" id="reportVeil" hidden>
+    <div class="report-panel" id="reportPanel" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <h2 id="reportTitle">What went wrong?</h2>
+      <p class="report-note">This goes straight to the owner.</p>
+      <label for="reportKind">Kind</label>
+      <select id="reportKind">
+        <option value="bug">Something is broken</option>
+        <option value="stuck">I am stuck</option>
+        <option value="lost">I lost progress</option>
+        <option value="other">Something else</option>
+      </select>
+      <label for="reportText">What happened?</label>
+      <textarea id="reportText" maxlength="1200" rows="4" placeholder="What you did, what you expected, what happened instead."></textarea>
+      <label for="reportContact">How to reach you (optional)</label>
+      <input id="reportContact" maxlength="120" placeholder="Telegram or email" />
+      <div class="report-actions">
+        <button type="button" id="reportCancel">Close</button>
+        <button type="button" id="reportSend">Send</button>
+      </div>
+      <p class="report-status" id="reportStatus" role="status"></p>
+    </div>
+  </div>
+</body>
 </html>

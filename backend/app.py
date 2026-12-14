@@ -33,7 +33,10 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from .auth import (
     AuthError,
     check_password,
+    hash_identity,
     hash_password,
+    salted_identity,
+    verify_salted_identity,
     new_player_id,
     new_token,
     normalise_email,
@@ -456,7 +459,7 @@ def resolve_player(current, identity: str, email: str | None = None) -> str | No
             # That is not a reason to fail the sign-in: the identity still works.
             address = None
         if address:
-            account = current.account_by_identifier(address)
+            account = current.account_by_identifier(hash_identity(address))
             if account:
                 current.link_identity(identity, account["player_id"])
                 return account["player_id"]
@@ -816,7 +819,7 @@ def create_app(
             return json_error(503, "Accounts are unreachable right now")
         if not made:
             return json_error(409, "That email already has an account")
-        current.link_identity(f"email:{email}", player_id)
+        current.link_identity(f"email:{hash_identity(email)}", player_id)
         return issue_session(current, player_id, status=201)
 
     @app.post("/api/auth/login")
@@ -836,13 +839,86 @@ def create_app(
         except AuthError:
             return json_error(400, "Invalid authentication payload")
         try:
-            account = current.account_by_identifier(email)
+            account = current.account_by_identifier(hash_identity(email))
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")
         if not account or not account.get("password_hash") or not verify_password(password, account["password_hash"]):
             return json_error(401, "Wrong email or password")
-        current.link_identity(f"email:{email}", account["player_id"])
+        current.link_identity(f"email:{hash_identity(email)}", account["player_id"])
         return issue_session(current, account["player_id"])
+
+    @app.post("/api/report")
+    async def submit_report(request: Request) -> JSONResponse:
+        """A player tells the watcher what went wrong, and it reaches the owner.
+
+        Stored first, forwarded second: a report that could not be sent is still in
+        the table. The reverse order loses reports exactly when the network is the
+        thing that is broken.
+        """
+        current = store_of()
+        if current is None:
+            return json_error(503, "Reports are not configured")
+        if not app.state.writes.allow(client_ip(request)):
+            return json_error(429, "Too many requests")
+        try:
+            body = json.loads(await request.body() or b"{}")
+        except Exception:  # noqa: BLE001
+            return json_error(400, "Invalid JSON body")
+        if not isinstance(body, dict):
+            return json_error(400, "Invalid JSON body")
+
+        kind = str(body.get("kind") or "").strip().lower()[:24]
+        message = str(body.get("message") or "").strip()
+        where = str(body.get("where") or "").strip()[:200] or None
+        contact = str(body.get("contact") or "").strip()[:120] or None
+        if kind not in {"bug", "stuck", "lost", "other"}:
+            return json_error(400, "Unknown report kind")
+        if len(message) < 10 or len(message) > 1200:
+            return json_error(400, "Say a little more: 10 to 1200 characters")
+
+        player_id = None
+        session_token = bearer_token(request)
+        if session_token:
+            try:
+                player_id = current.session_player(token_digest(session_token))
+            except Exception:  # noqa: BLE001 - a report is welcome without an account
+                player_id = None
+
+        try:
+            report_id = current.add_report(kind, message, where, player_id, contact)
+        except DatabaseUnavailable:
+            return json_error(503, "Reports are unreachable right now")
+
+        # To the owner and nobody else. bot_chats() is every player who has ever
+        # messaged the bot; sending there would hand one player's report, with their
+        # id in it, to other players.
+        bot = app.state.bot_token
+        owner_chat = (os.environ.get("REPORT_CHAT_ID") or os.environ.get("OWNER_CHAT_ID") or "").strip()
+        sent = False
+        if bot and owner_chat:
+            text = (f"Report #{report_id} · {kind}\n"
+                    f"{message}\n\n"
+                    f"where: {where or '-'}\n"
+                    f"player: {player_id or 'guest'}\n"
+                    f"contact: {contact or '-'}")
+            try:
+                sent = bool(bot_send(bot, int(owner_chat), text))
+            except Exception:  # noqa: BLE001 - the report is already stored
+                sent = False
+        return JSONResponse({"ok": True, "id": report_id, "forwarded": sent}, status_code=201)
+
+    @app.get("/api/report/recent")
+    async def recent_reports(request: Request) -> JSONResponse:
+        """The watcher's ledger. Needs the owner key: reports carry a player id."""
+        key = (os.environ.get("OWNER_KEY") or "").strip()
+        if not key:
+            return json_error(503, "No owner key is set")
+        if not secrets.compare_digest(request.headers.get("x-owner-key", ""), key):
+            return json_error(401, "Not the owner")
+        current = store_of()
+        if current is None:
+            return json_error(503, "Reports are not configured")
+        return JSONResponse({"reports": current.recent_reports(20)})
 
     @app.post("/telegram/webhook")
     @app.post("/api/telegram/webhook")

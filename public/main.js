@@ -3770,3 +3770,68 @@ window.__zendrift = {
   revive: () => document.getElementById('btnRevive').click(),
   pause: togglePause,
 };
+
+// ---- the report card -------------------------------------------------------
+// One kind, one box, one button. A player who has hit something says so here and it
+// lands in the reports table, and from there in the owner's Telegram.
+const reportVeil = document.getElementById('reportVeil');
+const reportStatus = document.getElementById('reportStatus');
+const reportSend = document.getElementById('reportSend');
+
+function closeReport() {
+  if (reportVeil) reportVeil.hidden = true;
+}
+
+async function sendReport() {
+  const kind = document.getElementById('reportKind').value;
+  const message = document.getElementById('reportText').value.trim();
+  const contact = document.getElementById('reportContact').value.trim();
+  if (message.length < 10) {
+    reportStatus.style.color = '#f0a2a2';
+    reportStatus.textContent = 'A sentence or two, please — at least ten characters.';
+    return;
+  }
+  reportSend.disabled = true;
+  reportStatus.style.color = '#8b9ab2';
+  reportStatus.textContent = 'Sending…';
+  try {
+    const response = await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        kind,
+        message,
+        where: location.pathname + location.search,
+        contact: contact || undefined,
+      }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    reportStatus.style.color = '#7fd6a1';
+    reportStatus.textContent = `Sent — report #${body.id}.`;
+    document.getElementById('reportText').value = '';
+    document.getElementById('reportContact').value = '';
+    setTimeout(closeReport, 1800);
+  } catch (error) {
+    reportStatus.style.color = '#f0a2a2';
+    reportStatus.textContent = `Could not send: ${error.message}`;
+  } finally {
+    reportSend.disabled = false;
+  }
+}
+
+document.getElementById('reportDoor')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  if (!reportVeil) return;
+  reportVeil.hidden = false;
+  reportStatus.textContent = '';
+  document.getElementById('reportText').focus();
+});
+document.getElementById('reportCancel')?.addEventListener('click', closeReport);
+reportSend?.addEventListener('click', sendReport);
+reportVeil?.addEventListener('click', (event) => {
+  if (event.target === reportVeil) closeReport();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeReport();
+});
