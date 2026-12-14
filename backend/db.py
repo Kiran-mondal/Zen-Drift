@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     id            TEXT PRIMARY KEY,
     kind          TEXT NOT NULL,
     identifier    TEXT NOT NULL UNIQUE,
+    identifier_hash TEXT,
     password_hash TEXT,
     player_id     TEXT NOT NULL UNIQUE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -245,8 +246,10 @@ class LazyStore:
 
     # ---- accounts and sessions -----------------------------------------
     def create_account(self, kind: str, identifier: str, password_hash: str | None,
-                       player_id: str, account_id: str) -> bool:
-        return self._call("create_account", kind, identifier, password_hash, player_id, account_id)
+                       player_id: str, account_id: str,
+                       identifier_hash: str | None = None) -> bool:
+        return self._call("create_account", kind, identifier, password_hash, player_id,
+                          account_id, identifier_hash)
 
     def account_by_identifier(self, identifier: str) -> dict | None:
         return self._call("account_by_identifier", identifier)
@@ -352,6 +355,9 @@ class PostgresStore:
                 conn.execute(SAVES_SCHEMA)
                 conn.execute(PROFILES_SCHEMA)
                 conn.execute(ACCOUNTS_SCHEMA)
+                conn.execute(
+                    "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS identifier_hash TEXT"
+                )
                 conn.execute(TELEMETRY_SCHEMA)
                 conn.execute(BOT_CHATS_SCHEMA)
                 conn.execute(IDENTITIES_SCHEMA)
@@ -498,17 +504,19 @@ class PostgresStore:
 
     # ---- accounts and sessions -----------------------------------------
     def create_account(self, kind: str, identifier: str, password_hash: str | None,
-                       player_id: str, account_id: str) -> bool:
+                       player_id: str, account_id: str,
+                       identifier_hash: str | None = None) -> bool:
         self._ensure_schema()
         with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
             row = conn.execute(
                 """
-                INSERT INTO accounts (id, kind, identifier, password_hash, player_id)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO accounts (id, kind, identifier, identifier_hash,
+                                      password_hash, player_id)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 ON CONFLICT (identifier) DO NOTHING
                 RETURNING id
                 """,
-                (account_id, kind, identifier, password_hash, player_id),
+                (account_id, kind, identifier, identifier_hash, password_hash, player_id),
             ).fetchone()
         return row is not None
 
@@ -525,7 +533,7 @@ class PostgresStore:
         the fallback rather than failing the login.
         """
         self._ensure_schema()
-        sql = ("SELECT id, kind, identifier, password_hash, player_id "
+        sql = ("SELECT id, kind, identifier, password_hash, player_id, identifier_hash "
                "FROM accounts WHERE identifier = %s")
         try:
             with self._pool.connection(timeout=CONNECT_TIMEOUT) as conn:
@@ -538,7 +546,8 @@ class PostgresStore:
         if not row:
             return None
         return {"id": row[0], "kind": row[1], "identifier": row[2],
-                "password_hash": row[3], "player_id": row[4]}
+                "password_hash": row[3], "player_id": row[4],
+                "identifier_hash": row[5] if len(row) > 5 else None}
 
     def account_by_player(self, player_id: str) -> dict | None:
         self._ensure_schema()

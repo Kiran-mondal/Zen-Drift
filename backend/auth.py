@@ -141,3 +141,22 @@ def hash_identity(value: str) -> str:
 
 def is_hashed_identity(value: str) -> bool:
     return isinstance(value, str) and value.startswith(IDENTITY_PREFIX)
+
+def salted_identity(value: str) -> str:
+    """The at-rest form of an email address: scrypt, with its own random salt.
+
+    The salt is per row, so two people who use the same address - or one person who
+    registers twice - produce different stored values, and a precomputed table of
+    hashed addresses is useless against this database.
+
+    A salted hash cannot be looked up, so the login still needs the deterministic
+    HMAC key beside it. The key answers "is this address here"; this answers "and is
+    it really this address" without the address ever being stored.
+    """
+    cleaned = (value or "").strip().lower()
+    return hash_password(cleaned)
+
+
+def verify_salted_identity(value: str, stored: str) -> bool:
+    cleaned = (value or "").strip().lower()
+    return verify_password(cleaned, stored)

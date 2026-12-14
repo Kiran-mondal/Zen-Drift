@@ -40,6 +40,8 @@ from .auth import (
     new_player_id,
     new_token,
     normalise_email,
+    salted_identity,
+    verify_salted_identity,
     session_window,
     token_digest,
     verify_password,
@@ -736,7 +738,7 @@ def create_app(
         try:
             made = current.create_account(
                 "email", hash_identity(email), hash_password(password), player_id,
-                secrets.token_hex(12)
+                secrets.token_hex(12), salted_identity(email)
             )
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")
@@ -766,6 +768,10 @@ def create_app(
         except DatabaseUnavailable:
             return json_error(503, "Accounts are unreachable right now")
         if not account or not account.get("password_hash") or not verify_password(password, account["password_hash"]):
+            return json_error(401, "Wrong email or password")
+        # the lookup key found the row; the salted hash confirms the address itself,
+        # which the key alone cannot do once two rows could ever share a key
+        if account.get("identifier_hash") and not verify_salted_identity(email, account["identifier_hash"]):
             return json_error(401, "Wrong email or password")
         current.link_identity(f"email:{hash_identity(email)}", account["player_id"])
         return issue_session(current, account["player_id"])
