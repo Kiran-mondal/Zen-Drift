@@ -625,10 +625,11 @@ def create_app(
             }
         )
 
+    @app.get("/welcome")
     @app.get("/privacy")
     @app.get("/terms")
     def legal_page(request: Request) -> Any:
-        """The two pages Google asks for before it will show a consent screen."""
+        """The welcome page and the two pages Google asks for before a consent screen."""
         name = request.url.path.strip("/")
         for base in (static_dir, Path(__file__).resolve().parent.parent / "public"):
             if not base:                     # no static dir configured: skip it

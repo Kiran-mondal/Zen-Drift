@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ZenDrift — a 3D action game that runs in your browser</title>
+<meta name="description" content="ZenDrift is a free 3D action game in the browser. No download. A field camp, a fire, and a night that fights back." />
+<link rel="canonical" href="https://zendrift.quarry.dpdns.org/welcome" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://zendrift.quarry.dpdns.org/welcome" />
+<meta property="og:title" content="ZenDrift — a 3D action game that runs in your browser" />
+<meta property="og:description" content="Free, no download, plays on a phone in landscape. A field camp, a fire, and a night that fights back." />
+<meta property="og:image" content="https://zendrift.quarry.dpdns.org/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<style>
+  /* 60-30-10: the ground, what sits on it, and the one warm thing.
+     The world is a field camp at dusk, so the accent is firelight, not a gradient. */
+  :root {
+    --c60: #0a0d11;
+    --c30: #141a21;
+    --c10: #e0a253;
+    --text: #e9eef5;
+    --muted: #97a3b2;
+    --faint: #6b7787;
+    --hair: rgba(233, 238, 245, 0.08);
+    --hair-strong: rgba(233, 238, 245, 0.14);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--c60);
+    color: var(--text);
+    font: 400 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { width: min(1120px, 100% - 48px); margin: 0 auto; }
+
+  .site-head {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(10, 13, 17, 0.88);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--hair);
+  }
+  .site-head .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .wordmark { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+  .tick { width: 14px; height: 14px; flex: none; color: var(--c10); }
+  .site-nav { display: flex; gap: 24px; margin-left: auto; font-size: 14px; color: var(--muted); }
+  .site-nav a:hover { color: var(--text); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 40px; padding: 0 18px; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500; border: 1px solid transparent; cursor: pointer;
+  }
+  .btn-primary { background: #f2f5f9; color: #0a0d11; }
+  .btn-primary:hover { background: #ffffff; }
+  .btn-quiet { border-color: var(--hair-strong); color: var(--text); background: transparent; }
+  .btn-quiet:hover { background: var(--c30); }
+
+  .hero { padding: 80px 0 64px; display: grid; grid-template-columns: 1fr; gap: 48px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  h1 { margin: 20px 0 0; font-size: clamp(32px, 5vw, 52px); line-height: 1.1; font-weight: 500; letter-spacing: -0.02em; max-width: 20ch; }
+  .hero p { margin: 20px 0 0; max-width: 52ch; color: var(--muted); font-size: 17px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+  .clip { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--hair-strong); background: var(--c30); margin: 0; }
+  .clip img { display: block; width: 100%; height: auto; }
+  .clip figcaption {
+    position: absolute; left: 12px; bottom: 12px;
+    padding: 6px 10px; border-radius: 999px;
+    background: rgba(10, 13, 17, 0.72); border: 1px solid var(--hair);
+    font-size: 12px; color: var(--muted);
+  }
+
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--hair); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .facts div { background: var(--c60); padding: 24px; }
+  .facts dt { font-size: 13px; color: var(--faint); margin: 0 0 6px; }
+  .facts dd { margin: 0; font-size: 15px; color: var(--text); }
+
+  section { padding: 72px 0; }
+  h2 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
+  .lead { margin: 0; max-width: 56ch; color: var(--muted); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; margin-top: 32px; }
+  .shot { border-radius: 12px; overflow: hidden; border: 1px solid var(--hair-strong); background: var(--c30); }
+  .shot img { display: block; width: 100%; height: auto; }
+
+  .ranks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+  .rank { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--hair-strong); background: var(--c30); font-size: 14px; color: var(--muted); }
+  .rank b { font-weight: 500; color: var(--text); }
+  .rank .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hair-strong); }
+  .rank:first-child .dot, .rank:last-child .dot { background: var(--c10); }
+
+  .closing { border-top: 1px solid var(--hair); padding: 72px 0; }
+  .closing .wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .closing p { margin: 0; color: var(--muted); }
+
+  footer { border-top: 1px solid var(--hair); padding: 32px 0 48px; font-size: 13px; color: var(--faint); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  footer nav { display: flex; gap: 20px; margin-left: auto; }
+  footer a:hover { color: var(--text); }
+
+  @media (min-width: 900px) {
+    .hero { grid-template-columns: 1fr 1.05fr; align-items: center; }
+    .hero-copy { order: 1; }
+    .clip { order: 2; }
+  }
+  @media (max-width: 720px) {
+    .site-nav { display: none; }
+    .facts { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; gap: 28px; }
+    section { padding: 56px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="wordmark" href="/welcome">
+      <svg class="tick" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+        <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="7" cy="7" r="2.4" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      ZenDrift
+    </a>
+    <nav class="site-nav">
+      <a href="#world">The world</a>
+      <a href="#ranks">Ranks</a>
+      <a href="/help">Help</a>
+    </nav>
+    <a class="btn btn-primary" href="/">Play</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">
+          <svg class="tick" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="7" cy="7" r="2.4" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          Free · runs in the browser · nothing to install
+        </span>
+
+        <h1>A field camp, a fire, and a night that fights back</h1>
+
+        <p>ZenDrift is a 3D action game that opens in a tab. Walk out of the camp, hunt what moves, and come back before dark. The night hits harder, and the only way through it is the fire you left behind.</p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/">Play now</a>
+          <a class="btn btn-quiet" href="#world">See the world</a>
+        </div>
+      </div>
+
+      <figure class="clip">
+        <img src="/gameplay.gif" alt="A run in ZenDrift: the hero crosses open ground with a companion at his side" width="960" height="540" loading="eager" />
+        <figcaption>A real run, not a trailer</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <dl class="facts">
+      <div>
+        <dt>Cost</dt>
+        <dd>Free. The store takes gold you earn, not money.</dd>
+      </div>
+      <div>
+        <dt>Where it runs</dt>
+        <dd>Any modern browser. On a phone, hold it sideways.</dd>
+      </div>
+      <div>
+        <dt>Your progress</dt>
+        <dd>Kept as a guest. Add Telegram or Google to carry it to another device.</dd>
+      </div>
+    </dl>
+  </div>
+
+  <section id="world">
+    <div class="wrap">
+      <h2>One world, four houses, and a fire in the middle</h2>
+      <p class="lead">The camp is the only safe ground. Four houses stand around it, each with a door that opens and a room you can walk into. Everything past the clearing belongs to whatever lives out there.</p>
+
+      <div class="split">
+        <div class="shot">
+          <img src="/shot-run.png" alt="A run in progress, with the camp behind and open ground ahead" width="960" height="540" loading="lazy" />
+        </div>
+        <div>
+          <p class="lead">Daylight is for travelling. The sun crosses, the light changes, and the ground goes from open to close within a few paces.</p>
+          <p class="lead" style="margin-top:16px">When it gets dark, the enemies get stronger. You can fight through it, or stand at the fire for three seconds and sleep until morning.</p>
+          <div class="hero-actions">
+            <a class="btn btn-quiet" href="/help/night">How night works</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ranks">
+    <div class="wrap">
+      <h2>Five ranks, earned and never spent</h2>
+      <p class="lead">Points come from playing: a kill is ten, a chest twenty-five, a level forty. Nothing takes them away, so a bad run costs you time and not standing.</p>
+
+      <div class="ranks">
+        <span class="rank"><span class="dot"></span>Drifter · <b>0</b></span>
+        <span class="rank"><span class="dot"></span>Scout · <b>120</b></span>
+        <span class="rank"><span class="dot"></span>Wayfarer · <b>340</b></span>
+        <span class="rank"><span class="dot"></span>Ranger · <b>720</b></span>
+        <span class="rank"><span class="dot"></span>Warden · <b>1400</b></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="closing">
+    <div class="wrap">
+      <p>Nothing to download. The first run takes a few seconds to load.</p>
+      <a class="btn btn-primary" href="/">Play now</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Riftline Studios · built on ZenCore</span>
+    <nav>
+      <a href="/help">Help</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="https://discord.gg/5Gk6AjnQVw" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
