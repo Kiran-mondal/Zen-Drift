@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>ZenDrift</title>
+    <!-- Clarity: heatmaps and session replay. Nothing here identifies a player. -->
+    <script>
+      (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+        t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i + "?ref=bwt";
+        y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script", "zsiqwo91q6");
+    </script>
+
+    <meta
+      name="description"
+      content="ZenDrift is a browser action RPG: roam seven regions of an open world, fight monsters in real time, level up, loot chests and face the Ember Warden."
+    />
+    <meta name="theme-color" content="#0a0d14" />
+    <meta name="zendrift-build" content="dev" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <!-- Open Graph / link preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ZenDrift" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://zendrift.quarry.dpdns.org/" />
+    <meta property="og:title" content="ZenDrift — an open-world action RPG" />
+    <meta property="og:description" content="Roam seven regions, fight five kinds of monster in real time, level up, loot chests and face the Ember Warden. Runs in any browser and as a Telegram Mini App." />
+    <meta property="og:image" content="https://zendrift.quarry.dpdns.org/og-image.png" />
+    <meta property="og:image:secure_url" content="https://zendrift.quarry.dpdns.org/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ZenDrift — an open-world action RPG" />
+    <meta name="twitter:description" content="Seven regions, real-time swordplay, one boss. Free in the browser, and a Telegram Mini App." />
+    <meta name="twitter:image" content="https://zendrift.quarry.dpdns.org/og-image.png" />
+    <link rel="canonical" href="https://zendrift.quarry.dpdns.org/" />
+    <meta name="robots" content="index, follow" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "ZenDrift",
+        "url": "https://zendrift.quarry.dpdns.org/",
+        "image": "https://zendrift.quarry.dpdns.org/og-image.png",
+        "description": "An open-world action RPG: seven regions, real-time swordplay, five kinds of monster and a boss. Built with JavaScript, Python and Go.",
+        "genre": ["Action RPG", "Adventure"],
+        "gamePlatform": ["Web browser", "Telegram Mini App"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any (browser)",
+        "playMode": ["SinglePlayer", "CoOp"],
+        "softwareVersion": "3.0.0",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Kiran Mondal", "url": "https://github.com/Kiran-mondal" }
+      }
+    </script>
+
+    <link rel="stylesheet" href="/shared/style.css?v=3.0.0" />
+    <!-- Telegram Mini App SDK. Harmless when opened in a normal browser:
+         the game falls back to the web build. -->
+    <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Riftline Studios",
+      "url": "https://zendrift.quarry.dpdns.org/",
+      "logo": "https://zendrift.quarry.dpdns.org/og-image.png",
+      "sameAs": [
+        "https://github.com/Kiran-mondal/Zen-Drift"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is ZenDrift?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ZenDrift is a free open-world action RPG that runs in a browser and as a Telegram Mini App: seven regions on one map, real-time swordplay, five kinds of monster and one boss."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need an account to play?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. You can play without an account and your progress is kept in the browser. Inside Telegram your progress is saved to your account, and you can add Google or email as a second key to the same hero."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How many people can play together?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Two to four, in one world, with a room code. Alone, the game plays exactly the same."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nothing. The game is free to play in the browser and inside Telegram."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who makes ZenDrift?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Riftline Studios, on the ZenCore engine. The source is on GitHub under Apache 2.0."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+  <body>
+    <canvas id="stage" aria-label="ZenDrift game world"></canvas>
+
+    <!-- ------------------------------------------------------------- HUD -->
+    <div class="hud hidden" id="hud">
+      <div class="panel">
+        <div class="toprow">
+          <span class="level">Lv <b id="lvl">1</b></span>
+          <span class="region" id="region">Greenreach</span>
+          <span class="live" id="live" title="Realtime: connecting">live</span>
+          <span class="fps" id="fps" title="Frames per second"><svg class="fps-bars" viewBox="0 0 14 12" aria-hidden="true"><rect class="b1" x="0" y="7" width="3" height="5" rx="1"></rect><rect class="b2" x="5" y="4" width="3" height="8" rx="1"></rect><rect class="b3" x="10" y="1" width="3" height="11" rx="1"></rect></svg><b id="fpsNum">—</b></span>
+          <button class="bag-btn" id="btnBag" type="button" title="Bag (I)">Bag</button>
+          <button class="bag-btn" id="btnFullscreen" type="button" title="Fullscreen">Full</button>
+          <button class="bag-btn" id="btnRecall" type="button" title="Back to camp (R)">Camp</button>
+          <button class="bag-btn hidden" id="btnSleep" type="button" title="Sleep until dawn">Sleep</button>
+        </div>
+        <div class="bar hp"><i id="hpFill"></i><span id="hpText">100 / 100</span></div>
+        <div class="bar xp"><i id="xpFill"></i></div>
+        <div class="bar boss hidden" id="bossBar"><i id="bossFill"></i><span>Ember Warden</span></div>
+        <div class="stats">
+          <span>Gold <b id="gold">0</b></span>
+          <span>Heals <b id="potions">1</b></span>
+          <span>Slain <b id="kills">0</b></span>
+        </div>
+      </div>
+      <div class="coop-hud hidden" id="coopHud">
+        <span class="coop-room" id="coopRoom">Room ----</span>
+        <span class="coop-peers" id="coopPeers">alone</span>
+      </div>
+    </div>
+
+    <p class="hint hidden" id="hint"></p>
+
+    <div class="toasts" id="toasts"></div>
+
+    <!-- ---------------------------------------------------- touch controls -->
+    <div class="rotate-gate" id="rotateGate" role="alertdialog" aria-label="Rotate your phone">
+      <div class="rotate-card">
+        <div class="rotate-icon">⟳</div>
+        <h2>Turn your phone sideways</h2>
+        <p>ZenDrift plays in landscape. Rotate the phone and the game will be right here.</p>
+      </div>
+    </div>
+
+    <div class="touch hidden" id="touch">
+      <div class="stick" id="stick" data-control="stick"><i class="knob" id="knob"></i><span class="key">WASD</span></div>
+      <button class="rbtn attack" id="btnAttack" data-control="attack" type="button"><span class="label">Attack</span><span class="key">J</span></button>
+      <button class="rbtn open hidden" id="btnInteract" type="button"><span class="label">Open</span><span class="key">E</span></button>
+      <button class="rbtn dodge" id="btnDodge" data-control="dodge" type="button"><span class="label">Dodge</span><span class="key">Shift</span></button>
+      <button class="rbtn potion heal" id="btnHeal" data-control="heal" type="button"><span class="label">Heal</span><span class="key">Q</span></button>
+      <button class="rbtn skill" id="btnSkill1" data-control="skill1" type="button"><span class="label">Whirl</span><span class="key">1</span></button>
+      <button class="rbtn skill" id="btnSkill2" data-control="skill2" type="button"><span class="label">Nova</span><span class="key">2</span></button>
+      <button class="layout-btn" id="btnLayout" type="button">Move buttons</button>
+      <button class="layout-btn done hidden" id="btnLayoutDone" type="button">Done</button>
+      <button class="layout-btn reset hidden" id="btnLayoutReset" type="button">Reset</button>
+    </div>
+
+    <!-- Compatibility shim: an older cached script looks for these two
+         elements at load. They stay hidden and the current build never uses
+         them, so a client that is a release behind still runs instead of
+         dying on a null element and leaving every button dead. -->
+    <div id="legacyFields" hidden aria-hidden="true">
+      <input id="heroName" maxlength="16" tabindex="-1" autocomplete="off" />
+      <div id="genderPick">
+        <button type="button" class="seg-btn active" data-gender="m">Male</button>
+        <button type="button" class="seg-btn" data-gender="f">Female</button>
+      </div>
+    </div>
+
+    <div class="sleep-screen hidden" id="sleepScreen">
+      <div class="sleep-card">
+        <div class="sleep-moon" aria-hidden="true"></div>
+        <h2>Sleeping until dawn</h2>
+        <div class="sleep-bar"><i id="sleepBar"></i></div>
+        <p class="sleep-note" id="sleepNote">The fire burns down. The wilds go quiet.</p>
+      </div>
+    </div>
+
+    <div class="play-reminder hidden" id="playReminder">
+      <div class="reminder-card">
+        <h2>Two hours is a long sitting</h2>
+        <p>You have been playing for over two hours. Stretch your legs, drink some water — the wilds will wait.</p>
+        <button class="primary small" id="btnReminderClose" type="button">Back to the game</button>
+      </div>
+    </div>
+
+    <div class="beta-banner hidden" id="betaInvite" role="status">
+      <button class="beta-x" id="btnBetaNo" type="button" aria-label="Close">×</button>
+      <button class="beta-body" id="btnBetaYes" type="button">
+        <span class="beta-badge">BETA</span>
+        <span class="beta-text"><b>Try the beta build</b><span>New work first. The public game stays as it is.</span></span>
+        <span class="beta-go">Open →</span>
+      </button>
+    </div>
+
+    <div class="splash" id="splash">
+      <div class="splash-stage on" data-stage="1">
+        <div class="splash-name">Riftline Studios</div>
+      </div>
+      <div class="splash-stage" data-stage="2">
+        <div class="splash-name big">ZenDrift</div>
+      </div>
+      <div class="splash-stage" data-stage="3">
+        <div class="splash-name small">ZenCore</div>
+        <div class="splash-bar"><i id="splashBar"></i></div>
+        <div class="splash-note" id="splashNote">Loading…</div>
+        <button class="primary small hidden" id="btnSplashRetry" type="button">Refresh</button>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------- door -->
+    <section class="screen hidden" id="screenLogin">
+      <div class="card">
+        <button class="ghost small login-full" id="btnFullscreenLogin" type="button" title="Fullscreen">⛶ Fullscreen</button>
+        <h1>ZenDrift</h1>
+        <p class="tag">
+          Sign in so your hero, your gold and your progress follow you to any device.
+        </p>
+        <details class="about">
+          <summary>About ZenDrift</summary>
+          <p class="about-q">What is ZenDrift?</p>
+          <p class="about-a">ZenDrift is a free open-world action RPG that runs in a browser and as a Telegram Mini App: seven regions on one map, real-time swordplay, five kinds of monster and one boss.</p>
+          <p class="about-q">Do I need an account to play?</p>
+          <p class="about-a">No. You can play without an account and your progress is kept in the browser. Inside Telegram your progress is saved to your account, and you can add Google or email as a second key to the same hero.</p>
+          <p class="about-q">How many people can play together?</p>
+          <p class="about-a">Two to four, in one world, with a room code. Alone, the game plays exactly the same.</p>
+          <p class="about-q">What does it cost?</p>
+          <p class="about-a">Nothing. The game is free to play in the browser and inside Telegram.</p>
+          <p class="about-q">Who makes ZenDrift?</p>
+          <p class="about-a">Riftline Studios, on the ZenCore engine. The source is on GitHub under Apache 2.0.</p>
+        </details>
+        <label class="field">
+          <span>Email</span>
+          <input id="loginEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="at least 8 characters" />
+        </label>
+        <div class="row">
+          <button class="primary" id="btnSignIn" type="button">Sign in</button>
+          <button class="ghost" id="btnRegister" type="button">Create account</button>
+        </div>
+        <div class="door-or"><span>or</span></div>
+        <button class="ghost wide telegram-door hidden" id="btnTelegramLogin" type="button">
+          Continue with Telegram
+        </button>
+        <div class="telegram-widget" id="telegramWidget"></div>
+        <div class="google-door" id="googleDoor"></div>
+        <p class="status" id="loginStatus"></p>
+        <p class="tag"><a href="#" id="btnGuest">Play without an account</a></p>
+      </div>
+    </section>
+
+    <!-- One character per account: the name first, then the hero, then the
+         lobby. Two steps, so each screen asks one thing. -->
+    <section class="screen hidden" id="screenCreate">
+      <div class="card">
+        <div class="steps" aria-hidden="true"><i class="on" id="stepDot1"></i><i id="stepDot2"></i></div>
+        <div id="createStepName">
+          <h1>Your name</h1>
+          <p class="tag">
+            This is the name the Hall of Legends will show. It can change once a month.
+          </p>
+          <label class="field">
+            <span>Player name</span>
+            <input id="createName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Wanderer" />
+          </label>
+          <div class="row">
+            <button class="primary" id="btnNameNext" type="button">Next</button>
+          </div>
+        </div>
+        <div id="createStepHero" class="hidden">
+          <h1>Your hero</h1>
+          <p class="tag">
+            The hero is chosen once and cannot be changed later. Pick who walks the wilds.
+          </p>
+          <div class="field">
+            <span>Hero</span>
+            <div class="seg" id="createGender">
+              <button type="button" class="seg-btn active" data-gender="m">Male</button>
+              <button type="button" class="seg-btn" data-gender="f">Female</button>
+            </div>
+          </div>
+          <div class="row">
+            <button class="ghost" id="btnHeroBack" type="button">Back</button>
+            <button class="primary" id="btnCreate" type="button">Enter the lobby</button>
+          </div>
+        </div>
+        <p class="status" id="createStatus"></p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------ lobby -->
+    <section class="screen" id="screenTitle">
+      <div class="lobby">
+        <div class="lobby-street"></div>
+        <canvas class="lobby-weather" id="lobbyWeather"></canvas>
+        <div class="lobby-lamp left"></div>
+        <div class="lobby-lamp right"></div>
+
+        <!-- account has its own place, top left -->
+        <header class="lobby-top">
+          <div class="hero-card" id="lobbyAccount" role="button" tabindex="0" title="Your account">
+            <div class="hero-avatar" id="lobbyAvatar">?</div>
+            <div class="hero-meta">
+              <b id="lobbyName">Wanderer</b>
+              <span id="lobbyDetail">level 1 · 0 gold</span>
+            </div>
+            <button class="ghost small" id="btnRename" type="button">Rename</button>
+          </div>
+          <div class="lobby-purse">
+            <div class="purse-chip" id="purseGold">🪙 0</div>
+            <div class="purse-chip" id="purseLevel">LV 1</div>
+            <button class="ghost small" id="btnFullscreenLobby" type="button" title="Fullscreen">⛶</button>
+          </div>
+        </header>
+
+        <!-- left tab rail -->
+        <nav class="lobby-rail" aria-label="Lobby sections">
+          <button type="button" class="rail-btn" data-lobby-tab="events">
+            <span class="rail-icon">✦</span>
+            <span class="rail-label">Events</span>
+            <small class="rail-sub" id="railEventDays">—</small>
+          </button>
+          <button type="button" class="rail-btn" data-lobby-tab="store">
+            <span class="rail-icon">◈</span>
+            <span class="rail-label">Store</span>
+            <small class="rail-sub">gear</small>
+          </button>
+          <button type="button" class="rail-btn" data-lobby-tab="missions">
+            <span class="rail-icon">◎</span>
+            <span class="rail-label">Missions</span>
+            <small class="rail-sub" id="railMissionCount">jobs</small>
+          </button>
+          <button type="button" class="rail-btn" data-lobby-tab="bag">
+            <span class="rail-icon">▤</span>
+            <span class="rail-label">Bag</span>
+            <small class="rail-sub">loadout</small>
+          </button>
+          <button type="button" class="rail-btn" data-lobby-tab="coop">
+            <span class="rail-icon">⧉</span>
+            <span class="rail-label">Co-op</span>
+            <small class="rail-sub" id="railCoop">solo</small>
+          </button>
+        </nav>
+
+        <!-- centre: the hero on the street. News arrives in the pop-up area,
+             not in a permanent strip along the top. -->
+        <div class="lobby-centre">
+          <div class="lobby-stage">
+            <canvas id="lobbyFigure" width="430" height="310"></canvas>
+          </div>
+          <p class="lobby-tagline" id="lobbyTagline">Wander the seven regions.</p>
+        </div>
+
+        <!-- right: what the hero is wearing -->
+        <aside class="gear-rail" id="gearRail" aria-label="Equipped gear">
+          <h2>Loadout</h2>
+          <button type="button" class="gear-slot" data-gear="weapon" title="Change the hand weapon">
+            <span class="gear-icon" id="gearIconWeapon">—</span>
+            <span class="gear-text"><small>Hand weapon</small><b id="gearNameWeapon">Rusty Blade</b></span>
+          </button>
+          <button type="button" class="gear-slot" data-gear="bag" title="Change the bag weapon">
+            <span class="gear-icon" id="gearIconBag">—</span>
+            <span class="gear-text"><small>Bag weapon</small><b id="gearNameBag">Belt Dirk</b></span>
+          </button>
+          <button type="button" class="gear-slot" data-gear="shirt" title="Change the shirt">
+            <span class="gear-icon" id="gearIconShirt">—</span>
+            <span class="gear-text"><small>Shirt</small><b id="gearNameShirt">Rag Shirt</b></span>
+          </button>
+          <button type="button" class="gear-slot" data-gear="pants" title="Change the pants">
+            <span class="gear-icon" id="gearIconPants">—</span>
+            <span class="gear-text"><small>Pants</small><b id="gearNamePants">Rag Trousers</b></span>
+          </button>
+          <button type="button" class="gear-slot" data-gear="pet" title="Change the companion">
+            <span class="gear-icon" id="gearIconPet">—</span>
+            <span class="gear-text"><small>Pet</small><b id="gearNamePet">Ember Fox</b></span>
+          </button>
+        </aside>
+
+        <!-- bottom right: START -->
+        <div class="lobby-actions">
+          <button class="coop-chip" id="btnCoopQuick" type="button">Play with friends</button>
+          <button class="start" id="btnNew" type="button">START</button>
+        </div>
+
+        <div class="lobby-event hidden" id="lobbyEventSlot"></div>
+
+        <div class="lobby-modal hidden" id="lobbyModal">
+          <div class="modal-card">
+            <div class="modal-head">
+              <button type="button" class="modal-x" id="btnModalClose" aria-label="Close">×</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+          </div>
+        </div>
+
+        <div class="rename-row hidden" id="renameRow">
+          <input id="renameName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="New name (once a month)" />
+          <button class="primary small" id="btnRenameSave" type="button">Save</button>
+        </div>
+        <p class="status lobby-status" id="renameStatus"></p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------ pause -->
+    <section class="screen hidden" id="screenBag">
+      <div class="card">
+        <h2>Bag</h2>
+        <p class="tag">A weapon in the hand, a weapon in the bag, a shirt and pants. One of each.</p>
+        <h3 class="bag-title">Hand weapons</h3>
+        <ul class="bag-list" id="bagWeapons"></ul>
+        <h3 class="bag-title">Bag weapons</h3>
+        <ul class="bag-list" id="bagBagWeapons"></ul>
+        <h3 class="bag-title">Shirts</h3>
+        <ul class="bag-list" id="bagShirts"></ul>
+        <h3 class="bag-title">Pants</h3>
+        <ul class="bag-list" id="bagOutfits"></ul>
+        <h3 class="bag-title">Store</h3>
+        <ul class="bag-list" id="bagStore"></ul>
+        <h3 class="bag-title">Missions</h3>
+        <ul class="bag-list" id="bagMissions"></ul>
+        <div class="row">
+          <button class="primary" id="btnBagClose" type="button">Back to the run</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen hidden" id="screenPause">
+      <div class="card small">
+        <h2 class="kicker">Paused</h2>
+        <div class="saveinfo" id="saveInfo"></div>
+        <div class="row">
+          <button class="primary" id="btnResume" type="button">Resume</button>
+          <button class="ghost" id="btnSave" type="button">Save</button>
+        </div>
+        <button class="ghost wide" id="btnQuit" type="button">Abandon run (back to title)</button>
+        <p class="note">Your progress saves automatically every 15 seconds.</p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------ death -->
+    <section class="screen hidden" id="screenDeath">
+      <div class="card small">
+        <h2 class="kicker dead">You fell</h2>
+        <p class="tag" id="deathText">The wilds keep a quarter of your gold.</p>
+        <button class="ghost" id="btnShareDeath" type="button">Share this run</button>
+        <button class="primary" id="btnRevive" type="button">Back to the lobby</button>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------- victory -->
+    <section class="screen hidden" id="screenVictory">
+      <div class="card">
+        <h2 class="kicker win">The Warden falls</h2>
+        <p class="tag">The wilds are quiet again. Your name goes into the Hall of Legends.</p>
+        <div class="summary" id="summary"></div>
+        <p class="status" id="victoryStatus"></p>
+        <div class="row">
+          <button class="ghost" id="btnShareWin" type="button">Share this run</button>
+          <button class="primary" id="btnAgain" type="button">Wander again</button>
+          <button class="ghost" id="btnTitle" type="button">Title screen</button>
+        </div>
+        <section class="board" id="newsBoard">
+          <h2>What's new</h2>
+          <ul class="news" id="newsList">
+            <li><b>Whirl</b> and <b>Nova</b> — two abilities on keys 1 and 2.</li>
+            <li><b>Companions</b> — the fox darts, the pup holds the line.</li>
+            <li><b>Three heals</b> — one button, bandage to elixir.</li>
+          </ul>
+        </section>
+        <section class="board">
+          <h2>Hall of Legends</h2>
+          <ol id="legends2"><li class="empty">Be the first</li></ol>
+        </section>
+      </div>
+    </section>
+
+    <a class="beta-chip hidden" id="betaChip" href="?beta=0">BETA</a>
+
+    <footer class="stamp">
+      <span class="stamp-long">ZenDrift <span id="build">v3.0.0</span> · <span id="engineName">ZenCore</span> ·
+      by <span id="studioName">Riftline Studios</span> ·</span>
+      build <span id="buildId">dev</span> ·
+      <a class="beta-door" id="betaDoor" href="?beta=1">beta version</a> ·
+      <a class="beta-door" id="discordDoor" href="https://discord.gg/5Gk6AjnQVw" target="_blank" rel="noopener">Discord</a> ·
+      <a class="beta-door" id="reportDoor" href="#">report a problem</a>
+    </footer>
+
+    <script type="module" src="/main.js?v=3.0.0"></script>
+  
+  <!-- A player who has hit something can say so without leaving the game, and it
+       reaches the owner rather than a log file. -->
+  <div class="report-veil" id="reportVeil" hidden>
+    <div class="report-panel" id="reportPanel" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <h2 id="reportTitle">What went wrong?</h2>
+      <p class="report-note">This goes straight to the owner.</p>
+      <label for="reportKind">Kind</label>
+      <select id="reportKind">
+        <option value="bug">Something is broken</option>
+        <option value="stuck">I am stuck</option>
+        <option value="lost">I lost progress</option>
+        <option value="other">Something else</option>
+      </select>
+      <label for="reportText">What happened?</label>
+      <textarea id="reportText" maxlength="1200" rows="4" placeholder="What you did, what you expected, what happened instead."></textarea>
+      <label for="reportContact">How to reach you (optional)</label>
+      <input id="reportContact" maxlength="120" placeholder="Telegram or email" />
+      <div class="report-actions">
+        <button type="button" id="reportCancel">Close</button>
+        <button type="button" id="reportSend">Send</button>
+      </div>
+      <p class="report-status" id="reportStatus" role="status"></p>
+    </div>
+  </div>
+</body>
+</html>

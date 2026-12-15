@@ -625,6 +625,7 @@ def create_app(
             }
         )
 
+    @app.get("/play")
     @app.get("/welcome")
     @app.get("/privacy")
     @app.get("/terms")
