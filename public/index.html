@@ -13,171 +13,14 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://zendrift.quarry.dpdns.org/" />
 <meta property="og:title" content="ZenDrift — a 3D action game that runs in your browser" />
-<meta property="og:description" content="Free, no download, plays on a phone in landscape. A field camp, a fire, and a night that fights back." />
+<meta property="og:description" content="ZenDrift is a free 3D action game in the browser. No download. A field camp, a fire, and a night that fights back." />
 <meta property="og:image" content="https://zendrift.quarry.dpdns.org/og-image.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<style>
-  /* 60-30-10: the ground, what sits on it, and the one warm thing.
-     The world is a field camp at dusk, so the accent is firelight, not a gradient. */
-  :root {
-    --c60: #0a0d11;
-    --c30: #141a21;
-    --c10: #e0a253;
-    --text: #e9eef5;
-    --muted: #97a3b2;
-    --faint: #6b7787;
-    --hair: rgba(233, 238, 245, 0.08);
-    --hair-strong: rgba(233, 238, 245, 0.14);
-    --radius: 10px;
-  }
-  * { box-sizing: border-box; }
-  html { color-scheme: dark; }
-  body {
-    margin: 0;
-    background: var(--c60);
-    color: var(--text);
-    font: 400 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: inherit; text-decoration: none; }
-  .wrap { width: min(1120px, 100% - 48px); margin: 0 auto; }
-
-  .site-head {
-    position: sticky; top: 0; z-index: 20;
-    background: rgba(10, 13, 17, 0.88);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--hair);
-  }
-  .site-head .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
-  .wordmark { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
-  .logo { width: 20px; height: 20px; flex: none; border-radius: 5px; }
-  .eyebrow .logo { width: 16px; height: 16px; border-radius: 4px; }
-  .site-nav { display: flex; gap: 24px; margin-left: auto; font-size: 14px; color: var(--muted); }
-  .site-nav a:hover { color: var(--text); }
-
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    height: 40px; padding: 0 18px; border-radius: var(--radius);
-    font-size: 14px; font-weight: 500; border: 1px solid transparent; cursor: pointer;
-  }
-  .btn-primary { background: #f2f5f9; color: #0a0d11; }
-  .btn-primary:hover { background: #ffffff; }
-  .btn-quiet { border-color: var(--hair-strong); color: var(--text); background: transparent; }
-  .btn-quiet:hover { background: var(--c30); }
-
-  .hero { padding: 80px 0 64px; display: grid; grid-template-columns: 1fr; gap: 48px; }
-  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-  h1 { margin: 20px 0 0; font-size: clamp(32px, 5vw, 52px); line-height: 1.1; font-weight: 500; letter-spacing: -0.02em; max-width: 20ch; }
-  .hero p { margin: 20px 0 0; max-width: 52ch; color: var(--muted); font-size: 17px; }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-
-  .clip { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--hair-strong); background: var(--c30); margin: 0; }
-  .clip img { display: block; width: 100%; height: auto; }
-  .clip figcaption {
-    position: absolute; left: 12px; bottom: 12px;
-    padding: 6px 10px; border-radius: 999px;
-    background: rgba(10, 13, 17, 0.72); border: 1px solid var(--hair);
-    font-size: 12px; color: var(--muted);
-  }
-
-  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--hair); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
-  .facts div { background: var(--c60); padding: 24px; }
-  .facts dt { font-size: 13px; color: var(--faint); margin: 0 0 6px; }
-  .facts dd { margin: 0; font-size: 15px; color: var(--text); }
-
-  section { padding: 72px 0; }
-  h2 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
-  .lead { margin: 0; max-width: 56ch; color: var(--muted); }
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; margin-top: 32px; }
-  .shot { border-radius: 12px; overflow: hidden; border: 1px solid var(--hair-strong); background: var(--c30); }
-  .shot img { display: block; width: 100%; height: auto; }
-
-  .ranks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
-  .rank { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--hair-strong); background: var(--c30); font-size: 14px; color: var(--muted); }
-  .rank b { font-weight: 500; color: var(--text); }
-  .rank .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hair-strong); }
-  .rank:first-child .dot, .rank:last-child .dot { background: var(--c10); }
-
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    margin-top: 28px;
-    background: var(--hair);
-    border: 1px solid var(--hair);
-    border-radius: 12px;
-    overflow: hidden;
-  }
-
-  .cell {
-    background: var(--c60);
-    padding: 24px;
-  }
-
-  .cell h3 {
-    margin: 0 0 8px;
-    font-size: 15px;
-    font-weight: 500;
-  }
-
-  .cell p {
-    margin: 0;
-    font-size: 14px;
-    color: var(--muted);
-    line-height: 1.55;
-  }
-
-  .facts-card {
-    border: 1px solid var(--hair);
-    border-radius: 12px;
-    background: var(--c30);
-    padding: 8px 20px;
-  }
-
-  .facts-card dl { margin: 0; }
-
-  .facts-card dl > div {
-    display: flex;
-    gap: 16px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--hair);
-    font-size: 14px;
-  }
-
-  .facts-card dl > div:last-child { border-bottom: 0; }
-
-  .facts-card dt { flex: 0 0 88px; color: var(--faint); margin: 0; }
-  .facts-card dd { margin: 0; color: var(--text); }
-  .facts-card a { color: var(--c10); }
-
-  .closing { border-top: 1px solid var(--hair); padding: 72px 0; }
-  .closing .wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-  .closing p { margin: 0; color: var(--muted); }
-
-  footer { border-top: 1px solid var(--hair); padding: 32px 0 48px; font-size: 13px; color: var(--faint); }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
-  footer nav { display: flex; gap: 20px; margin-left: auto; }
-  footer a:hover { color: var(--text); }
-
-  @media (min-width: 900px) {
-    .hero { grid-template-columns: 1fr 1.05fr; align-items: center; }
-    .hero-copy { order: 1; }
-    .clip { order: 2; }
-  }
-  @media (max-width: 720px) {
-    .site-nav { display: none; }
-    .facts { grid-template-columns: 1fr; }
-    .split { grid-template-columns: 1fr; gap: 28px; }
-    .grid { grid-template-columns: 1fr; }
-    section { padding: 56px 0; }
-  }
-</style>
+<link rel="stylesheet" href="/shared/site.css" />
 </head>
 <body>
-
 <header class="site-head">
   <div class="wrap">
     <a class="wordmark" href="/">
@@ -185,10 +28,10 @@
       ZenDrift
     </a>
     <nav class="site-nav">
-      <a href="#world">The world</a>
-      <a href="#inside">Inside</a>
-      <a href="#ranks">Ranks</a>
-      <a href="#studio">Studio</a>
+      <a href="/world">The world</a>
+      <a href="/inside">Inside</a>
+      <a href="/ranks">Ranks</a>
+      <a href="/studio">Studio</a>
       <a href="/help">Help</a>
     </nav>
     <a class="btn btn-primary" href="/play" target="_blank" rel="noopener">Play</a>
@@ -200,7 +43,7 @@
     <div class="hero">
       <div class="hero-copy">
         <span class="eyebrow">
-          <img class="logo" src="/logo.svg" alt="" width="20" height="20" />
+          <img class="logo" src="/logo.svg" alt="" width="16" height="16" />
           Free · runs in the browser · nothing to install
         </span>
 
@@ -210,7 +53,7 @@
 
         <div class="hero-actions">
           <a class="btn btn-primary" href="/play" target="_blank" rel="noopener">Play now</a>
-          <a class="btn btn-quiet" href="#world">See the world</a>
+          <a class="btn btn-quiet" href="/world">See the world</a>
         </div>
       </div>
 
@@ -238,98 +81,22 @@
     </dl>
   </div>
 
-  <section id="world">
+  <section>
     <div class="wrap">
-      <h2>One world, four houses, and a fire in the middle</h2>
-      <p class="lead">The camp is the only safe ground. Four houses stand around it, each with a door that opens and a room you can walk into. Everything past the clearing belongs to whatever lives out there.</p>
-
-      <div class="split">
-        <div class="shot">
-          <img src="/shot-run.png" alt="A run in progress, with the camp behind and open ground ahead" width="960" height="540" loading="lazy" />
-        </div>
-        <div>
-          <p class="lead">Daylight is for travelling. The sun crosses, the light changes, and the ground goes from open to close within a few paces.</p>
-          <p class="lead" style="margin-top:16px">When it gets dark, the enemies get stronger. You can fight through it, or stand at the fire for three seconds and sleep until morning.</p>
-          <div class="hero-actions">
-            <a class="btn btn-quiet" href="/help/night">How night works</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="ranks">
-    <div class="wrap">
-      <h2>Five ranks, earned and never spent</h2>
-      <p class="lead">Points come from playing: a kill is ten, a chest twenty-five, a level forty. Nothing takes them away, so a bad run costs you time and not standing.</p>
-
-      <div class="ranks">
-        <span class="rank"><span class="dot"></span>Drifter · <b>0</b></span>
-        <span class="rank"><span class="dot"></span>Scout · <b>120</b></span>
-        <span class="rank"><span class="dot"></span>Wayfarer · <b>340</b></span>
-        <span class="rank"><span class="dot"></span>Ranger · <b>720</b></span>
-        <span class="rank"><span class="dot"></span>Warden · <b>1400</b></span>
-      </div>
-    </div>
-  </section>
-
-
-  <section id="inside">
-    <div class="wrap">
-      <h2>What is in it</h2>
-      <p class="lead">Everything below is in the build you can play today, not a roadmap.</p>
-
+      <h2>Three pages, if you want the short version</h2>
       <div class="grid">
-        <article class="cell">
-          <h3>The camp</h3>
-          <p>A tent, a fire that burns, two chairs and a table. Stand at the fire and sleep until morning.</p>
-        </article>
-        <article class="cell">
-          <h3>Four houses</h3>
-          <p>Each one has a door that opens onto a road and a room inside you can walk into.</p>
-        </article>
-        <article class="cell">
-          <h3>Day and night</h3>
-          <p>The sun crosses and the moon follows it. After dark the enemies hit harder.</p>
-        </article>
-        <article class="cell">
-          <h3>A companion</h3>
-          <p>A pet that follows you into a run, bites what you are fighting, and gets back up when it falls.</p>
-        </article>
-        <article class="cell">
-          <h3>Chests and jobs</h3>
-          <p>Chests hold gold and gear. Jobs pay once, then a new one takes their place.</p>
-        </article>
-        <article class="cell">
-          <h3>Bag and store</h3>
-          <p>Weapons, clothes and pets each have their own place. What you equip is what you wear.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section id="studio">
-    <div class="wrap">
-      <h2>Who makes it</h2>
-      <p class="lead">ZenDrift is built by Riftline Studios, a one-person studio, on an engine written for it. Both belong to the same person and the code is open.</p>
-
-      <div class="split">
-        <div class="facts-card">
-          <dl>
-            <div><dt>Studio</dt><dd>Riftline Studios</dd></div>
-            <div><dt>Engine</dt><dd>ZenCore, written for this game</dd></div>
-            <div><dt>Made by</dt><dd>Kiran Mondal</dd></div>
-            <div><dt>Contact</dt><dd><a href="mailto:kiranmondal5516@gmail.com">kiranmondal5516@gmail.com</a></dd></div>
-            <div><dt>Licence</dt><dd>Apache 2.0, source open on GitHub</dd></div>
-          </dl>
-        </div>
-        <div>
-          <p class="lead">The game and the engine share one repository. The models, the world, the lighting and the interface are all made for this project rather than bought and dropped in.</p>
-          <p class="lead" style="margin-top:16px">Anyone may read the code, run it and build on it. Changes to the project itself go through a pull request.</p>
-          <div class="hero-actions">
-            <a class="btn btn-quiet" href="https://github.com/Kiran-mondal/Zen-Drift" target="_blank" rel="noopener">Source on GitHub</a>
-          </div>
-        </div>
+        <a class="cell link-cell" href="/world">
+          <h3>The world</h3>
+          <p>A camp, four houses, and a night that changes what is out there.</p>
+        </a>
+        <a class="cell link-cell" href="/inside">
+          <h3>Inside the game</h3>
+          <p>What is in the build today: the camp, the ranks, chests, the bag and the store.</p>
+        </a>
+        <a class="cell link-cell" href="/studio">
+          <h3>The studio</h3>
+          <p>Who makes it, what engine it runs on, and how to reach them.</p>
+        </a>
       </div>
     </div>
   </section>
@@ -341,7 +108,6 @@
     </div>
   </div>
 </main>
-
 <footer>
   <div class="wrap">
     <span>Riftline Studios · built on ZenCore · <a href="mailto:kiranmondal5516@gmail.com">kiranmondal5516@gmail.com</a></span>
@@ -353,6 +119,5 @@
     </nav>
   </div>
 </footer>
-
 </body>
 </html>

@@ -627,6 +627,10 @@ def create_app(
 
     @app.get("/play")
     @app.get("/welcome")
+    @app.get("/world")
+    @app.get("/inside")
+    @app.get("/ranks")
+    @app.get("/studio")
     @app.get("/privacy")
     @app.get("/terms")
     def legal_page(request: Request) -> Any:
