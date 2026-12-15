@@ -998,13 +998,29 @@ function goFullscreenOnRotate() {
   const touch = matchMedia('(pointer: coarse)').matches;
   if (!touch) return;
   const landscape = matchMedia('(orientation: landscape)');
+  const lockLandscape = () => {
+    // Android Chrome can hold the phone in landscape; Safari cannot, and says so by
+    // rejecting. Neither answer is an error worth showing anyone.
+    try {
+      const orientation = screen.orientation || screen.mozOrientation || screen.msOrientation;
+      const done = orientation?.lock?.('landscape');
+      if (done && typeof done.catch === 'function') done.catch(() => {});
+    } catch { /* a browser that will not, simply will not */ }
+  };
+
   const ask = () => {
-    if (!landscape.matches || document.fullscreenElement) return;
+    if (!landscape.matches) return;
+    lockLandscape();
+    if (document.fullscreenElement) return;
     const el = document.documentElement;
     const request = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
     try {
       const done = request?.call(el);
-      if (done && typeof done.catch === 'function') done.catch(() => {});
+      if (done && typeof done.then === 'function') {
+        done.then(lockLandscape).catch(() => {});
+      } else {
+        lockLandscape();
+      }
     } catch { /* a browser that will not, simply will not */ }
   };
   landscape.addEventListener('change', ask);
