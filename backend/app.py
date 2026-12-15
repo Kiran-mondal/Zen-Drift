@@ -160,6 +160,35 @@ def _build_id() -> str:
 
 BUILD_ID = _build_id()
 
+
+def stamp_shell(html: str) -> str:
+    """Put this deploy's id into every HTML page we hand out.
+
+    The shell is never cached, so the id it carries is always the running
+    deploy: `?v=` on its assets, the `zendrift-build` meta the client reads
+    before any fetch, and the footer line a reader without JavaScript sees.
+    Serving the raw file (the old behaviour for /play and the other pages) left
+    `dev` in all three places, so the page could not say which build it was.
+    """
+    if not BUILD_ID:
+        return html
+    html = re.sub(r"\?v=[0-9A-Za-z._-]+", f"?v={BUILD_ID}", html)
+    html = re.sub(
+        r'(<meta name="zendrift-build" content=")[^"]*(")',
+        rf"\g<1>{BUILD_ID}\g<2>",
+        html,
+    )
+    html = re.sub(r'(<span id="buildId">)[^<]*(</span>)', rf"\g<1>{BUILD_ID}\g<2>", html)
+    return html
+
+
+SHELL_HEADERS = {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache, no-store, must-revalidate",
+    "cdn-cache-control": "no-store",
+    "vercel-cdn-cache-control": "no-store",
+}
+
 STARTED_AT = time.time()
 
 
@@ -633,15 +662,26 @@ def create_app(
     @app.get("/studio")
     @app.get("/privacy")
     @app.get("/terms")
+    @app.get("/help")
+    @app.get("/help/night")
+    @app.get("/help/play-on-a-phone")
     def legal_page(request: Request) -> Any:
-        """The welcome page and the two pages Google asks for before a consent screen."""
+        """A real page for every link the site actually shows.
+
+        The HTML is stamped with the build id (assets, meta and footer) and sent
+        no-store, so a browser never keeps an old shell whose JavaScript has
+        already been replaced.
+        """
         name = request.url.path.strip("/")
         for base in (static_dir, Path(__file__).resolve().parent.parent / "public"):
             if not base:                     # no static dir configured: skip it
                 continue
             candidate = Path(base) / f"{name}.html"
             if candidate.is_file():
-                return HTMLResponse(candidate.read_text(encoding="utf-8"))
+                return HTMLResponse(
+                    stamp_shell(candidate.read_text(encoding="utf-8")),
+                    headers=dict(SHELL_HEADERS),
+                )
         return json_error(404, "Not found")
 
     @app.get("/api/asset-probe")
@@ -1656,29 +1696,32 @@ class GameStatic(StaticFiles):
                 html = index.read_text(encoding="utf-8")
             except OSError:
                 raise StarletteHTTPException(status_code=404) from None
-            if BUILD_ID:
-                html = re.sub(r"\?v=[0-9A-Za-z._-]+", f"?v={BUILD_ID}", html)
-                html = re.sub(
-                    r'(<meta name="zendrift-build" content=")[^"]*(")',
-                    rf"\g<1>{BUILD_ID}\g<2>",
-                    html,
-                )
-                # The footer names the same id, so a reader without JavaScript
-                # (and the raw HTML) still says which deploy this is.
-                html = re.sub(
-                    r'(<span id="buildId">)[^<]*(</span>)',
-                    rf"\g<1>{BUILD_ID}\g<2>",
-                    html,
-                )
-            response = HTMLResponse(html, headers={"content-type": "text/html; charset=utf-8"})
+            response = HTMLResponse(stamp_shell(html), headers=dict(SHELL_HEADERS))
         else:
+            # StaticFiles answers a missing path with 404.html when it exists
+            # (html=True). When there is no 404.html to hand out it raises, and
+            # the page still says 404 instead of pretending to be the welcome
+            # page: the site is six real pages now, not a shell that swallows
+            # every path.
             try:
                 response = await super().get_response(path, scope)
             except StarletteHTTPException as exc:
-                # A deep link with no file extension boots the game instead of 404.
-                if exc.status_code == 404 and "." not in path.rsplit("/", 1)[-1]:
-                    return await self.get_response("index.html", scope)
-                raise
+                if exc.status_code != 404:
+                    raise
+                page = Path(self.directory) / "404.html"
+                body = (
+                    stamp_shell(page.read_text(encoding="utf-8"))
+                    if page.is_file()
+                    else "<!doctype html><title>Not found</title><h1>Not found</h1>"
+                )
+                response = HTMLResponse(body, status_code=404, headers=dict(SHELL_HEADERS))
+
+        if response.status_code == 404:
+            # A page that is not here must not be kept for a week by a browser.
+            response.headers["cache-control"] = "no-store"
+            response.headers["cdn-cache-control"] = "no-store"
+            response.headers["x-content-type-options"] = "nosniff"
+            return response
 
         if shell:
             response.headers["cache-control"] = "no-cache, no-store, must-revalidate"

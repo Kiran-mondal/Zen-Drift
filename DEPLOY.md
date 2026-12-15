@@ -97,11 +97,10 @@ A free Render service sleeps after 15 minutes of quiet. Add the **`/livez`** URL
 (for example `https://zendrift-gateway.onrender.com/livez`) as a repository
 secret named **`WS_HEALTH_URL`** (Settings → Secrets and variables → Actions) and
 `.github/workflows/keepalive.yml` pings it every ten minutes. Until that secret
-exists the workflow does nothing and says so.
-
-The ping counts *any* HTTP answer as awake — a 503 from `/healthz` on a gateway
-with no database still proves the process is up — and fails only when nothing
-answers at all.
+exists the workflow does nothing and says so. The full story — what GitHub's
+scheduler really delivers, and the external pinger that covers the rest — is in
+[Keeping the free gateway awake](#keeping-the-free-gateway-awake) at the end of
+this file.
 
 ## Everything on one server
 
@@ -194,3 +193,17 @@ depend on GitHub's scheduler. Keep the workflow as well; it costs nothing.
 
 Only when you want zero cold starts is a paid plan needed (Render Starter). Docker
 makes no difference to the sleep policy either way.
+
+## The three harnesses, and what each one proves
+
+| Command | What it drives | Needs |
+|---|---|---|
+| `npm run smoke` | the real page in a headless Chromium at 1100x720 **and** 390x844: sign up, lobby, run, move, fight, Whirl, Nova, heal, both companions, bag, equip, desert, cave, save and reload, account panel | the backend, a database, a Chromium |
+| `npm run verify-api` | every endpoint, then the guards: `/api/diag` verification on, a `tg:` save without initData is 401 and with another id 403, an `acc:` save without its session is 401 and with another session 403, CSP `frame-ancestors`, body caps, rate limits | the backend, a database, `TELEGRAM_BOT_TOKEN` set to any well-formed token |
+| `npm run coop` | two browsers in one room: create, join by code, the same world seed, one hero's movement on the other's screen, a closed tab leaving cleanly | the backend, the gateway, `WS_PUBLIC_URL` pointing at it |
+
+`verify-api` signs its own `initData` with the token it was given, so it works
+without a real bot: it is checking the signature path, not Telegram.
+
+Run all three before calling a deploy good. The smoke test names the build id it
+loaded, so a stale shell shows up as a build mismatch rather than a mystery.

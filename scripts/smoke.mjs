@@ -55,7 +55,9 @@ async function open(browser, viewport) {
   });
   page.on('pageerror', (e) => errors.push(String(e)));
   page.errors = errors;
-  await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  // The game lives at /play; "/" is the marketing page since the six-page
+  // split, and it has no #screenLogin to wait for.
+  await page.goto(`${BASE}/play`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   return page;
 }
 

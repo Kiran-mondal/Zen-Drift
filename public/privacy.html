@@ -21,7 +21,7 @@
 <body>
 <main>
   <h1>Privacy</h1>
-  <p class="tag">ZenDrift · Riftline Studios · last updated 6 December 2026</p>
+  <p class="tag">ZenDrift · Riftline Studios · last updated 15 December 2026</p>
 
   <p>ZenDrift is a game, not a data business. This page says, in plain words, what is
   kept and why.</p>
@@ -35,8 +35,23 @@
 
   <h2>What is not stored</h2>
   <ul>
-    <li>No advertising identifiers, no trackers from other companies, no selling of anything to anyone.</li>
+    <li>No advertising identifiers, no profiles sold to anyone, no ad targeting.</li>
     <li>No passwords in readable form: only a slow hash of the password is kept.</li>
+    <li>No IP address is written down. The rate limiter holds one in memory for a minute, then forgets it.</li>
+  </ul>
+
+  <h2>How the game is measured</h2>
+  <p>Two things count usage, and neither one identifies you:</p>
+  <ul>
+    <li><b>Our own counts.</b> The game sends small totals — how many times a feature was used, how long
+the sitting lasted, how long the first frame took, whether a load failed, and a coarse device class
+(phone, tablet, laptop, desktop). They land in one row per day and metric. There is no per-player
+row and no identifier attached, so the totals cannot be traced back to a person.</li>
+    <li><b>Microsoft Clarity.</b> The game page loads Clarity, Microsoft's session-analytics tool. It records
+clicks, scrolls, taps and a replay of the session, and sets its own cookies, so we can see where a
+button is hard to hit or a page fails. It is used for fixing the game, not for advertising, and it is
+not shared for ad targeting. Microsoft's own privacy terms apply to what it collects. If you would
+rather not be recorded, a tracker blocker on this site stops it and the game still plays.</li>
   </ul>
 
   <h2>Where it is kept</h2>

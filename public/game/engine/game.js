@@ -600,9 +600,30 @@ function updatePet(state, dt) {
   const dist = Math.hypot(dx, dy);
   const speed = def.speed * dt;
 
+  const fromX = pet.x;
+  const fromY = pet.y;
+
   if (dist > 6) {
     moveCircle(state.world, pet, (dx / dist) * Math.min(speed, dist), (dy / dist) * Math.min(speed, dist));
     pet.facing = { x: dx / (dist || 1), y: dy / (dist || 1) };
+  }
+
+  // A companion walled off by a rock can never reach the hero again, and the
+  // rest of the run happens without it. Instead of losing it quietly: if it
+  // means to move but has not moved, and it is not already at the hero's side,
+  // it catches up the way the game already brings it back after a fall.
+  const moved = Math.hypot(pet.x - fromX, pet.y - fromY);
+  const heroGap = Math.hypot(p.x - pet.x, p.y - pet.y);
+  if (!target && dist > 6 && moved < speed * 0.25 && heroGap > 44) {
+    pet.stuck = (pet.stuck || 0) + dt;
+    if (pet.stuck > 0.9) {
+      const spot = findOpenSpot(state.world, p.x - 30 * Math.sign(p.facing.x || 1), p.y + 8, 10);
+      pet.x = spot.x;
+      pet.y = spot.y;
+      pet.stuck = 0;
+    }
+  } else {
+    pet.stuck = 0;
   }
 
   if (target && pet.cd <= 0 && Math.hypot(target.x - pet.x, target.y - pet.y) < def.reach) {

@@ -320,10 +320,28 @@ def test_static_files(static_dir):
     assert client.get("/missing.js").status_code == 404
 
 
-def test_deep_link_boots_the_game(static_dir):
+def test_a_missing_page_is_a_real_404(static_dir):
+    """The site is six real pages, not a shell that swallows every path.
+
+    An unknown URL used to be answered with the welcome page and a 200, which
+    made every dead link and mistyped address look like a working page.
+    """
     response = make_client(FakeStore(), static_dir).get("/play/now")
-    assert response.status_code == 200
-    assert "ZenDrift" in response.text
+    assert response.status_code == 404
+    assert "not found" in response.text.lower()
+    assert "no-store" in response.headers.get("cache-control", "")
+
+
+def test_every_page_the_nav_links_to_exists(static_dir):
+    """A link in the header must land on a page, not on the welcome page."""
+    client = make_client(FakeStore(), static_dir)
+    for path in ("/", "/world", "/inside", "/ranks", "/studio", "/help",
+                 "/help/night", "/help/play-on-a-phone", "/play",
+                 "/privacy", "/terms"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert "text/html" in response.headers["content-type"], path
+        assert "no-store" in response.headers.get("cache-control", ""), path
 
 
 # --------------------------------------------------------------------------- #
