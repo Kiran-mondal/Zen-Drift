@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>ZenDrift — a 3D action game that runs in your browser</title>
 <meta name="description" content="ZenDrift is a free 3D action game in the browser. No download. A field camp, a fire, and a night that fights back." />
+<link rel="icon" href="/logo.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#0a0d11" />
 <link rel="canonical" href="https://zendrift.quarry.dpdns.org/" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://zendrift.quarry.dpdns.org/" />
@@ -48,7 +50,8 @@
   }
   .site-head .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
   .wordmark { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
-  .tick { width: 14px; height: 14px; flex: none; color: var(--c10); }
+  .logo { width: 20px; height: 20px; flex: none; border-radius: 5px; }
+  .eyebrow .logo { width: 16px; height: 16px; border-radius: 4px; }
   .site-nav { display: flex; gap: 24px; margin-left: auto; font-size: 14px; color: var(--muted); }
   .site-nav a:hover { color: var(--text); }
 
@@ -95,6 +98,59 @@
   .rank .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hair-strong); }
   .rank:first-child .dot, .rank:last-child .dot { background: var(--c10); }
 
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin-top: 28px;
+    background: var(--hair);
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .cell {
+    background: var(--c60);
+    padding: 24px;
+  }
+
+  .cell h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .cell p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .facts-card {
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    background: var(--c30);
+    padding: 8px 20px;
+  }
+
+  .facts-card dl { margin: 0; }
+
+  .facts-card dl > div {
+    display: flex;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hair);
+    font-size: 14px;
+  }
+
+  .facts-card dl > div:last-child { border-bottom: 0; }
+
+  .facts-card dt { flex: 0 0 88px; color: var(--faint); margin: 0; }
+  .facts-card dd { margin: 0; color: var(--text); }
+  .facts-card a { color: var(--c10); }
+
   .closing { border-top: 1px solid var(--hair); padding: 72px 0; }
   .closing .wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
   .closing p { margin: 0; color: var(--muted); }
@@ -113,6 +169,7 @@
     .site-nav { display: none; }
     .facts { grid-template-columns: 1fr; }
     .split { grid-template-columns: 1fr; gap: 28px; }
+    .grid { grid-template-columns: 1fr; }
     section { padding: 56px 0; }
   }
 </style>
@@ -122,15 +179,14 @@
 <header class="site-head">
   <div class="wrap">
     <a class="wordmark" href="/">
-      <svg class="tick" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-        <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        <circle cx="7" cy="7" r="2.4" stroke="currentColor" stroke-width="1.5"/>
-      </svg>
+      <img class="logo" src="/logo.svg" alt="ZenDrift" width="22" height="22" />
       ZenDrift
     </a>
     <nav class="site-nav">
       <a href="#world">The world</a>
+      <a href="#inside">Inside</a>
       <a href="#ranks">Ranks</a>
+      <a href="#studio">Studio</a>
       <a href="/help">Help</a>
     </nav>
     <a class="btn btn-primary" href="/play" target="_blank" rel="noopener">Play</a>
@@ -142,10 +198,7 @@
     <div class="hero">
       <div class="hero-copy">
         <span class="eyebrow">
-          <svg class="tick" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <circle cx="7" cy="7" r="2.4" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
+          <img class="logo" src="/logo.svg" alt="" width="20" height="20" />
           Free · runs in the browser · nothing to install
         </span>
 
@@ -218,6 +271,67 @@
     </div>
   </section>
 
+
+  <section id="inside">
+    <div class="wrap">
+      <h2>What is in it</h2>
+      <p class="lead">Everything below is in the build you can play today, not a roadmap.</p>
+
+      <div class="grid">
+        <article class="cell">
+          <h3>The camp</h3>
+          <p>A tent, a fire that burns, two chairs and a table. Stand at the fire and sleep until morning.</p>
+        </article>
+        <article class="cell">
+          <h3>Four houses</h3>
+          <p>Each one has a door that opens onto a road and a room inside you can walk into.</p>
+        </article>
+        <article class="cell">
+          <h3>Day and night</h3>
+          <p>The sun crosses and the moon follows it. After dark the enemies hit harder.</p>
+        </article>
+        <article class="cell">
+          <h3>A companion</h3>
+          <p>A pet that follows you into a run, bites what you are fighting, and gets back up when it falls.</p>
+        </article>
+        <article class="cell">
+          <h3>Chests and jobs</h3>
+          <p>Chests hold gold and gear. Jobs pay once, then a new one takes their place.</p>
+        </article>
+        <article class="cell">
+          <h3>Bag and store</h3>
+          <p>Weapons, clothes and pets each have their own place. What you equip is what you wear.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="studio">
+    <div class="wrap">
+      <h2>Who makes it</h2>
+      <p class="lead">ZenDrift is built by Riftline Studios, a one-person studio, on an engine written for it. Both belong to the same person and the code is open.</p>
+
+      <div class="split">
+        <div class="facts-card">
+          <dl>
+            <div><dt>Studio</dt><dd>Riftline Studios</dd></div>
+            <div><dt>Engine</dt><dd>ZenCore, written for this game</dd></div>
+            <div><dt>Made by</dt><dd>Kiran Mondal</dd></div>
+            <div><dt>Contact</dt><dd><a href="mailto:kiranmondal5516@gmail.com">kiranmondal5516@gmail.com</a></dd></div>
+            <div><dt>Licence</dt><dd>Apache 2.0, source open on GitHub</dd></div>
+          </dl>
+        </div>
+        <div>
+          <p class="lead">The game and the engine share one repository. The models, the world, the lighting and the interface are all made for this project rather than bought and dropped in.</p>
+          <p class="lead" style="margin-top:16px">Anyone may read the code, run it and build on it. Changes to the project itself go through a pull request.</p>
+          <div class="hero-actions">
+            <a class="btn btn-quiet" href="https://github.com/Kiran-mondal/Zen-Drift" target="_blank" rel="noopener">Source on GitHub</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="closing">
     <div class="wrap">
       <p>Nothing to download. The first run takes a few seconds to load.</p>
@@ -228,7 +342,7 @@
 
 <footer>
   <div class="wrap">
-    <span>Riftline Studios · built on ZenCore</span>
+    <span>Riftline Studios · built on ZenCore · <a href="mailto:kiranmondal5516@gmail.com">kiranmondal5516@gmail.com</a></span>
     <nav>
       <a href="/help">Help</a>
       <a href="/privacy">Privacy</a>
