@@ -8,8 +8,13 @@
 
 ## Pages
 
-- [Play](https://zendrift.quarry.dpdns.org/): the game itself. Runs in landscape, in any modern browser, and as a Telegram Mini App.
-- [Privacy](https://zendrift.quarry.dpdns.org/privacy): what is stored, where, and for how long.
+- [Play](https://zendrift.quarry.dpdns.org/play): the game itself. Runs in landscape, in any modern browser, and as a Telegram Mini App.
+- [The world](https://zendrift.quarry.dpdns.org/world): the seven regions, the camp, and what the night changes.
+- [Inside](https://zendrift.quarry.dpdns.org/inside): what is in the build today — camp, companions, chests, jobs, bag, store — and the controls in one line each.
+- [Ranks](https://zendrift.quarry.dpdns.org/ranks): the Hall of Legends.
+- [Studio](https://zendrift.quarry.dpdns.org/studio): who makes it, on what engine, and how to reach them.
+- [Help](https://zendrift.quarry.dpdns.org/help): controls, signing in, co-op rooms, and what to do when a page will not start. Also [the night](https://zendrift.quarry.dpdns.org/help/night) and [playing on a phone](https://zendrift.quarry.dpdns.org/help/play-on-a-phone).
+- [Privacy](https://zendrift.quarry.dpdns.org/privacy): what is stored, what is measured, and what is not.
 - [Terms](https://zendrift.quarry.dpdns.org/terms): the licence, and the rule about contributing.
 
 ## What it is
@@ -18,7 +23,7 @@
 - **Five monsters**: slime hops, wolf dashes, archer kites, golem slams, wraith blinks.
 - **Combat**: sword arcs, dodge with invulnerability frames, knockback, damage numbers.
 - **A loadout**: weapon, bag weapon, shirt and pants — four slots, each with its own shape and colour.
-- **Co-op**: 2–8 players in one world with a room code; the game plays identically alone.
+- **Co-op**: 2–4 players in one world with a room code or the one open room; the game plays identically alone.
 - **Seasons**: the lobby changes event every three months — colours, banner, weather, a companion coat — never a number in the rules.
 - **Progress**: saved on the device, and inside Telegram saved to the account.
 

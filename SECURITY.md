@@ -51,8 +51,10 @@ no advertising identifier.
   written to the database.
 - **No secrets in the client.** The only thing the browser is told is where the socket
   lives (`/api/config`). `DATABASE_URL` stays in the server environment.
-- **Small surface.** No file uploads, no user-generated HTML, no third-party scripts except
-  Telegram's own SDK, no cookies.
+- **Small surface.** No file uploads, no user-generated HTML. Two third-party scripts, both named
+  in the CSP: Telegram's own SDK inside Telegram, and Microsoft Clarity on the game page
+  (session analytics, its own cookies, no ad targeting). Nothing else loads, and the game runs
+  with both blocked.
 - **Recovery over failure.** If the database is unreachable the API answers 503 in
   milliseconds rather than hanging, and reconnects on its own.
 
