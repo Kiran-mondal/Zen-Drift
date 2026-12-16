@@ -278,6 +278,15 @@ async function runSuite(viewport, label) {
     // moves nothing, so try each way until one of them is open.
     let petFollows = -1;
     let heroWalked = 0;
+    let petDown = false;
+    let engaged = false;
+    // The companion goes for the nearest monster instead of the hero's side,
+    // so a pet that stands still beside a monster is doing its job. Only
+    // measure the walk when there is nothing to fight within its reach.
+    const fighting = () => page.evaluate(() => {
+      const g = window.__zendrift.state;
+      return g.monsters.some((m) => !m.dead && Math.hypot(m.x - g.player.x, m.y - g.player.y) < 210);
+    });
     for (const key of ['d', 'a', 'w', 's']) {
       const start = await page.evaluate(() => {
         const g = window.__zendrift.state;
@@ -286,7 +295,8 @@ async function runSuite(viewport, label) {
           pet: g.pet && g.pet.down <= 0 ? { x: g.pet.x, y: g.pet.y } : null,
         };
       });
-      if (!start.pet) break;
+      if (!start.pet) { petDown = true; break; }
+      if (await fighting()) { engaged = true; continue; }
       await page.keyboard.down(key);
       await sleep(1200);
       await page.keyboard.up(key);
@@ -298,7 +308,11 @@ async function runSuite(viewport, label) {
         };
       });
       heroWalked = Math.abs(now.hero.x - start.hero.x) + Math.abs(now.hero.y - start.hero.y);
-      if (heroWalked < 10) continue; // walled in this direction, try another
+      // A step of a few pixels is not a walk: the companion's goal moves with
+      // the hero, so a hero who barely moved leaves the pet where it stands and
+      // the check would blame the pet. Forty pixels is a real stride.
+      if (heroWalked < 40) continue;
+      if (await fighting()) { engaged = true; continue; }
       petFollows = now.pet
         ? Math.abs(now.pet.x - start.pet.x) + Math.abs(now.pet.y - start.pet.y)
         : -1;
@@ -306,10 +320,14 @@ async function runSuite(viewport, label) {
     }
     if (petFollows >= 0) {
       check(`${label}: the companion follows the hero`, petFollows > 4, `moved ${petFollows.toFixed(1)}px (hero ${heroWalked.toFixed(0)}px)`);
-    } else if (!heroWalked) {
-      ok(`${label}: companion follow not measured (hero was walled in every direction)`);
-    } else {
+    } else if (petDown) {
       ok(`${label}: companion was down, follow not measured`);
+    } else if (engaged) {
+      ok(`${label}: companion was fighting, follow not measured`);
+    } else if (!heroWalked) {
+      ok(`${label}: companion follow not measured (the hero was walled in every direction)`);
+    } else {
+      ok(`${label}: companion follow not measured (the hero never took a full stride)`);
     }
 
     // ---- bag + equip -------------------------------------------------
