@@ -125,7 +125,18 @@ check("an acc: save with a made-up token is 401", status == 401, f"{status}")
 
 status, headers, body = call("/play")
 csp = headers.get("content-security-policy", "")
-check("CSP frame-ancestors allows noval-network.vercel.app", "https://noval-network.vercel.app" in csp, csp[:60])
+csp_directives = {}
+for directive in csp.split(";"):
+    parts = directive.strip().split()
+    if not parts:
+        continue
+    csp_directives[parts[0].lower()] = parts[1:]
+frame_ancestors = csp_directives.get("frame-ancestors", [])
+check(
+    "CSP frame-ancestors allows noval-network.vercel.app",
+    "https://noval-network.vercel.app" in frame_ancestors,
+    csp[:60],
+)
 check("no x-frame-options header", "x-frame-options" not in {k.lower() for k in headers}, "")
 check("CSP has no unsafe-eval", "unsafe-eval" not in csp, "")
 check("nosniff is set", headers.get("x-content-type-options") == "nosniff", headers.get("x-content-type-options", ""))
