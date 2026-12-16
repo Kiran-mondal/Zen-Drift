@@ -125,6 +125,36 @@ try {
   const left = await a.evaluate(() => window.zendriftState().coop.peers.length);
   if (left === 0) ok('a dropped peer disappears cleanly');
   else bad('a dropped peer disappears cleanly', `${left} still listed`);
+  await a.close();
+
+  // The open room: no code at all. Two players who both take it must land in
+  // the same room without ever typing anything.
+  const c = await hero(browser, `Charly${tag}`);
+  const d = await hero(browser, `Delta${tag}`);
+  for (const p of [c, d]) {
+    await openCoop(p);
+    await p.evaluate(() => {
+      const btn = [...document.querySelectorAll('#modalBody button')].find((x) => x.textContent.trim() === 'Join the open room');
+      if (btn) btn.click();
+    });
+    await sleep(2000);
+  }
+  let cRoom = '';
+  let dRoom = '';
+  let cPeers = [];
+  for (let i = 0; i < 6; i += 1) {
+    cRoom = await c.evaluate(() => window.zendriftState().coop.code);
+    dRoom = await d.evaluate(() => window.zendriftState().coop.code);
+    cPeers = await c.evaluate(() => window.zendriftState().coop.peers.map((p) => p.name));
+    if (cRoom && cRoom === dRoom && cPeers.length > 0) break;
+    await sleep(1000);
+  }
+  if (cRoom && cRoom === dRoom) ok('both players met in the open room', cRoom);
+  else bad('the open room holds two players', `${cRoom || '(none)'} vs ${dRoom || '(none)'}`);
+  if (cPeers.length > 0) ok('the open room shows the other hero', JSON.stringify(cPeers));
+  else bad('the open room shows the other hero', 'nobody listed');
+  await c.close();
+  await d.close();
 } catch (err) {
   bad('the co-op suite ran to the end', err.message);
 } finally {

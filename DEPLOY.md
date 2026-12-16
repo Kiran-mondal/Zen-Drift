@@ -198,9 +198,9 @@ makes no difference to the sleep policy either way.
 
 | Command | What it drives | Needs |
 |---|---|---|
-| `npm run smoke` | the real page in a headless Chromium at 1100x720 **and** 390x844: sign up, lobby, run, move, fight, Whirl, Nova, heal, both companions, bag, equip, desert, cave, save and reload, account panel | the backend, a database, a Chromium |
+| `npm run smoke` | the real page in a headless Chromium at 1100x720 **and** 390x844: sign up, lobby, run, move, fight, Whirl, Nova, heal, both companions (the fox on desktop, the pup on the phone, each walked with the hero), bag, equip, desert, cave, save and reload, account panel | the backend, a database, a Chromium |
 | `npm run verify-api` | every endpoint, then the guards: `/api/diag` verification on, a `tg:` save without initData is 401 and with another id 403, an `acc:` save without its session is 401 and with another session 403, CSP `frame-ancestors`, body caps, rate limits | the backend, a database, `TELEGRAM_BOT_TOKEN` set to any well-formed token |
-| `npm run coop` | two browsers in one room: create, join by code, the same world seed, one hero's movement on the other's screen, a closed tab leaving cleanly | the backend, the gateway, `WS_PUBLIC_URL` pointing at it |
+| `npm run coop` | four browsers in one gateway: create, join by code, the same world seed, one hero's movement on the other's screen, a closed tab leaving cleanly, and two more who both take the open room and meet there | the backend, the gateway, `WS_PUBLIC_URL` pointing at it |
 
 `verify-api` signs its own `initData` with the token it was given, so it works
 without a real bot: it is checking the signature path, not Telegram.

@@ -17,6 +17,7 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8000';
 const EXE = process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/local/bin/chromium-headless-shell';
 
 const steps = [];
+const companionPicks = [];
 let failed = 0;
 function ok(name, extra = '') {
   steps.push(`  ok  ${name}${extra ? ` (${extra})` : ''}`);
@@ -158,17 +159,28 @@ async function runSuite(viewport, label) {
       return rows.map((r) => r.innerText.split('\n')[0]);
     });
     check(`${label}: two companions to choose from`, pets.length === 2, JSON.stringify(pets));
-    const chosen = await page.evaluate(() => {
-      const row = [...document.querySelectorAll('#modalBody .modal-row')].find((r) => {
-        const b = r.querySelector('button');
-        return b && b.textContent.trim() === 'Choose';
+    // Both companions have to walk with the hero, not just sit in the panel,
+    // so the two passes take different ones: desktop the fox, phone the pup.
+    // Each pass is a fresh account; the fox is the default, so its button
+    // already says "With you" and only the other one needs a click.
+    const wanted = label === 'phone' ? 'pup' : 'fox';
+    const chosen = await page.evaluate((want) => {
+      const rows = [...document.querySelectorAll('#modalBody .modal-row')];
+      const row = rows.find((r) => {
+        const b = r.querySelector('.grow b');
+        return b && b.textContent.trim().toLowerCase().includes(want);
       });
       if (!row) return null;
-      row.querySelector('button').click();
-      return row.innerText.split('\n')[0];
-    });
+      const btn = row.querySelector('button');
+      if (btn && !btn.disabled) btn.click();
+      // innerText is empty in a headless window, so the name comes from the
+      // row's own heading rather than the whole row's text.
+      const name = row.querySelector('.grow b');
+      return name ? name.textContent.trim() : null;
+    }, wanted);
     await sleep(300);
     await page.click('#btnModalClose');
+    companionPicks.push(String(chosen));
     ok(`${label}: companion chosen`, String(chosen));
 
     // ---- start a run -------------------------------------------------
@@ -262,23 +274,40 @@ async function runSuite(viewport, label) {
       !!pet && (!chosen || String(chosen).toLowerCase().includes(pet.id)), JSON.stringify(pet));
     // Walk the hero (a real key press, along walkable ground) and see the
     // companion come along. Teleporting the hero could strand the pet behind a
-    // wall, which is not what this check is about.
-    const petStart = await page.evaluate(() => {
-      const g = window.__zendrift.state;
-      return g.pet && g.pet.down <= 0 ? { x: g.pet.x, y: g.pet.y } : null;
-    });
-    await page.keyboard.down('d');
-    await sleep(1200);
-    await page.keyboard.up('d');
-    const petFollows = petStart
-      ? await page.evaluate((from) => {
-          const g = window.__zendrift.state;
-          if (!g.pet) return -1;
-          return Math.abs(g.pet.x - from.x) + Math.abs(g.pet.y - from.y);
-        }, petStart)
-      : -1;
+    // wall, which is not what this check is about — and a hero facing a wall
+    // moves nothing, so try each way until one of them is open.
+    let petFollows = -1;
+    let heroWalked = 0;
+    for (const key of ['d', 'a', 'w', 's']) {
+      const start = await page.evaluate(() => {
+        const g = window.__zendrift.state;
+        return {
+          hero: { x: g.player.x, y: g.player.y },
+          pet: g.pet && g.pet.down <= 0 ? { x: g.pet.x, y: g.pet.y } : null,
+        };
+      });
+      if (!start.pet) break;
+      await page.keyboard.down(key);
+      await sleep(1200);
+      await page.keyboard.up(key);
+      const now = await page.evaluate(() => {
+        const g = window.__zendrift.state;
+        return {
+          hero: { x: g.player.x, y: g.player.y },
+          pet: g.pet ? { x: g.pet.x, y: g.pet.y } : null,
+        };
+      });
+      heroWalked = Math.abs(now.hero.x - start.hero.x) + Math.abs(now.hero.y - start.hero.y);
+      if (heroWalked < 10) continue; // walled in this direction, try another
+      petFollows = now.pet
+        ? Math.abs(now.pet.x - start.pet.x) + Math.abs(now.pet.y - start.pet.y)
+        : -1;
+      break;
+    }
     if (petFollows >= 0) {
-      check(`${label}: the companion follows the hero`, petFollows > 4, `moved ${petFollows.toFixed(1)}px`);
+      check(`${label}: the companion follows the hero`, petFollows > 4, `moved ${petFollows.toFixed(1)}px (hero ${heroWalked.toFixed(0)}px)`);
+    } else if (!heroWalked) {
+      ok(`${label}: companion follow not measured (hero was walled in every direction)`);
     } else {
       ok(`${label}: companion was down, follow not measured`);
     }
@@ -405,6 +434,13 @@ await desktop.close();
 
 await runSuite({ width: 1100, height: 720 }, 'desktop');
 await runSuite({ width: 390, height: 844 }, 'phone');
+
+// One run of the suite must have exercised both companions in a real run.
+check(
+  'both companions walked with the hero',
+  companionPicks.length === 2 && companionPicks[0] !== companionPicks[1],
+  companionPicks.join(' then '),
+);
 
 console.log(steps.join('\n'));
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
