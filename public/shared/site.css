@@ -200,3 +200,55 @@ section h3 {
 .site-nav a[aria-current="page"] {
   color: var(--text);
 }
+
+/* ------------------------------------------------------------- legal pages */
+/* a narrower measure than the marketing pages: this is text to be read, not
+   scanned, so the line length matters more than the rhythm */
+main.legal {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 64px 24px 80px;
+}
+
+main.legal h1 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+main.legal .tag {
+  margin: 0 0 28px;
+  font-size: 14px;
+  color: var(--faint);
+}
+
+main.legal h2 {
+  margin: 36px 0 8px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+main.legal p,
+main.legal li {
+  color: var(--muted);
+}
+
+main.legal ul {
+  padding-left: 20px;
+}
+
+main.legal li {
+  margin: 8px 0;
+}
+
+main.legal code {
+  background: var(--c30);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+main.legal a {
+  color: var(--c10);
+}
