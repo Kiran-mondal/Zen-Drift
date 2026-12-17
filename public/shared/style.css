@@ -1200,7 +1200,10 @@ kbd {
    should be able to sign in before it is asked to turn. `body.in-run` is set
    by showScreen() whenever the world is the thing on screen. */
 @media (orientation: portrait) {
-  body.in-run .rotate-gate { display: flex; }
+  /* A run that was paused because the phone turned still shows this card:
+     the pause screen behind it is not what the player needs to read. */
+  body.in-run .rotate-gate,
+  body.in-run-paused .rotate-gate { display: flex; }
 }
 
 /* ------------------------------------------------------------------ lobby */
@@ -1753,13 +1756,29 @@ kbd {
   .gear-text { align-items: center; min-width: 0; width: 100%; }
   .gear-icon { width: 19px; height: 19px; font-size: 11px; }
   .gear-text small { display: none; }
-  .gear-text b { font-size: 9.5px; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Two lines instead of one: "Rag Trousers" was being cut to "Rag Trou…"
+     in a 70px column, and a loadout you cannot read is not a loadout. */
+  .gear-text b {
+    font-size: 9.5px;
+    max-width: 100%;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
   /* The tagline is flavour, and the season card already carries the words: on a
      phone the stamp below it needs the line to itself. */
   .lobby-tagline { display: none; }
   /* The account card is one line of detail, not four: a wrapped "level · gold ·
      guest" made the card taller than the purse beside it. */
-  .hero-card { padding: 8px 10px; gap: 8px; flex: 1 1 auto; min-width: 0; max-width: calc(100% - 152px); }
+  .hero-card { padding: 8px 10px; gap: 8px; flex: 1 1 auto; min-width: 0; max-width: calc(100% - 128px); }
+  /* The name is the point of this card. Rename becomes a pencil, so the name
+     is not cut to five letters on a 390px phone. */
+  #btnRename { padding: 6px 9px; font-size: 0; line-height: 1; }
+  #btnRename::after { content: "✎"; font-size: 13px; }
   .lobby-top { gap: 6px; padding: 8px 10px; }
   .purse-chip { padding: 5px 8px; font-size: 10px; }
   .hero-meta span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -608,6 +608,9 @@ function showScreen(name) {
   // The rotate card belongs to the world, not to the door: an upright phone can
   // sign in and walk the lobby, and is only asked to turn once a run starts.
   document.body.classList.toggle('in-run', name === null && running && !paused);
+  // Paused with the phone upright: the rotate card stays up, because a pause
+  // card behind it is not what the player needs to read.
+  document.body.classList.toggle('in-run-paused', name === 'pause' && running && paused);
 }
 
 let petChoice = 'fox';
@@ -2714,6 +2717,9 @@ function startGame(save = null) {
   updateCoopHud();
   if (save) toast(`Welcome back, ${heroName()}`, 'chest');
   else toast('The Ember Warden stirs in the north-east', 'boss');
+  // A run that begins on an upright phone starts stopped, on the rotate card:
+  // the world must not play on behind a card the player cannot see past.
+  orientationWatch();
   writeSave();
 }
 
