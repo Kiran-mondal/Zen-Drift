@@ -1639,7 +1639,14 @@ function renderLobbyPanel(kind) {
         for (const name of names) {
           const li = document.createElement('li');
           li.className = 'modal-row';
-          li.innerHTML = `<div class="grow"><b>${name.replace(/_/g, ' ')}</b></div><span>${totals[name]}</span>`;
+          const grow = document.createElement('div');
+          grow.className = 'grow';
+          const label = document.createElement('b');
+          label.textContent = name.replace(/_/g, ' ');
+          grow.append(label);
+          const amount = document.createElement('span');
+          amount.textContent = String(totals[name]);
+          li.append(grow, amount);
           list.append(li);
         }
       })

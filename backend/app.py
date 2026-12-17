@@ -567,6 +567,11 @@ def create_app(
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
+        # once a browser has seen this, it refuses plain http for a year, which
+        # closes the window where the first request can be intercepted
+        response.headers.setdefault(
+            "strict-transport-security", "max-age=31536000; includeSubDomains"
+        )
         response.headers.setdefault("x-content-type-options", "nosniff")
         response.headers.setdefault("referrer-policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("permissions-policy", "geolocation=(), microphone=(), camera=()")
@@ -1595,12 +1600,10 @@ def create_app(
     @app.get("/api/diag")
     def diag() -> JSONResponse:
         commit = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "")[:7]
-        telegram = sorted(k for k in os.environ if k.upper().startswith("TELEGRAM"))
         return JSONResponse(
             {
                 "commit": commit or None,
                 "vercelEnv": os.getenv("VERCEL_ENV") or None,
-                "telegramNames": telegram,
                 "telegramVerified": bool(app.state.bot_token),
                 "channel": CHANNEL,
                 "google": bool(os.getenv("GOOGLE_CLIENT_ID", "").strip()),
@@ -1609,7 +1612,6 @@ def create_app(
                 "botTokenLooksValid": bool(
                     re.fullmatch(r"\d{5,}:[A-Za-z0-9_-]{20,}", app.state.bot_token or "")
                 ),
-                "botUsername": bot_username(app.state.bot_token),
                 "broadcast": bool((os.getenv("BROADCAST_SECRET") or "").strip()),
                 "googleError": getattr(app.state, "last_google", None),
                 "lastUpdate": getattr(app.state, "last_update", None),
