@@ -114,8 +114,105 @@ function partGeometry(part) {
   }
 }
 
+/* ---------------------------------------------------------- PBR textures ---
+   Nothing is downloaded: each map is drawn into a canvas at boot. A detail map
+   gives the surface a grain, a roughness map makes the grain catch the light
+   differently, and a normal map makes the light bend across it. Three small
+   textures, shared by every material that asks for the same name. */
+
+const textureCache = new Map();
+
+function noiseTexture(kind, size = 128) {
+  const key = `${kind}:${size}`;
+  if (textureCache.has(key)) return textureCache.get(key);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const image = ctx.createImageData(size, size);
+  const data = image.data;
+
+  // a cheap value-noise: a few octaves of a hash, so it reads as grain and not
+  // as static. Deterministic, so the same surface looks the same every boot.
+  const hash = (x, y) => {
+    let h = (x * 374761393 + y * 668265263) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const value = (x, y) => {
+    let v = 0;
+    let amp = 0.5;
+    let scale = 0.09;
+    for (let o = 0; o < 4; o++) {
+      const sx = x * scale;
+      const sy = y * scale;
+      const x0 = Math.floor(sx), y0 = Math.floor(sy);
+      const fx = sx - x0, fy = sy - y0;
+      const a = hash(x0, y0), b = hash(x0 + 1, y0);
+      const c = hash(x0, y0 + 1), d = hash(x0 + 1, y0 + 1);
+      const top = a + (b - a) * fx;
+      const bottom = c + (d - c) * fx;
+      v += (top + (bottom - top) * fy) * amp;
+      amp *= 0.5;
+      scale *= 2;
+    }
+    return v;
+  };
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const n = value(x, y);
+      const i = (y * size + x) * 4;
+      if (kind === 'colour') {
+        const v = 0.72 + n * 0.5;
+        data[i] = data[i + 1] = data[i + 2] = Math.min(255, v * 255);
+      } else if (kind === 'rough') {
+        const v = 0.55 + n * 0.45;
+        data[i] = data[i + 1] = data[i + 2] = Math.min(255, v * 255);
+      } else {
+        // a normal map from the same noise: the slope of the height field
+        const dx = value(x + 1, y) - value(x - 1, y);
+        const dy = value(x, y + 1) - value(x, y - 1);
+        const nx = -dx * 4, ny = -dy * 4, nz = 1;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        data[i] = Math.round((nx / len * 0.5 + 0.5) * 255);
+        data[i + 1] = Math.round((ny / len * 0.5 + 0.5) * 255);
+        data[i + 2] = Math.round((nz / len * 0.5 + 0.5) * 255);
+      }
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 2;
+  textureCache.set(key, texture);
+  return texture;
+}
+
+/** The three maps that make a surface read as a material rather than a colour. */
+function pbrMaps(repeat = 1) {
+  const map = noiseTexture('colour').clone();
+  const roughnessMap = noiseTexture('rough').clone();
+  const normalMap = noiseTexture('normal').clone();
+  for (const t of [map, roughnessMap, normalMap]) {
+    t.needsUpdate = true;
+    t.repeat.set(repeat, repeat);
+  }
+  return { map, roughnessMap, normalMap };
+}
+
 function material(colour, extra = {}) {
-  return new THREE.MeshLambertMaterial({ color: colour, ...extra });
+  const { pbr = true, repeat = 2, ...rest } = extra;
+  if (!pbr) return new THREE.MeshLambertMaterial({ color: colour, ...rest });
+  return new THREE.MeshStandardMaterial({
+    color: colour,
+    roughness: 0.85,
+    metalness: 0.0,
+    ...pbrMaps(repeat),
+    ...rest,
+  });
 }
 
 /* ------------------------------------------------------------- the actors */
