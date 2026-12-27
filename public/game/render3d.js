@@ -802,7 +802,13 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0b1220');
-  scene.fog = new THREE.Fog('#0b1220', 14, 26);
+  // Fog is the sightline: everything inside FOG_NEAR is drawn at full clarity,
+  // and past FOG_FAR the world has dissolved into the sky. The camera moves with
+  // the hero, so what is ahead clears as he walks and what he leaves behind fades
+  // at the same rate.
+  const FOG_NEAR = 18;
+  const FOG_FAR = 46;
+  scene.fog = new THREE.Fog('#0b1220', FOG_NEAR, FOG_FAR);
 
   const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 400);
   camera.position.set(0, CAM_UP, CAM_BACK);
@@ -817,11 +823,76 @@ const skyBodies = { sun: null, moon: null };
 
 
 
+/* The sun used to be a plain yellow ball: a disc and nothing else, which is not what
+   a sun looks like. Looking straight at one, you see a hard white core, a warm halo
+   bleeding out of it, and spikes - the rays that come from squinting. Three sprites
+   on one canvas: the core, the halo, the spikes. Cheap, and it is the brightest
+   thing in the sky by a long way. */
+function sunGlowTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const c = size / 2;
+
+  // the halo: a radial gradient that is white at the middle and gone at the rim
+  const halo = ctx.createRadialGradient(c, c, 0, c, c, c);
+  halo.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  halo.addColorStop(0.10, 'rgba(255, 248, 214, 0.95)');
+  halo.addColorStop(0.22, 'rgba(255, 226, 150, 0.55)');
+  halo.addColorStop(0.48, 'rgba(255, 196, 96, 0.16)');
+  halo.addColorStop(1, 'rgba(255, 180, 70, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, size, size);
+
+  // the spikes: sixteen rays, long and short alternating, fading out along their length
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(c, c);
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    const len = c * (i % 2 === 0 ? 0.98 : 0.62);
+    const width = i % 2 === 0 ? 0.055 : 0.04;
+    ctx.save();
+    ctx.rotate(angle);
+    const ray = ctx.createLinearGradient(0, 0, len, 0);
+    ray.addColorStop(0, 'rgba(255, 244, 200, 0.55)');
+    ray.addColorStop(0.35, 'rgba(255, 226, 150, 0.22)');
+    ray.addColorStop(1, 'rgba(255, 210, 120, 0)');
+    ctx.fillStyle = ray;
+    ctx.beginPath();
+    ctx.moveTo(0, -c * width);
+    ctx.lineTo(len, 0);
+    ctx.lineTo(0, c * width);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function buildSky() {
-  const sun = new THREE.Mesh(
-    new THREE.SphereGeometry(7, 20, 20),
-    new THREE.MeshBasicMaterial({ color: '#ffe6a8', fog: false }),
+  const sunGlow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: sunGlowTexture(),
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      transparent: true,
+    }),
   );
+  sunGlow.scale.set(96, 96, 1);
+  sunGlow.renderOrder = -2;
+
+  const sunCore = new THREE.Mesh(
+    new THREE.SphereGeometry(3.4, 20, 20),
+    new THREE.MeshBasicMaterial({ color: '#fffbe8', fog: false }),
+  );
+  const sun = new THREE.Group();
+  sun.add(sunGlow, sunCore);
   sun.position.set(70, 78, -95);
   sun.renderOrder = -1;
   scene.add(sun);
@@ -1131,12 +1202,62 @@ function stepWeather(dt) {
   let dropCount = 0;
   const projectiles = [];
   let projectileCount = 0;
+  // Every instanced prop set registers here: the instanced mesh, and the x/z of
+  // each instance in scene units. Each frame the ones behind the camera or past
+  // the fog are collapsed to zero scale, and restored when they come back.
+  const cullSets = [];
+  const CULL_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
+  const CULL_BASE = new WeakMap();   // inst -> Float32Array of its full matrices
+  let cullAt = 0;
+
+  function registerCull(inst, props) {
+    const base = inst.instanceMatrix.array.slice();
+    CULL_BASE.set(inst, base);
+    cullSets.push({
+      inst,
+      base,
+      xs: Float32Array.from(props, (q) => q.x * U),
+      zs: Float32Array.from(props, (q) => q.y * U),
+      count: props.length,
+      hidden: new Uint8Array(props.length),
+    });
+  }
+
+  function cullByView(camX, camZ, fwdX, fwdZ) {
+    const now = performance.now();
+    if (now - cullAt < 140) return;          // four checks a second is plenty
+    cullAt = now;
+    const far = FOG_FAR + 4;
+    for (const set of cullSets) {
+      let changed = false;
+      const arr = set.inst.instanceMatrix.array;
+      for (let i = 0; i < set.count; i++) {
+        const dx = set.xs[i] - camX;
+        const dz = set.zs[i] - camZ;
+        const dist = Math.hypot(dx, dz);
+        // in front of the camera, and close enough to still be visible
+        const ahead = dx * fwdX + dz * fwdZ > -0.6;
+        const hide = dist > far || !ahead ? 1 : 0;
+        if (hide === set.hidden[i]) continue;
+        set.hidden[i] = hide;
+        changed = true;
+        if (hide) {
+          arr.set(CULL_MATRIX.elements, i * 16);
+        } else {
+          arr.set(set.base.subarray(i * 16, i * 16 + 16), i * 16);
+        }
+      }
+      if (changed) set.inst.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   let builtWorld = null;
   let campLight = null;
   let campTent = null;
   let first = true;
 
   function clearGroup(group) {
+    if (group === worldGroup) cullSets.length = 0;
     for (const child of [...group.children]) {
       group.remove(child);
       child.traverse?.((node) => {
@@ -1327,6 +1448,7 @@ function stepWeather(dt) {
         });
         inst.instanceMatrix.needsUpdate = true;
         worldGroup.add(inst);
+        registerCull(inst, props);
       }
       for (const mesh of propMeshes.get(type) || []) mesh.visible = false;
       if (typeof window !== 'undefined') {
@@ -1484,6 +1606,7 @@ function stepWeather(dt) {
         });
         mesh.instanceMatrix.needsUpdate = true;
         worldGroup.add(mesh);
+        registerCull(mesh, props);
         if (!propMeshes.has(type)) propMeshes.set(type, []);
         propMeshes.get(type).push(mesh);
       }
@@ -2024,6 +2147,16 @@ function stepWeather(dt) {
       camera.lookAt(targetX + fx * 10, lookAt, targetZ + fz * 10);
     } else {
       camera.lookAt(targetX, lookAt, targetZ);
+    }
+
+    // view culling: only the half in front of the camera, and only what the fog
+    // has not swallowed, is drawn. The forward vector is the camera's own, so it
+    // follows the hero's back and the first-person eye alike.
+    if (!inLobby) {
+      const fwdX = targetX - camera.position.x;
+      const fwdZ = targetZ - camera.position.z;
+      const fwdLen = Math.hypot(fwdX, fwdZ) || 1;
+      cullByView(camera.position.x, camera.position.z, fwdX / fwdLen, fwdZ / fwdLen);
     }
 
     // the spin a tap starts, easing to a stop
