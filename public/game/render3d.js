@@ -38,7 +38,7 @@ const THREE = await (async () => {
   }
 })();
 
-import { TILE, T, MAP_W, MAP_H, circleBlocked } from './engine/world.js';
+import { TILE, T, MAP_W, MAP_H, circleBlocked, REGIONS } from './engine/world.js';
 import { PALETTE } from './render.js';
 import { PETS } from './engine/pet.js';
 
@@ -682,6 +682,12 @@ function petFigure(petId) {
 
 export function createRenderer3D(canvas, { onContextLost } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+
+  // Colour grading. Without a tone map the fire clips to flat white and the night
+  // is crushed to black; ACES rolls the highlights off and keeps the shadows.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   // A phone at ratio 3 draws nine times the pixels of ratio 1 for no visible
   // gain at this camera distance. Cap it, and lower the cap on touch.
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -865,6 +871,35 @@ function stepWeather(dt) {
   }
   buildSky();
   applySky();
+
+  // ---- emissive bloom -------------------------------------------------------
+  // The fire, the lanterns and the embers are drawn bright already; without a bloom
+  // pass they are just flat bright polygons. The composer renders the scene to a
+  // target, blurs what is above the threshold, and adds it back.
+  //
+  // It costs a full-screen pass, so low-effects mode skips it entirely.
+  let composer = null;
+  let bloomPass = null;
+  if (!lowfx) {
+    // createRenderer3D is not async, so the modules arrive on their own and the
+    // composer is switched on the moment it is ready. Until then the frame draws
+    // straight to the canvas, exactly as before.
+    Promise.all([
+      import('/vendor/postprocessing/EffectComposer.js'),
+      import('/vendor/postprocessing/RenderPass.js'),
+      import('/vendor/postprocessing/UnrealBloomPass.js'),
+      import('/vendor/postprocessing/OutputPass.js'),
+    ]).then(([ec, rp, ub, op]) => {
+      composer = new ec.EffectComposer(renderer);
+      composer.addPass(new rp.RenderPass(scene, camera));
+      bloomPass = new ub.UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.6, 0.82
+      );
+      composer.addPass(bloomPass);
+      composer.addPass(new op.OutputPass());
+      composer.setSize(window.innerWidth, window.innerHeight);
+    }).catch(() => { composer = null; });
+  }
 
   const worldGroup = new THREE.Group();
   // the lobby is its own place, not the run world from another angle
@@ -1106,9 +1141,20 @@ function stepWeather(dt) {
     light.position.set(0, 0.7, 0);
     group.add(light);
 
+    // the shaft: a cone of light in the air above the fire. Additive, no depth
+    // write, and a gradient that fades to nothing at the top so there is no hard edge.
+    const shaftGeo = new THREE.CylinderGeometry(0.12, 0.85, 3.4, 16, 1, true);
+    const shaftMat = new THREE.MeshBasicMaterial({
+      color: '#ff9a4c', transparent: true, opacity: 0.10,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    });
+    const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+    shaft.position.y = 1.7;
+    group.add(shaft);
+
     group.position.set(x, 0.06, z);
     worldGroup.add(group);
-    campFlame = { group, outer, inner, core, light, t: 0 };
+    campFlame = { group, outer, inner, core, light, shaft, t: 0 };
     return group;
   }
 
@@ -1122,6 +1168,7 @@ function stepWeather(dt) {
     f.outer.scale.set(1 + a * 0.16, 1 + b * 0.22, 1 + a * 0.16);
     f.inner.scale.set(1 + b * 0.2, 1 + a * 0.26, 1 + b * 0.2);
     f.core.scale.set(1 + a * 0.24, 1 + b * 0.3, 1 + a * 0.24);
+    if (f.shaft) f.shaft.material.opacity = 0.085 + Math.abs(a) * 0.03;
     f.outer.rotation.y += dt * 1.6;
     f.inner.rotation.y -= dt * 2.2;
     f.light.intensity = 2.1 + a * 0.5 + b * 0.35;
@@ -1269,6 +1316,25 @@ function stepWeather(dt) {
       if (filled < total) requestAnimationFrame(slice);
     };
     slice();
+
+    // Mirror Lake reflects the world. One extra camera pass, only where there is
+    // water, and only when the low-effects mode is off.
+    if (!lowfx) {
+      import('/vendor/objects/Reflector.js').then(({ Reflector }) => {
+        const lake = REGIONS.find((r) => r.key === 'lake');
+        if (!lake) return;
+        const geo = new THREE.PlaneGeometry(lake.w, lake.h);
+        const mirror = new Reflector(geo, {
+          clipBias: 0.003,
+          textureWidth: 512,
+          textureHeight: 512,
+          color: 0x8899aa,
+        });
+        mirror.rotation.x = -Math.PI / 2;
+        mirror.position.set(lake.x + lake.w / 2, TILE_HEIGHT[T.WATER] + 0.01, lake.y + lake.h / 2);
+        worldGroup.add(mirror);
+      }).catch(() => {});
+    }
 
     // A floor wider than the map: without it the camera sees past the last
     // tile and the world appears to float on nothing.
@@ -1495,6 +1561,7 @@ function stepWeather(dt) {
     canvas.style.height = `${h}px`;
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
+    if (composer) composer.setSize(w, h);
   }
 
   function place(group, x, y, lift = 0) {
@@ -1870,7 +1937,8 @@ function stepWeather(dt) {
       if (heroSpin > Math.PI * 2) { heroSpin -= Math.PI * 2; heroSpinVel = 0; }
     }
 
-    renderer.render(scene, camera);
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
   }
 
   let lastW = 0;
