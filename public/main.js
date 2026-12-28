@@ -909,7 +909,7 @@ window.addEventListener('error', () => {
 
 /* The game is landscape only. If the phone is turned upright mid-run, the run
    pauses rather than carrying on behind a screen the player cannot see. */
-const portraitQuery = window.matchMedia('(orientation: portrait) and (max-width: 820px)');
+const portraitQuery = window.matchMedia('(orientation: portrait)');
 function orientationWatch() {
   const portrait = portraitQuery.matches;
   if (portrait && running && !paused) togglePause(true);
