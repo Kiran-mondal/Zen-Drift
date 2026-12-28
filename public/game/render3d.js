@@ -819,7 +819,56 @@ export function createRenderer3D(canvas, { onContextLost } = {}) {
    The world had a light but nothing to look at: no sun, no moon, and the same flat
    navy whatever the hour. These two are the cheapest objects in the scene - a
    sphere each - and they are what makes a day look like a day. */
-const skyBodies = { sun: null, moon: null };
+const skyBodies = { sun: null, moon: null, dome: null };
+
+/* The sky is a dome, not a colour. Rayleigh scattering makes the zenith deep and
+   the horizon pale, and the sun warms the side it is on. This shader is that
+   gradient: three colours mixed by height and by how close the view is to the sun. */
+function buildSkyDome() {
+  const uniforms = {
+    top: { value: new THREE.Color('#3f74b8') },
+    horizon: { value: new THREE.Color('#c9dcf0') },
+    sunDir: { value: new THREE.Vector3(0.4, 0.5, 0.3) },
+    sunTint: { value: new THREE.Color('#ffd9a0') },
+    sunStrength: { value: 0.6 },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 top;
+      uniform vec3 horizon;
+      uniform vec3 sunDir;
+      uniform vec3 sunTint;
+      uniform float sunStrength;
+      varying vec3 vDir;
+      void main() {
+        vec3 dir = normalize(vDir);
+        // height above the horizon: 0 at the horizon, 1 straight up
+        float h = clamp(dir.y, 0.0, 1.0);
+        vec3 sky = mix(horizon, top, pow(h, 0.55));
+        // the sun's side of the sky is warmer
+        float toward = max(dot(dir, normalize(sunDir)), 0.0);
+        sky += sunTint * pow(toward, 6.0) * sunStrength;
+        gl_FragColor = vec4(sky, 1.0);
+      }
+    `,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), material);
+  dome.renderOrder = -3;
+  scene.add(dome);
+  skyBodies.dome = dome;
+  return dome;
+}
 
 
 
@@ -907,6 +956,83 @@ function buildSky() {
 
   skyBodies.sun = sun;
   skyBodies.moon = moon;
+  buildSkyDome();
+}
+
+/* Clouds: one plane, high up, with fbm noise in the fragment shader. The edges are
+   faded so the plane has no border, and the whole thing drifts with time. */
+let cloudLayer = null;
+
+function buildClouds() {
+  const geometry = new THREE.PlaneGeometry(700, 700, 1, 1);
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uTop: { value: new THREE.Color('#ffffff') },
+      uShade: { value: new THREE.Color('#aebfd4') },
+      uOpacity: { value: 0.55 },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uTop;
+      uniform vec3 uShade;
+      uniform float uOpacity;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0, a = 0.5;
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p *= 2.03;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec2 p = vUv * 7.0 + vec2(uTime * 0.006, uTime * 0.002);
+        float n = fbm(p);
+        // the density: noise with a soft threshold, so there are open patches
+        float density = smoothstep(0.48, 0.78, n);
+        // the edges of the plane fade out, so it never shows a border
+        float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x)
+                   * smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
+        float alpha = density * edge * uOpacity;
+        if (alpha < 0.01) discard;
+        // lighter on top, shaded at the bottom of each puff
+        vec3 colour = mix(uShade, uTop, smoothstep(0.5, 0.95, n));
+        gl_FragColor = vec4(colour, alpha);
+      }
+    `,
+  });
+  cloudLayer = new THREE.Mesh(geometry, material);
+  cloudLayer.rotation.x = -Math.PI / 2;
+  cloudLayer.position.set(48, 62, 36);
+  cloudLayer.renderOrder = -2;
+  scene.add(cloudLayer);
+}
+
+function stepClouds(dt) {
+  if (cloudLayer) cloudLayer.material.uniforms.uTime.value += dt;
 }
 
 function isNightHour(date = new Date()) {
@@ -924,6 +1050,21 @@ function applySky(fixedHour = null) {
   const ground = night ? '#2a2418' : '#5b5136';
   scene.background.set(sky);
   scene.fog.color.set(sky);
+  // the dome carries the gradient; the flat colour stays behind it for the
+  // moment before the shader compiles and as the fog's far colour
+  if (cloudLayer) {
+    cloudLayer.material.uniforms.uTop.value.set(night ? '#26324a' : '#ffffff');
+    cloudLayer.material.uniforms.uShade.value.set(night ? '#141d2e' : '#aebfd4');
+    cloudLayer.material.uniforms.uOpacity.value = night ? 0.35 : 0.55;
+  }
+  if (skyBodies.dome) {
+    const u = skyBodies.dome.material.uniforms;
+    u.top.value.set(night ? '#070c18' : '#3f74b8');
+    u.horizon.value.set(night ? '#101a2c' : '#c9dcf0');
+    u.sunTint.value.set(night ? '#7f9ad0' : '#ffd9a0');
+    u.sunStrength.value = night ? 0.25 : 0.6;
+    u.sunDir.value.set(night ? -0.5 : 0.24, night ? 0.6 : 0.42, night ? -0.7 : 0.16);
+  }
   hemi.color.set(night ? '#7d90b8' : '#cfe2f7');
   hemi.groundColor.set(ground);
   hemi.intensity = night ? 0.75 : 1.15;
@@ -968,35 +1109,61 @@ function setWeather(kind) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
-  const material = new THREE.PointsMaterial({
-    color: look.colour,
-    size: look.size,
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uFall: { value: look.fall },
+      uSway: { value: look.sway },
+      uSize: { value: look.size },
+      uColour: { value: new THREE.Color(look.colour) },
+    },
     transparent: true,
-    opacity: 0.9,
     depthWrite: false,
-    sizeAttenuation: true,
-    fog: false,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uFall;
+      uniform float uSway;
+      uniform float uSize;
+      attribute float drift;
+      varying float vFade;
+      void main() {
+        // the fall is a modulo, so a flake that leaves the bottom comes back at
+        // the top without the CPU ever touching the buffer
+        float span = 19.0;
+        float y = mod(position.y - uTime * uFall, span) - 1.0;
+        float x = position.x + sin(drift + uTime * 0.9) * uSway * 0.6;
+        vec4 mv = modelViewMatrix * vec4(x, y, position.z, 1.0);
+        gl_PointSize = uSize * 320.0 / max(1.0, -mv.z);
+        vFade = smoothstep(-1.0, 1.5, y);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColour;
+      varying float vFade;
+      void main() {
+        // a round flake, soft at the edge, instead of the square a point draws
+        vec2 c = gl_PointCoord - vec2(0.5);
+        float d = length(c);
+        if (d > 0.5) discard;
+        gl_FragColor = vec4(uColour, (1.0 - d * 2.0) * 0.85 * vFade);
+      }
+    `,
   });
+  geometry.setAttribute('drift', new THREE.BufferAttribute(drift, 1));
 
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
   scene.add(points);
-  weather = { points, look, positions, drift, count, kind };
+  weather = { points, look, positions, drift, count, kind, material };
 }
 
+let weatherTime = 0;
 function stepWeather(dt) {
   if (!weather) return;
-  const { positions, drift, count, look } = weather;
-  for (let i = 0; i < count; i++) {
-    const y = i * 3 + 1;
-    positions[y] -= look.fall * dt;
-    // every flake drifts on its own phase, which is what stops a snowstorm looking
-    // like a grid of dots moving down
-    positions[i * 3] += Math.sin(drift[i] + y * 0.6) * look.sway * dt * 0.35;
-    if (positions[y] < -1) positions[y] = 18;
-    if (positions[y] > 19) positions[y] = -1;
-  }
-  weather.points.geometry.attributes.position.needsUpdate = true;
+  // one uniform instead of nine hundred positions: the shader moves them
+  weatherTime += dt;
+  weather.material.uniforms.uTime.value = weatherTime;
 }
 
   window.__scene = scene;   // debug hook: lets a probe name what is in the scene
@@ -1038,6 +1205,7 @@ function stepWeather(dt) {
     sun.castShadow = false;
   }
   buildSky();
+  buildClouds();
   applySky();
 
   // ---- emissive bloom -------------------------------------------------------
@@ -1056,14 +1224,20 @@ function stepWeather(dt) {
       import('/vendor/postprocessing/EffectComposer.js'),
       import('/vendor/postprocessing/RenderPass.js'),
       import('/vendor/postprocessing/UnrealBloomPass.js'),
+      import('/vendor/postprocessing/AfterimagePass.js'),
       import('/vendor/postprocessing/OutputPass.js'),
-    ]).then(([ec, rp, ub, op]) => {
+    ]).then(([ec, rp, ub, ai, op]) => {
       composer = new ec.EffectComposer(renderer);
       composer.addPass(new rp.RenderPass(scene, camera));
       bloomPass = new ub.UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.6, 0.82
       );
       composer.addPass(bloomPass);
+      // motion blur: the last frame is kept and mixed in at a low weight, so a
+      // fast turn leaves a short trail instead of a hard cut. damp is the weight
+      // of the history - 0.72 is a visible smear at a run, nothing at a standstill
+      const afterimage = new ai.AfterimagePass(0.72);
+      composer.addPass(afterimage);
       composer.addPass(new op.OutputPass());
       composer.setSize(window.innerWidth, window.innerHeight);
     }).catch(() => { composer = null; });
@@ -1794,6 +1968,7 @@ function stepWeather(dt) {
     // the hour can turn while the game is open, so the sky is read every frame
     applySky(inLobby ? LOBBY_HOUR : null);
     stepWeather(1 / 60);
+    stepClouds(1 / 60);
     stepCampFlame(1 / 60);
     // The lobby and the game are two different places. The lobby used to be the
     // game's field with the props swapped, which is why it looked like the
