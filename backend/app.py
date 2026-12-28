@@ -474,7 +474,14 @@ def create_app(
             "img-src 'self' data: blob: https://www.clarity.ms https://c.clarity.ms; "
             "font-src 'self' data:; "
             "connect-src 'self' ws: wss: blob: https://www.clarity.ms https://c.clarity.ms; "
-            "frame-ancestors 'self' https://noval-network.vercel.app https://web.telegram.org https://*.telegram.org; "
+            # Telegram Web opens a Mini App in an iframe, so the Telegram origins
+            # must be allowed to frame this page. telegram.org itself is named
+            # beside the wildcard: a wildcard does not match the bare domain.
+            "frame-ancestors 'self' https://noval-network.vercel.app https://web.telegram.org https://telegram.org https://*.telegram.org; "
+            # the Telegram login widget draws its button inside an iframe of its own.
+            # Without frame-src that falls back to default-src 'self' and the
+            # button is blocked - which is what a CSP console error was saying.
+            "frame-src 'self' https://oauth.telegram.org https://telegram.org; "
             "base-uri 'none'; form-action 'none'; object-src 'none'",
         )
         return response
