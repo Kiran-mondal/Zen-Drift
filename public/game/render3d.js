@@ -65,10 +65,10 @@ const GROUND_HEIGHT = 0.5;
 const PROP_PARTS = {
   tree: [
     { shape: 'cyl', r1: 0.1, r2: 0.15, h: 0.9, y: 0.45, colour: '#43301f' },
-    { shape: 'cone', r: 0.52, h: 1.7, y: 1.45, colour: '#2f6b45' },
+    { shape: 'cone', r: 0.52, h: 1.7, y: 1.45, colour: '#2f6b45', sss: 0.06 },
   ],
-  bush: [{ shape: 'sphere', r: 0.36, y: 0.26, colour: '#356b45' }],
-  rock: [{ shape: 'dodeca', r: 0.4, y: 0.24, colour: '#6a6f78' }],
+  bush: [{ shape: 'sphere', r: 0.36, y: 0.26, colour: '#356b45', displace: 0.10, sss: 0.10 }],
+  rock: [{ shape: 'dodeca', r: 0.4, y: 0.24, colour: '#6a6f78', displace: 0.08 }],
   pillar: [{ shape: 'box', w: 0.55, h: 2.2, d: 0.55, y: 1.1, colour: '#8a8296' }],
   cactus: [{ shape: 'cyl', r1: 0.16, r2: 0.16, h: 1.2, y: 0.6, colour: '#3f7a4a' }],
   stalagmite: [{ shape: 'cone', r: 0.34, h: 1.4, y: 0.7, colour: '#4a4458' }],
@@ -169,6 +169,16 @@ function noiseTexture(kind, size = 128) {
       } else if (kind === 'rough') {
         const v = 0.55 + n * 0.45;
         data[i] = data[i + 1] = data[i + 2] = Math.min(255, v * 255);
+      } else if (kind === 'ao') {
+        // ambient occlusion: the dark where a surface dips. The same noise the
+        // normal map uses, pushed down in the hollows - the crevice is what makes
+        // a rock look like a rock and not a grey ball.
+        const v = 0.45 + Math.pow(n, 0.7) * 0.55;
+        data[i] = data[i + 1] = data[i + 2] = Math.min(255, v * 255);
+      } else if (kind === 'height') {
+        // a plain height field, for the displacement map to push vertices with
+        const v = n * 255;
+        data[i] = data[i + 1] = data[i + 2] = Math.min(255, v);
       } else {
         // a normal map from the same noise: the slope of the height field
         const dx = value(x + 1, y) - value(x - 1, y);
@@ -191,28 +201,46 @@ function noiseTexture(kind, size = 128) {
   return texture;
 }
 
-/** The three maps that make a surface read as a material rather than a colour. */
+/** The maps that make a surface read as a material rather than a colour. */
 function pbrMaps(repeat = 1) {
   const map = noiseTexture('colour').clone();
   const roughnessMap = noiseTexture('rough').clone();
   const normalMap = noiseTexture('normal').clone();
-  for (const t of [map, roughnessMap, normalMap]) {
+  const aoMap = noiseTexture('ao').clone();
+  const displacementMap = noiseTexture('height').clone();
+  for (const t of [map, roughnessMap, normalMap, aoMap, displacementMap]) {
     t.needsUpdate = true;
     t.repeat.set(repeat, repeat);
   }
-  return { map, roughnessMap, normalMap };
+  return { map, roughnessMap, normalMap, aoMap, displacementMap };
 }
 
 function material(colour, extra = {}) {
-  const { pbr = true, repeat = 2, ...rest } = extra;
+  const { pbr = true, repeat = 2, displace = 0, sss = 0, ...rest } = extra;
   if (!pbr) return new THREE.MeshLambertMaterial({ color: colour, ...rest });
-  return new THREE.MeshStandardMaterial({
+  const maps = pbrMaps(repeat);
+  const mat = new THREE.MeshStandardMaterial({
     color: colour,
     roughness: 0.85,
     metalness: 0.0,
-    ...pbrMaps(repeat),
+    aoMapIntensity: 0.75,
+    ...maps,
     ...rest,
   });
+  // displacement: push the vertices along their normal by the height field, so a
+  // rock has an edge and a bush has a lump instead of a clean primitive
+  if (displace > 0) {
+    mat.displacementMap = maps.displacementMap;
+    mat.displacementScale = displace;
+  }
+  // subsurface scattering, the cheap version: skin and leaves are not opaque -
+  // light gets in a little way and comes back out. That is a faint glow of the
+  // material's own colour, strongest where the surface is thinnest.
+  if (sss > 0) {
+    mat.emissive = new THREE.Color(colour);
+    mat.emissiveIntensity = sss;
+  }
+  return mat;
 }
 
 /* ------------------------------------------------------------- the actors */
@@ -232,7 +260,7 @@ function heroFigure() {
   // head that sits on it. Every part is a volume with three dimensions, lit from
   // one side, so the model reads as solid from any camera angle.
   const group = new THREE.Group();
-  const skin = material('#e8b48a');
+  const skin = material('#e8b48a', { sss: 0.10 });
   const tunic = material('#4a7ec0');
   const cloth = material('#2f3b52');
   const leather = material('#6b4a2f');
@@ -1769,7 +1797,11 @@ function stepWeather(dt) {
         const { part, props, type } = propJobs[job];
         const mesh = new THREE.InstancedMesh(
           partGeometry(part),
-          material(part.colour, part.emissive ? { emissive: part.emissive } : {}),
+          material(part.colour, {
+            ...(part.emissive ? { emissive: part.emissive } : {}),
+            ...(part.displace ? { displace: part.displace } : {}),
+            ...(part.sss ? { sss: part.sss } : {}),
+          }),
           props.length,
         );
         props.forEach((prop, index) => {
