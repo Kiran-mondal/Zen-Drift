@@ -1085,10 +1085,23 @@ function runSplash() {
     });
   };
 
-  // The intro runs in whatever way up the phone is. It used to wait for
-  // landscape, which left an upright phone on the title screen forever: the
-  // door it was waiting to show sat behind a splash that never finished.
-  // Only a run needs landscape, and that is the rotate card's job.
+  // Landscape is mandatory: in portrait the rotate card is the only thing on
+  // screen, and the intro waits until the phone is turned. The gate sits above
+  // the splash, so the game never opens upright - in a browser or in Telegram's
+  // in-app browser alike.
+  if (portraitQuery.matches) {
+    el.style.display = 'none';
+    const waitForLandscape = () => {
+      if (portraitQuery.matches) return;
+      portraitQuery.removeEventListener('change', waitForLandscape);
+      el.style.display = '';
+      stage(1);
+      startSequence();
+    };
+    portraitQuery.addEventListener('change', waitForLandscape);
+    return;
+  }
+
   stage(1);
   startSequence();
 }

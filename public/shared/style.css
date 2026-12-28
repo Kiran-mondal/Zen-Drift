@@ -1195,15 +1195,12 @@ kbd {
 .rotate-card h2 { margin: 14px 0 6px; font-size: 19px; }
 .rotate-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 
-/* Only a live run needs landscape. The door and the lobby are cards and a
-   rail: they read fine upright, and a phone that opens the game in portrait
-   should be able to sign in before it is asked to turn. `body.in-run` is set
-   by showScreen() whenever the world is the thing on screen. */
+/* Landscape is mandatory: the game does not open upright, in any browser.
+   The gate sits above the splash (z-index 500), so in portrait the rotate card
+   is the only thing on screen - the door, the lobby and a run all wait behind
+   it, and the game starts as soon as the phone is turned. */
 @media (orientation: portrait) {
-  /* A run that was paused because the phone turned still shows this card:
-     the pause screen behind it is not what the player needs to read. */
-  body.in-run .rotate-gate,
-  body.in-run-paused .rotate-gate { display: flex; }
+  .rotate-gate { display: flex; }
 }
 
 /* ------------------------------------------------------------------ lobby */
