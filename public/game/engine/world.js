@@ -110,8 +110,11 @@ export function generateWorld(seed = 1) {
       let tile = region.base;
       const n = noise(x, y, 6, seed);
       if (region.key === 'plains') {
-        if (n > 0.72) tile = T.FOREST;
-        else if (n < 0.26) tile = T.DIRT;
+        // Greenreach is grassland and nothing else: no forest patch, no dirt
+        // patch. A biome is a place with one ground; the other regions each
+        // bring their own, and a second one bleeding in is what made the
+        // starting field look like a mix rather than a field.
+        tile = T.GRASS;
       } else if (region.key === 'forest') {
         if (n > 0.78) tile = T.DIRT;
       } else if (region.key === 'marsh') {
@@ -214,7 +217,10 @@ export function generateWorld(seed = 1) {
         if (tile === T.CAVE && n > 0.62) addProp('stalagmite', x, y, { solid: true, r: 10, size: 0.8 + n * 0.6 });
         else if (n < 0.05) addProp('crystal', x, y, { solid: true, r: 12, size: 0.7 + n * 4 });
       } else if (region.key === 'plains') {
-        if (tile === T.FOREST && n > 0.62) addProp('tree', x, y, { solid: true, r: 14, size: 0.8 + n * 0.4 });
+        // a lone tree here and there is a prop, not a forest: the tile under it
+        // is still grass. The forest patch that used to sit here was a second
+        // biome inside the grassland.
+        if (n > 0.982) addProp('tree', x, y, { solid: true, r: 14, size: 0.8 + n * 0.4 });
         else if (n > 0.955) addProp('rock', x, y, { solid: true, r: 13, size: 0.7 + n * 0.3 });
         else if (n < 0.05) addProp('bush', x, y, { size: 0.7 + n });
       } else if (region.key === 'marsh') {
