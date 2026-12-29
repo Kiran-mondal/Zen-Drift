@@ -128,7 +128,11 @@ CREATE TABLE IF NOT EXISTS legends (
     run_seconds INTEGER NOT NULL,
     kills INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)
+);
+-- The Hall of Legends is read on every title screen and after every run, and it
+-- is always the same question: the shortest runs first, the higher level breaking
+-- a tie. Without this index that is a sort of the whole table on every read.
+CREATE INDEX IF NOT EXISTS legends_board ON legends (run_seconds ASC, level DESC)
 """
 
 

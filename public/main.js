@@ -2293,10 +2293,23 @@ function betaWanted() {
   return new URLSearchParams(location.search).get('beta') === '1';
 }
 
+/* /api/config is read by three parts of the boot - the beta chip, the Google
+   door and the realtime channel - and it does not change during a page's life.
+   One fetch, shared: the other two await the same promise. */
+let configPromise = null;
+function configOnce() {
+  if (!configPromise) {
+    configPromise = fetch('/api/config')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .catch(() => ({}));
+  }
+  return configPromise;
+}
+
 async function showChannel() {
   let deployedBeta = false;
   try {
-    const cfg = await (await fetch('/api/config')).json();
+    const cfg = await configOnce();
     deployedBeta = cfg.channel === 'beta';
   } catch { /* the chip is a nicety */ }
 
@@ -2316,10 +2329,7 @@ async function showChannel() {
 async function mountGoogleDoor() {
   const box = document.getElementById('googleDoor');
   if (!box) return;
-  let cfg = {};
-  try {
-    cfg = await (await fetch('/api/config')).json();
-  } catch { return; }
+  const cfg = await configOnce();
   if (!cfg.google) return;
 
   const link = document.createElement('a');
@@ -3639,9 +3649,7 @@ async function startLive() {
   let wsUrl = '';
   let realtime = true;
   try {
-    const res = await fetch('/api/config', { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const cfg = await res.json();
+    const cfg = await configOnce();
     wsUrl = cfg.wsUrl || '';
     realtime = cfg.realtime !== false;
   } catch {
