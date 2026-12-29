@@ -46,7 +46,7 @@ from .auth import (
 )
 from .names import NameTaken, clean_name
 from .google_auth import GoogleAuthError, google_claims, google_exchange
-from .telegram_bot import bot_send, handle_update
+from .telegram_bot import api_call, bot_send, handle_update
 from .telegram import InitDataError, player_id_from, sign, verify_login_widget
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import JSONResponse
@@ -1022,6 +1022,84 @@ def create_app(
         except Exception:  # noqa: BLE001 - the webhook always answers
             return JSONResponse({"ok": True, "handled": False})
         return JSONResponse(result)
+
+    def _webhook_public_url(request: Request) -> str:
+        """Where Telegram should deliver this bot's updates: this site's webhook route."""
+        base = (os.environ.get("PUBLIC_GAME_URL") or "").strip().rstrip("/")
+        if not base:
+            base = str(request.base_url).rstrip("/")
+        return f"{base}/telegram/webhook"
+
+    def _owner_key_ok(request: Request) -> JSONResponse | None:
+        """None when the caller is the owner; the refusal to return otherwise."""
+        key = (os.environ.get("OWNER_KEY") or "").strip()
+        if not key:
+            return json_error(503, "No owner key is set")
+        if not secrets.compare_digest(request.headers.get("x-owner-key", ""), key):
+            return json_error(401, "Not the owner")
+        return None
+
+    @app.get("/api/telegram/webhook")
+    def telegram_webhook_state(request: Request) -> JSONResponse:
+        """What Telegram actually has on file for this bot's webhook.
+
+        The bot goes quiet for three reasons: the webhook points somewhere else,
+        it points here but the secret header does not match, or nobody ever set
+        it. getWebhookInfo says which - it is the first thing to read when the
+        bot stops answering. Owner key only: it carries the bot's URL.
+        """
+        denied = _owner_key_ok(request)
+        if denied is not None:
+            return denied
+        if not app.state.bot_token:
+            return json_error(503, "The bot is not configured")
+        try:
+            info = api_call(app.state.bot_token, "getWebhookInfo")
+        except Exception as exc:  # noqa: BLE001 - say what Telegram said
+            return json_error(502, f"Telegram did not answer: {exc}")
+        expected = _webhook_public_url(request)
+        secret = bool((os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip())
+        return JSONResponse({
+            "url": info.get("url") or None,
+            "expectedUrl": expected,
+            "inSync": (info.get("url") or "").rstrip("/") == expected.rstrip("/"),
+            "allowedUpdates": info.get("allowed_updates") or [],
+            "pendingUpdates": info.get("pending_update_count", 0),
+            "lastErrorMessage": info.get("last_error_message") or None,
+            "lastErrorDate": info.get("last_error_date") or None,
+            "secretConfigured": secret,
+        })
+
+    @app.post("/api/telegram/webhook/repair")
+    def telegram_webhook_repair(request: Request) -> JSONResponse:
+        """Point the webhook back at this site, with the secret and one update type.
+
+        One bot has one webhook. This is the call that sets it - and the only
+        thing that can undo a webhook someone (or another platform) pointed
+        elsewhere. Owner key only.
+        """
+        denied = _owner_key_ok(request)
+        if denied is not None:
+            return denied
+        if not app.state.bot_token:
+            return json_error(503, "The bot is not configured")
+        url = _webhook_public_url(request)
+        payload: dict = {"url": url, "allowed_updates": ["message"]}
+        secret = (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+        if secret:
+            payload["secret_token"] = secret
+        try:
+            api_call(app.state.bot_token, "setWebhook", payload)
+            info = api_call(app.state.bot_token, "getWebhookInfo")
+        except Exception as exc:  # noqa: BLE001 - say what Telegram said
+            return json_error(502, f"Telegram refused the repair: {exc}")
+        return JSONResponse({
+            "ok": True,
+            "url": info.get("url") or url,
+            "allowedUpdates": info.get("allowed_updates") or [],
+            "pendingUpdates": info.get("pending_update_count", 0),
+            "secretConfigured": bool(secret),
+        })
 
     @app.post("/api/auth/telegram")
     def telegram_login(request: Request) -> JSONResponse:

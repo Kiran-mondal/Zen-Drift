@@ -124,3 +124,31 @@ def handle_update(update: dict, token: str, game_url: str) -> dict:
 def bot_send(token: str, chat_id: int, text: str) -> bool:
     """One message to one chat. Used by the launch announcement."""
     return _call(token, "sendMessage", {"chat_id": chat_id, "text": text})
+
+def api_call(token: str, method: str, payload: dict | None = None, timeout: float = 6.0) -> dict:
+    """One Bot API call that returns Telegram's answer.
+
+    `_call` swallows failures because a webhook must always answer 200. The
+    webhook repair routes need the opposite: they have to say what Telegram
+    replied, so a refusal is raised with its description.
+    """
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(
+        API.format(token=token, method=method),
+        data=body,
+        headers={"content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            answer = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            detail = json.loads(exc.read().decode("utf-8")).get("description", "")
+        except Exception:  # noqa: BLE001 - the code alone is enough
+            pass
+        raise RuntimeError(f"{exc.code} {detail}".strip()[:160]) from exc
+    if not answer.get("ok"):
+        raise RuntimeError(str(answer.get("description") or f"{method} was refused")[:160])
+    return answer.get("result") or {}
