@@ -1698,6 +1698,10 @@ def create_app(
                     re.fullmatch(r"\d{5,}:[A-Za-z0-9_-]{20,}", app.state.bot_token or "")
                 ),
                 "broadcast": bool((os.getenv("BROADCAST_SECRET") or "").strip()),
+                # A webhook set without the secret token is refused with 401 on
+                # every update, and the bot just goes quiet. Say whether one is
+                # configured, so that is one thing to rule out at a glance.
+                "webhookSecret": bool((os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()),
                 "googleError": getattr(app.state, "last_google", None),
                 "lastUpdate": getattr(app.state, "last_update", None),
                 "lastSend": last_send(),
