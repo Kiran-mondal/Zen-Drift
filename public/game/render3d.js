@@ -65,7 +65,8 @@ const GROUND_HEIGHT = 0.5;
 const PROP_PARTS = {
   tree: [
     { shape: 'cyl', r1: 0.1, r2: 0.15, h: 0.9, y: 0.45, colour: '#43301f' },
-    { shape: 'cone', r: 0.52, h: 1.7, y: 1.45, colour: '#2f6b45', sss: 0.06 },
+    { shape: 'cards', w: 1.15, h: 1.9, y: 0.75, colour: '#2f6b45', cards: true },
+    { shape: 'cards', w: 0.9, h: 1.5, y: 1.05, colour: '#2f6b45', cards: true },
   ],
   bush: [{ shape: 'sphere', r: 0.36, y: 0.26, colour: '#356b45', displace: 0.10, sss: 0.10 }],
   rock: [{ shape: 'dodeca', r: 0.4, y: 0.24, colour: '#6a6f78', displace: 0.08 }],
@@ -110,6 +111,24 @@ function partGeometry(part) {
     case 'sphere': return new THREE.SphereGeometry(part.r, 10, 8);
     case 'dodeca': return new THREE.DodecahedronGeometry(part.r, 0);
     case 'octa': return new THREE.OctahedronGeometry(part.r, 0);
+    case 'cards': {
+      // two quads crossed at 90 degrees: from any angle one of them faces you
+      const w = part.w || 1.1;
+      const h = part.h || 1.9;
+      const hw = w / 2;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+        -hw, 0, 0, hw, 0, 0, hw, h, 0, -hw, h, 0,
+        0, 0, -hw, 0, 0, hw, 0, h, hw, 0, h, -hw,
+      ]), 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([
+        0, 0, 1, 0, 1, 1, 0, 1,
+        0, 0, 1, 0, 1, 1, 0, 1,
+      ]), 2));
+      g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+      g.computeVertexNormals();
+      return g;
+    }
     default: return new THREE.BoxGeometry(0.4, 0.4, 0.4);
   }
 }
@@ -201,6 +220,52 @@ function noiseTexture(kind, size = 128) {
   return texture;
 }
 
+/* An alpha map for a tree card: the canvas is transparent except for the
+   needles. One flat card then reads as a whole branch, which is the whole point -
+   modelling every needle would cost more than the rest of the forest put on top. */
+let foliageTexture = null;
+function pineCardTexture() {
+  if (foliageTexture) return foliageTexture;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  // a conifer silhouette: a spine with needles fanning out, narrowing to the tip
+  for (let i = 0; i < 110; i++) {
+    const t = i / 110;
+    const y = size * (1 - t);
+    const half = size * 0.42 * (1 - t * 0.82);
+    for (const side of [-1, 1]) {
+      const len = half * (0.5 + rnd() * 0.5);
+      ctx.strokeStyle = `rgba(${28 + (rnd() * 30) | 0}, ${88 + (rnd() * 55) | 0}, ${46 + (rnd() * 36) | 0}, 1)`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(size / 2, y);
+      ctx.lineTo(size / 2 + side * len, y - len * 0.4);
+      ctx.stroke();
+    }
+  }
+  // snow on the upper branches: white over the top third
+  for (let i = 0; i < 26; i++) {
+    const t = 0.66 + rnd() * 0.34;
+    const y = size * (1 - t);
+    const half = size * 0.42 * (1 - t * 0.82);
+    ctx.strokeStyle = 'rgba(244, 250, 255, 0.92)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - half * (0.5 + rnd() * 0.4), y - 1);
+    ctx.lineTo(size / 2 + half * (0.5 + rnd() * 0.4), y - 3);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 2;
+  foliageTexture = texture;
+  return texture;
+}
+
 /** The maps that make a surface read as a material rather than a colour. */
 function pbrMaps(repeat = 1) {
   const map = noiseTexture('colour').clone();
@@ -213,6 +278,33 @@ function pbrMaps(repeat = 1) {
     t.repeat.set(repeat, repeat);
   }
   return { map, roughnessMap, normalMap, aoMap, displacementMap };
+}
+
+/* Sun-tinted fog. The air is warm toward the sun and blue away from it; three
+   gives one fog colour, so the fragment shader is patched to mix a second one
+   by how close the view ray is to the sun. Direction only - no extra pass. */
+const fogSunDir = { value: new THREE.Vector3(0.3, 0.5, 0.2) };
+const fogSunColour = { value: new THREE.Color('#ffd9a0') };
+
+function sunFog(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFogSunDir = fogSunDir;
+    shader.uniforms.uFogSunColour = fogSunColour;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 uFogSunDir;\nuniform vec3 uFogSunColour;',
+      )
+      .replace(
+        'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+        'vec3 fogView = normalize(-vViewPosition);\n' +
+        'vec3 sunView = normalize((viewMatrix * vec4(uFogSunDir, 0.0)).xyz);\n' +
+        'float sunAmt = pow(max(dot(fogView, sunView), 0.0), 6.0);\n' +
+        'gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, uFogSunColour, sunAmt), fogFactor);',
+      );
+  };
+  mat.customProgramCacheKey = () => 'sunfog';
+  return mat;
 }
 
 function material(colour, extra = {}) {
@@ -243,7 +335,7 @@ function material(colour, extra = {}) {
     mat.emissive = new THREE.Color(colour);
     mat.emissiveIntensity = sss;
   }
-  return mat;
+  return sunFog(mat);
 }
 
 /* ------------------------------------------------------------- the actors */
@@ -1107,6 +1199,9 @@ function applySky(fixedHour = null) {
   sun.intensity = night ? 0.35 : 1.25;
   sun.color.set(night ? '#9fb6e0' : '#ffe8c4');
   sun.position.set(night ? -50 : 24, night ? 60 : 42, night ? -70 : 16);
+  // the fog's sun side: the direction of the sun, and the colour it takes there
+  fogSunDir.value.copy(sun.position).normalize();
+  fogSunColour.value.set(night ? '#26324a' : '#ffd9a0');
   refreshEnvironment(night);
 }
 
@@ -1732,6 +1827,7 @@ function stepWeather(dt) {
       w * h,
     );
     const matrix = new THREE.Matrix4();
+    const cardScale = new THREE.Vector3();
     const colour = new THREE.Color();
 
     // The ground is ~7,000 boxes. Filling them in one go froze the first frame
@@ -1889,17 +1985,33 @@ function stepWeather(dt) {
         const { part, props, type } = propJobs[job];
         const mesh = new THREE.InstancedMesh(
           partGeometry(part),
-          material(part.colour, {
-            ...(part.emissive ? { emissive: part.emissive } : {}),
-            ...(part.displace ? { displace: part.displace } : {}),
-            ...(part.sss ? { sss: part.sss } : {}),
-          }),
+          part.cards
+            ? material(part.colour, {
+                pbr: false,
+                map: pineCardTexture(),
+                alphaTest: 0.42,
+                side: THREE.DoubleSide,
+              })
+            : material(part.colour, {
+                ...(part.emissive ? { emissive: part.emissive } : {}),
+                ...(part.displace ? { displace: part.displace } : {}),
+                ...(part.sss ? { sss: part.sss } : {}),
+              }),
           props.length,
         );
         props.forEach((prop, index) => {
           const s = prop.size || 1;
-          matrix.makeScale(s, s, s);
-          matrix.setPosition(prop.x * U, part.y * s, prop.y * U);
+          if (part.cards) {
+            // every tree is turned a little differently: a forest of identical
+            // cards all facing the same way is the tell that it is a card
+            const turn = (((prop.x * 31 + prop.y * 17) % 360) * Math.PI) / 180;
+            matrix.makeRotationY(turn);
+            matrix.scale(cardScale.set(s, s, s));
+            matrix.setPosition(prop.x * U, part.y * s, prop.y * U);
+          } else {
+            matrix.makeScale(s, s, s);
+            matrix.setPosition(prop.x * U, part.y * s, prop.y * U);
+          }
           mesh.setMatrixAt(index, matrix);
         });
         mesh.instanceMatrix.needsUpdate = true;
