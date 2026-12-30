@@ -1541,33 +1541,89 @@ function stepWeather(dt) {
   function registerCull(inst, props) {
     const base = inst.instanceMatrix.array.slice();
     CULL_BASE.set(inst, base);
+    // the instance's own bounding sphere, so a frustum test has something to
+    // test: the geometry's sphere, scaled by the matrix that instance carries
+    const geo = inst.geometry;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    const bs = geo.boundingSphere;
+    const cy = new Float32Array(props.length);
+    const rad = new Float32Array(props.length);
+    for (let i = 0; i < props.length; i++) {
+      const o = i * 16;
+      const sc = Math.hypot(base[o], base[o + 1], base[o + 2]) || 1;
+      cy[i] = base[o + 13] + bs.center.y * sc;
+      rad[i] = (bs.radius || 0.5) * sc;
+    }
     cullSets.push({
       inst,
       base,
       xs: Float32Array.from(props, (q) => q.x * U),
       zs: Float32Array.from(props, (q) => q.y * U),
+      cy,
+      rad,
       count: props.length,
       hidden: new Uint8Array(props.length),
     });
   }
 
-  function cullByView(camX, camZ, fwdX, fwdZ) {
+  /* The height of the ground at a tile, in scene units: the same table the
+     ground boxes were built from. */
+  function tileTop(tiles, tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return 0;
+    const t = tiles[ty * MAP_W + tx];
+    return TILE_HEIGHT[t] ?? GROUND_HEIGHT;
+  }
+
+  /* Occlusion: walk the ray from the camera to the instance and see whether the
+     ground rises above it anywhere on the way. Cheap because the world is a
+     height field - one table lookup a step, no depth buffer to read back. */
+  function occluded(tiles, camX, camY, camZ, tx, ty, tz) {
+    const dx = tx - camX;
+    const dy = ty - camY;
+    const dz = tz - camZ;
+    const steps = Math.ceil(Math.hypot(dx, dz) / 0.75);
+    for (let k = 1; k < steps; k++) {
+      const f = k / steps;
+      const px = camX + dx * f;
+      const py = camY + dy * f;
+      const pz = camZ + dz * f;
+      if (tileTop(tiles, Math.floor(px), Math.floor(pz)) > py + 0.12) return true;
+    }
+    return false;
+  }
+
+  const cullFrustum = new THREE.Frustum();
+  const cullProj = new THREE.Matrix4();
+  const cullSphere = new THREE.Sphere();
+
+  function cullByView(camX, camY, camZ, world) {
     const now = performance.now();
     if (now - cullAt < 140) return;          // four checks a second is plenty
     cullAt = now;
+    // the camera's own frustum: everything outside it is not drawn, whichever
+    // way it faces - a half-plane test missed the sides of a wide phone view
+    camera.updateMatrixWorld();
+    cullProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    cullFrustum.setFromProjectionMatrix(cullProj);
+    const tiles = world && world.tiles ? world.tiles : null;
     const far = FOG_FAR + 4;
     for (const set of cullSets) {
       let changed = false;
       const arr = set.inst.instanceMatrix.array;
       for (let i = 0; i < set.count; i++) {
-        const dx = set.xs[i] - camX;
-        const dz = set.zs[i] - camZ;
-        const dist = Math.hypot(dx, dz);
-        // in front of the camera, and close enough to still be visible
-        const ahead = dx * fwdX + dz * fwdZ > -0.6;
-        const hide = dist > far || !ahead ? 1 : 0;
-        if (hide === set.hidden[i]) continue;
-        set.hidden[i] = hide;
+        const cx = set.xs[i];
+        const cz = set.zs[i];
+        const dist = Math.hypot(cx - camX, cz - camZ);
+        let hide = dist > far;
+        if (!hide) {
+          cullSphere.center.set(cx, set.cy[i], cz);
+          cullSphere.radius = set.rad[i];
+          if (!cullFrustum.intersectsSphere(cullSphere)) hide = true;
+          else if (tiles && occluded(tiles, camX, camY, camZ, cx, set.cy[i], cz)) hide = true;
+        }
+        const hidden = hide ? 1 : 0;
+        if (hidden === set.hidden[i]) continue;
+        set.hidden[i] = hidden;
         changed = true;
         if (hide) {
           arr.set(CULL_MATRIX.elements, i * 16);
@@ -2565,10 +2621,7 @@ function stepWeather(dt) {
     // has not swallowed, is drawn. The forward vector is the camera's own, so it
     // follows the hero's back and the first-person eye alike.
     if (!inLobby) {
-      const fwdX = targetX - camera.position.x;
-      const fwdZ = targetZ - camera.position.z;
-      const fwdLen = Math.hypot(fwdX, fwdZ) || 1;
-      cullByView(camera.position.x, camera.position.z, fwdX / fwdLen, fwdZ / fwdLen);
+      cullByView(camera.position.x, camera.position.y, camera.position.z, state.world);
     }
 
     // the spin a tap starts, easing to a stop
