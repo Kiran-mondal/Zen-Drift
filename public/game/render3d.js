@@ -224,6 +224,9 @@ function material(colour, extra = {}) {
     roughness: 0.85,
     metalness: 0.0,
     aoMapIntensity: 0.75,
+    // the environment map lights the sky side of everything; kept low so the
+    // sun and the hemisphere light still do the shaping
+    envMapIntensity: 0.35,
     ...maps,
     ...rest,
   });
@@ -990,6 +993,7 @@ function buildSky() {
 /* Clouds: one plane, high up, with fbm noise in the fragment shader. The edges are
    faded so the plane has no border, and the whole thing drifts with time. */
 let cloudLayer = null;
+let waterSurface = null;
 
 function buildClouds() {
   const geometry = new THREE.PlaneGeometry(700, 700, 1, 1);
@@ -1063,6 +1067,10 @@ function stepClouds(dt) {
   if (cloudLayer) cloudLayer.material.uniforms.uTime.value += dt;
 }
 
+function stepWater(dt) {
+  if (waterSurface) waterSurface.material.uniforms.uTime.value += dt;
+}
+
 function isNightHour(date = new Date()) {
   const hour = date.getHours();
   return hour >= 19 || hour < 5;
@@ -1099,6 +1107,29 @@ function applySky(fixedHour = null) {
   sun.intensity = night ? 0.35 : 1.25;
   sun.color.set(night ? '#9fb6e0' : '#ffe8c4');
   sun.position.set(night ? -50 : 24, night ? 60 : 42, night ? -70 : 16);
+  refreshEnvironment(night);
+}
+
+/* The sky is not only a backdrop. The same dome, prefiltered into a PMREM
+   environment map, is what a glossy surface reflects and what every standard
+   material takes its sky light from - the difference between a grey panel and
+   glass. Built once per day/night change, not per frame. */
+let envTarget = null;
+let envNight = null;
+
+function refreshEnvironment(night) {
+  if (!skyBodies.dome || envNight === night) return;
+  envNight = night;
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const skyScene = new THREE.Scene();
+    skyScene.add(new THREE.Mesh(skyBodies.dome.geometry, skyBodies.dome.material));
+    const target = pmrem.fromScene(skyScene, 0.04, 0.1, 500);
+    pmrem.dispose();
+    if (envTarget) envTarget.dispose();
+    envTarget = target;
+    scene.environment = target.texture;
+  } catch { /* the sky light is a nicety, never a failure */ }
 }
 
 
@@ -1738,6 +1769,65 @@ function stepWeather(dt) {
     };
     slice();
 
+    // Water: the mirror gave it the reflection, this is the surface. Two
+    // crossing ripple trains bend the reflection, and a Fresnel term decides how
+    // much of the sky you see against the depth below. Without it the lake was a
+    // flat sheet of glass.
+    const WATER_SHADER = {
+      name: 'WaterShader',
+      uniforms: {
+        color: { value: null },
+        tDiffuse: { value: null },
+        textureMatrix: { value: null },
+        uTime: { value: 0 },
+        uDeep: { value: new THREE.Color('#0d2a3a') },
+        uShallow: { value: new THREE.Color('#4f93a8') },
+      },
+      vertexShader: `
+        uniform mat4 textureMatrix;
+        varying vec4 vUv;
+        varying vec2 vPos;
+        varying vec3 vWorld;
+        void main() {
+          vUv = textureMatrix * vec4(position, 1.0);
+          vPos = position.xy;
+          vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 color;
+        uniform sampler2D tDiffuse;
+        uniform float uTime;
+        uniform vec3 uDeep;
+        uniform vec3 uShallow;
+        varying vec4 vUv;
+        varying vec2 vPos;
+        varying vec3 vWorld;
+
+        vec2 ripple(vec2 p, float t) {
+          float a = sin(p.x * 1.9 + t * 1.1) * 0.6 + sin(p.y * 2.7 - t * 0.8) * 0.4;
+          float b = sin(p.y * 3.3 + t * 1.5) * 0.6 + sin((p.x + p.y) * 2.1 - t * 1.2) * 0.4;
+          return vec2(a, b);
+        }
+
+        void main() {
+          vec2 r = ripple(vPos, uTime);
+          // the wave is a slope, and a slope moves what you see in the mirror
+          vec2 uv = vUv.xy / vUv.w + r * 0.012;
+          vec3 refl = texture2D(tDiffuse, uv).rgb;
+          vec3 n = normalize(vec3(r.x * 0.16, 1.0, r.y * 0.16));
+          vec3 view = normalize(cameraPosition - vWorld);
+          float fres = pow(1.0 - max(dot(view, n), 0.0), 3.0);
+          vec3 body = mix(uDeep, uShallow, 0.25 + fres * 0.5);
+          vec3 col = mix(body, refl, clamp(0.22 + fres * 0.78, 0.0, 1.0));
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    };
+
     // Mirror Lake reflects the world. One extra camera pass, only where there is
     // water, and only when the low-effects mode is off.
     if (!lowfx) {
@@ -1750,10 +1840,12 @@ function stepWeather(dt) {
           textureWidth: 512,
           textureHeight: 512,
           color: 0x8899aa,
+          shader: WATER_SHADER,
         });
         mirror.rotation.x = -Math.PI / 2;
         mirror.position.set(lake.x + lake.w / 2, TILE_HEIGHT[T.WATER] + 0.01, lake.y + lake.h / 2);
         worldGroup.add(mirror);
+        waterSurface = mirror;
       }).catch(() => {});
     }
 
@@ -2001,6 +2093,7 @@ function stepWeather(dt) {
     applySky(inLobby ? LOBBY_HOUR : null);
     stepWeather(1 / 60);
     stepClouds(1 / 60);
+    stepWater(1 / 60);
     stepCampFlame(1 / 60);
     // The lobby and the game are two different places. The lobby used to be the
     // game's field with the props swapped, which is why it looked like the
